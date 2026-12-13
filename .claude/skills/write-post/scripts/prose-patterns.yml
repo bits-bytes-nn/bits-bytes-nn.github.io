@@ -1,0 +1,12 @@
+# Countable habits of translated or model-written Korean, from docs/writing.md
+# "Prose". precheck.rb counts each group per 1,000 words and compares the draft
+# with the other Korean posts; a count is a prompt to reread, not a verdict
+# (most of these are fine once). Common, correct Korean stays out even when
+# it is often overused ("~를 통해", "~와의", "되어 있"): Korean writers use
+# those as much as translators do (im-not-ai taxonomy, A-2 and A-19).
+noun_frame: ["방식입니다", "것입니다", "다는 점입니다", "음을 보였습니다", "는 셈입니다"]
+calque: ["에 있어", "로의", "로부터의"]
+passive: ["되어진", "보여지", "에 의해"]
+default_verb: ["가지고 있", "을 가집니다", "를 가집니다", "을 가지는", "를 가지는", "수행합니다", "수행하는", "역할을 합니다", "역할을 하는"]
+staging: ["이 아니라", "가 아니라", "라는 것입니다", "다음과 같습니다", "살펴보겠습니다"]
+connective: ["이러한", "결국", "결정적으로", "극적으로"]
