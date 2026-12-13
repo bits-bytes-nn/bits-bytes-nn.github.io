@@ -55,9 +55,10 @@ layout: post
 title: "<Post Title>"
 subtitle: "<one-line pitch>"       # paper posts: required, not the title; else optional
 date: YYYY-MM-DD HH:MM:SS          # paper posts: the paper's date; else the posting date
+modified: YYYY-MM-DD               # optional: the day it was last corrected after going up
 paper_author: "<Org>"              # the paper's org, not people; paper posts only
 paper_doi: "10.48550/arXiv.<id>"   # optional, paper posts only: the citation count in the meta panel (docs/architecture.md)
-seo_title: "<shorter title>"       # required when the title is over seo_title_max_length (70); for <title>
+seo_title: "<shorter title>"       # required when the title plus its title_suffix is over 70 (seo_title_max_length)
 description: >-                    # optional, plain text; see below
   <search snippet, ~150 chars>
 categories: ["<Type>", "<Topic>"]
@@ -77,11 +78,12 @@ translation_id: <shared-slug>      # on both posts of a ko/en pair
   site's. The paper's organisation goes in `paper_author` and shows as
   "Paper by …".
 - **`<title>`.** A paper post's `<title>` is its title (or `seo_title`) plus
-  "논문 리뷰" / "논문 요약", the words a Korean reader searches with. English
-  twins and social cards keep the plain title. A title over
-  `seo_title_max_length` (70 characters, in the conventions) needs a shorter
-  `seo_title`, which the lint holds to the same limit: search results cut a
-  longer one. It must also reach `seo_title_min_length` (12): "GEPA" alone
+  its type's `title_suffix` ("논문 리뷰" / "논문 요약", in the conventions), the
+  words a Korean reader searches with. English twins and social cards keep the
+  plain title. When the title with the suffix is over `seo_title_max_length`
+  (70 characters) it needs a shorter `seo_title`, which the lint holds to the
+  same limit, suffix included: search results cut a longer one, suffix first.
+  It must also reach `seo_title_min_length` (12): "GEPA" alone
   says nothing in a results list, "GEPA: Reflective Prompt Evolution" does.
   Cut it before the subtitle or reword it; a title cut off mid-phrase ("… for
   Multi-Stage Language") reads as broken.
@@ -99,6 +101,16 @@ home page, section pages, `/tags/`, `/categories/`, search results,
 previous/next links and the feed, and is the "Published" date on the page, in
 the feed and in the structured data. A paper post also shows its `date:` as
 "Paper".
+
+**`modified:`** is the day a published post was last corrected or regenerated
+(a fixed link, a rewritten section, a new `seo_title`; not a typo), a day after
+the one it went up. It moves the post's
+`<lastmod>` in the sitemap, `dateModified` in the structured data and the
+feed's `<updated>`, which is what tells search engines to recrawl it; it does
+not move the post in any listing. Set it in the PR that makes the change, to
+that day; the lint holds it to a date between the posting day and today, and
+one on the posting day itself changes nothing.
+scholar-lens sets it when it replaces a published post.
 
 Posts that went up on one day keep `date:` order among themselves. A paper
 post's `posted_at` is midnight UTC of its file-name day, so on a shared day it
@@ -375,10 +387,11 @@ Markup that would run code in a reader's browser (`<script>`, `<style>`, an
 `onclick=`, a `javascript:` or `data:` link) fails the build rather than the
 lint: `_plugins/safe_post_html.rb` checks the HTML kramdown produced.
 
-Two prose rules are style, matching the ones scholar-lens holds its posts to: no
-translationese without a natural reading ("보여지는", "에 있어서는",
-"학습함에 있어"), and no sentence ending in a colon ("다음과 같습니다:").
-Headings, quotations, tables, alt text, code and the reference list are exempt.
+Two prose rules are style, the same in scholar-lens (the patterns are `prose`
+in the conventions): no translationese without a natural reading ("보여지는",
+"에 있어서는", "학습함에 있어"), and no sentence ending in a colon ("다음과
+같습니다:"). Headings, quotations, tables, alt text, code and the reference
+list are exempt.
 
 The full rule list is the script and `test/test_lint_posts.rb`; each rule's
 comment names the defect it prevents.

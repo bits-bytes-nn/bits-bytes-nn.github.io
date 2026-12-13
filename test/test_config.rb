@@ -22,6 +22,13 @@ class TestConfig < Minitest::Test
     refute_empty CONFIG["author"].to_s.strip, "_config.yml sets no author:, so every feed entry ships an empty <author>"
   end
 
+  # A post without `lang` is in the site's language; the conventions (and the
+  # lint's title_suffix) take it to be the first of `languages`.
+  def test_site_language_is_the_conventions_first
+    spec = YAML.safe_load_file(File.expand_path("../_data/post_conventions.yml", __dir__))
+    assert_equal spec["languages"].first, CONFIG["lang"]
+  end
+
   # The sitemap, robots.txt and canonical checks hold URLs to `url`.
   def test_url_is_an_https_origin
     assert_match %r{\Ahttps://[^/\s]+\z}, CONFIG["url"].to_s, "_config.yml url: must be https://host, no trailing slash"

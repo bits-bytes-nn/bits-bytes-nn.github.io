@@ -54,7 +54,8 @@ module SiteChecks
   # related: paths; cover: the _data/covers.yml entry or :uncredited;
   # sized: ->(src) { a local image whose size the build could read }.
   Post = Struct.new(:name, :url, :posted, :modified, :citation_id, :citation, :paper_doi,
-                    :no_record, :adjacent, :related, :cover_name, :cover, :source, :sized, keyword_init: true)
+                    :no_record, :adjacent, :related, :cover_name, :cover, :source, :sized,
+                    :title, :lang, :twin, keyword_init: true)
 
   def parse(html)
     Nokogiri::HTML5(html, max_errors: 0)
@@ -182,6 +183,26 @@ module SiteChecks
     path = ->(href) { site_path(href, url, baseurl) }
     # head.html marks a page noindex when it is out of the sitemap; a post never is.
     problems << "#{name}: the page says noindex" if noindex?(doc)
+
+    # head.html: the title, or seo_title, and the type's title_suffix.
+    shown = doc.at_css("head title")&.text.to_s
+    problems << "#{name}: <title> #{shown.inspect}, expected #{post.title.inspect}" if post.title && shown != post.title
+
+    # Social cards need absolute image URLs; a relative one shows no image.
+    %w[property="og:image" name="twitter:image"].each do |attr|
+      image = doc.at_css("meta[#{attr}]")&.[]("content").to_s
+      problems << "#{name}: meta #{attr} #{image.inspect} is not an absolute URL on #{url}" unless image.start_with?("#{url}/")
+    end
+
+    # translations.rb: a pair names each other in hreflang (x-default the
+    # English one) and links the twin from the language switcher.
+    if (twin = post.twin)
+      alternates = doc.css('link[rel="alternate"][hreflang]').to_h { |l| [l["hreflang"], l["href"]] }
+      want = { post.lang => post.url, twin[:lang] => twin[:url], "x-default" => (twin[:lang] == "en" ? twin[:url] : post.url) }
+      problems << "#{name}: hreflang #{alternates.inspect}, expected #{want.inspect}" unless alternates == want
+      switch = doc.css(%(a[rel="alternate"][hreflang="#{twin[:lang]}"])).map { |a| path.call(a["href"]) }
+      problems << "#{name}: no language-switcher link to its #{twin[:lang]} twin" unless switch.include?(twin[:path])
+    end
 
     # head.html: exactly one schema.org BlogPosting, with what rich results need.
     blocks = json_ld(doc)
@@ -350,6 +371,7 @@ module SiteChecks
 
   def main(argv)
     require "jekyll"
+    require_relative "lint-posts" # PostLint.title_suffix, the <title> rule
     site_dir = File.expand_path(argv.fetch(0))
     root = File.expand_path("..", __dir__)
     abort "no such directory: #{site_dir}" unless File.directory?(site_dir)
@@ -424,6 +446,8 @@ module SiteChecks
     ordered = posts.sort.map { |p| RelatedPosts.meta(p, site_lang) }
     rel_of = ->(post) { Jekyll::URL.unescape_path(post.url) }
     no_record = (site.data["citation_ids"] || {}).select { |_, id| id.nil? }.keys
+    spec = site.data["post_conventions"]
+    by_pair = posts.select { |p| p.data["translation_id"] }.group_by { |p| p.data["translation_id"] }
     expected = posts.to_h do |post|
       name = File.basename(post.path)
       older, newer = RelatedPosts.adjacent(RelatedPosts.meta(post, site_lang), ordered)
@@ -432,12 +456,16 @@ module SiteChecks
       credited = source.is_a?(Hash) && %w[title credit url].all? { |k| !source[k].to_s.strip.empty? }
       [rel_of.call(post), Post.new(
         name: name, url: "#{url}#{baseurl}#{post.url}",
-        posted: Date.parse(name[0, 10]), modified: PostedDate.last_modified(name, post.date)&.to_date,
+        posted: Date.parse(name[0, 10]), modified: PostedDate.last_modified(name, post.date, post.data["modified"])&.to_date,
         citation_id: post.data["citation_id"], citation: post.data["citation"], paper_doi: post.data["paper_doi"],
         no_record: no_record.include?(post.data["paper_doi"]),
         adjacent: { "prev" => older && Jekyll::URL.unescape_path(older[:id]), "next" => newer && Jekyll::URL.unescape_path(newer[:id]) },
         related: RelatedPosts.rank(RelatedPosts.meta(post, site_lang), metas).map { |u| Jekyll::URL.unescape_path(u) },
         cover_name: cover, cover: cover && (credited ? source : :uncredited), source: post.content,
+        title: "#{post.data["seo_title"] || post.data["title"]}#{(s = PostLint.title_suffix(post.data, spec)) && " #{s}"}",
+        lang: lang.call(post),
+        twin: (t = by_pair[post.data["translation_id"]]&.find { |o| o != post }) &&
+              { lang: lang.call(t), url: "#{url}#{baseurl}#{t.url}", path: rel_of.call(t) },
         sized: lambda do |src|
           file = ImageDimensions.source_file(src, root, baseurl)
           File.file?(file) && !ImageDimensions.read(File.binread(file)).nil?

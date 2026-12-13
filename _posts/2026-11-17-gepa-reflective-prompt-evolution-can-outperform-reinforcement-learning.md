@@ -4,6 +4,7 @@ title: "GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning"
 seo_title: "GEPA: Reflective Prompt Evolution"
 subtitle: "GEPA: 성찰적 프롬프트 진화는 강화학습을 능가할 수 있다"
 date: 2025-07-25 17:42:32
+modified: 2026-12-13
 paper_author: "UC Berkeley"
 paper_doi: "10.48550/arXiv.2507.19457"
 description: "GEPA는 실행 트레이스를 자연어로 성찰해 지시문을 고치고 파레토 프런티어로 후보를 고르는 프롬프트 옵티마이저입니다. Qwen3 8B 여섯 과제에서 최대 35배 적은 롤아웃으로 GRPO를 평균 6% 앞서며, 구조와 실험 결과를 정리합니다."

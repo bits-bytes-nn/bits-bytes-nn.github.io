@@ -27,7 +27,9 @@ class TestCheckPluginOutput < Minitest::Test
       paper_doi: "10.48550/arXiv.0000.00001", no_record: false,
       adjacent: { "prev" => "/posts/b-post.html", "next" => nil }, related: ["/posts/c-post.html"],
       cover_name: "/assets/images/cover.jpg", cover: { "title" => "Cover", "credit" => "Jane Doe", "url" => "https://example.org/cover" },
-      source: "Text with an escaped \\</div\\> on purpose.", sized: ->(_) { true }, **changes
+      source: "Text with an escaped \\</div\\> on purpose.", sized: ->(_) { true },
+      title: "A Post 논문 리뷰", lang: "ko",
+      twin: { lang: "en", url: "#{URL}/posts/a-post-en.html", path: "/posts/a-post-en.html" }, **changes
     )
   end
 
@@ -60,6 +62,14 @@ class TestCheckPluginOutput < Minitest::Test
     refute SiteChecks.rendered?(stub, doc(stub))
     assert SiteChecks.rendered?(html("index.html"), doc(html("index.html")))
     assert_empty SiteChecks.stub_problems("p.md", "/old", doc(stub), "/posts/a-post.html", URL, "")
+  end
+
+  # Both halves of a stub: the refresh and the canonical name the post.
+  def test_a_stub_pointing_elsewhere_fails
+    stub = html("posts/old-stub.html")
+    canonical = stub.sub(%r{(<link rel="canonical" href=")[^"]*}, '\\1https://example.org/posts/other.html')
+    refute_equal stub, canonical, "fixture changed; the case no longer breaks anything"
+    assert_match(/does not redirect/, SiteChecks.stub_problems("p.md", "/old", doc(canonical), "/posts/a-post.html", URL, "").join)
   end
 
   # --- JSON-LD ----------------------------------------------------------------
@@ -180,6 +190,20 @@ class TestCheckPluginOutput < Minitest::Test
     assert_match(/says noindex/, post_problems(post_with("max-image-preview:large", "noindex")).join)
     assert_match(/published time/, post_problems(post_with('published_time" content="2026-01-02', 'published_time" content="2026-01-03')).join)
     assert_match(/modified time/, post_problems(modified: Date.new(2026, 3, 1)).join)
+  end
+
+  # head.html's <title> rule, the social card images, and translations.rb's
+  # hreflang pair and language switcher: each removed in one case.
+  def test_title_social_images_and_translation_links
+    assert_match(/<title> "A Post", expected "A Post 논문 리뷰"/, post_problems(post_with("<title>A Post 논문 리뷰</title>", "<title>A Post</title>")).join)
+    relative = post_with('og:image" content="https://example.org/assets', 'og:image" content="/assets')
+    assert_match(/og:image.* is not an absolute URL/, post_problems(relative).join)
+    no_hreflang = post_with(%r{<link rel="alternate" hreflang="en"[^>]*>}.match(html("posts/a-post.html"))[0], "")
+    assert_match(/hreflang .*expected/, post_problems(no_hreflang).join)
+    no_switch = post_with(%r{<nav class="language-switcher".*?</nav>}m.match(html("posts/a-post.html"))[0], "")
+    assert_match(/no language-switcher link to its en twin/, post_problems(no_switch).join)
+    assert_empty post_problems(post_with(%r{<link rel="alternate" hreflang=.*x-default[^>]*>}m.match(html("posts/a-post.html"))[0], "")
+                                 .sub(%r{<nav class="language-switcher".*?</nav>}m, ""), twin: nil)
   end
 
   def test_citation_field

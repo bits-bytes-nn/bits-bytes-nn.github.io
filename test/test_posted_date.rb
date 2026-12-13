@@ -4,6 +4,7 @@
 
 require "minitest/autorun"
 require "time"
+require "date"
 require_relative "../_plugins/posted_date"
 
 class TestPostedDate < Minitest::Test
@@ -16,6 +17,24 @@ class TestPostedDate < Minitest::Test
   def test_no_value_when_the_file_date_is_not_later
     assert_nil PostedDate.last_modified("2022-12-15-constitutional-ai.md", PAPER + 3600)
     assert_nil PostedDate.last_modified("2022-12-01-earlier.md", PAPER)
+  end
+
+  # `modified:` (a correction or a regeneration after the post went up) wins
+  # when later; an earlier one cannot move the time back.
+  def test_modified_is_the_latest_of_the_file_day_and_modified
+    assert_equal Time.utc(2026, 12, 13),
+                 PostedDate.last_modified("2026-01-16-constitutional-ai.md", PAPER, Date.new(2026, 12, 13))
+    assert_equal Time.utc(2026, 1, 16),
+                 PostedDate.last_modified("2026-01-16-constitutional-ai.md", PAPER, Date.new(2025, 1, 1))
+    guide = Time.parse("2026-10-23 10:00:00 +0900")
+    assert_equal Time.utc(2026, 12, 13), PostedDate.last_modified("2026-10-23-strands.md", guide, Date.new(2026, 12, 13))
+    assert_nil PostedDate.last_modified("2026-10-23-strands.md", guide, "2026-12-13") # not a date
+    # The posting day itself: no earlier-than-published midnight.
+    assert_nil PostedDate.last_modified("2026-10-23-strands.md", guide, Date.new(2026, 10, 23))
+  end
+
+  def test_modified_does_not_move_the_posting_day
+    assert_equal Time.utc(2026, 1, 16), PostedDate.posted_at("2026-01-16-constitutional-ai.md", PAPER)
   end
 
   def test_no_value_for_a_file_name_without_a_date

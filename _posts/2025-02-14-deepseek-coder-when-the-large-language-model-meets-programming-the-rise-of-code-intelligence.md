@@ -4,6 +4,7 @@ title: "DeepSeek-Coder: When the Large Language Model Meets Programming - The Ri
 subtitle: "DeepSeek-Coder: 대규모 언어 모델과 프로그래밍의 만남, 코드 인텔리전스의 부상"
 seo_title: "DeepSeek-Coder: The Rise of Code Intelligence"  # <title> only; the paper title runs past a results list
 date: 2024-01-25 14:17:53
+modified: 2026-12-13
 paper_author: "DeepSeek AI"
 paper_doi: "10.48550/arXiv.2401.14196"
 description: >-

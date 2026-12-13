@@ -8,7 +8,7 @@ $em-base: 16px;
 
 // Breakpoints
 $mobile: 480px;
-$tablet: 768px;
+$tablet: 768px; // also written in markup and scripts; test/test_breakpoints.rb holds them to it
 $desktop: 960px;
 $base-font-family: "Source Sans Pro", "Source Sans Pro Fallback", "Noto Sans KR", "Helvetica Neue", sans-serif;
 $heading-font-family: "Source Serif Pro", "Source Serif Pro Fallback", "Noto Serif KR", serif;

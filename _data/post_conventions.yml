@@ -14,10 +14,13 @@
 # for the citation count in the post's meta panel; no other type may set it.
 # Paper Surveys walk one topic through several papers in the order they came
 # out, so no single paper's keys apply. `cover`: the image every post of the
-# type uses; without one, the topic's image below.
+# type uses; without one, the topic's image below. `title_suffix`: what the
+# page's <title> adds after the title (or seo_title) on a post in that
+# language ("Mistral 7B 논문 리뷰"), the words a reader searches with;
+# seo_title_max_length counts it.
 types:
-  Paper Reviews: { paper: true }
-  Paper Summaries: { paper: true }
+  Paper Reviews: { paper: true, title_suffix: { ko: 논문 리뷰 } }
+  Paper Summaries: { paper: true, title_suffix: { ko: 논문 요약 } }
   Paper Surveys: {}
   Tech Guides: {}
   Insights: { cover: /assets/images/insights.jpg }
@@ -38,15 +41,16 @@ topics:
 # (_plugins/posted_date.rb).
 forbidden_keys: [author, last_modified_at]
 
-# A title longer than this needs a shorter `seo_title` for <title> (search
-# results cut it); `seo_title` is held to it too.
+# A <title> longer than this needs a shorter `seo_title` (search results cut
+# it): the title, or `seo_title`, plus the type's `title_suffix`.
 seo_title_max_length: 70
 # A `seo_title` shorter than this names the paper and nothing else ("GEPA"),
 # which says nothing in a results list.
 seo_title_min_length: 12
 
-# `lang` values. A translation is one post in each, sharing a translation_id;
-# the language switcher (_includes/language_switcher.html) knows these two.
+# `lang` values, the site's first (_config.yml `lang`): a post without `lang`
+# is in it. A translation is one post in each, sharing a translation_id; the
+# language switcher (_includes/language_switcher.html) knows these two.
 languages: [ko, en]
 
 math:
@@ -123,3 +127,14 @@ tags:
     Graph-RAG: GraphRAG
     AWS-Bedrock: Amazon-Bedrock
     Pre-fill-and-Chunking: Prefill-and-Chunking
+
+# Prose rules both lints apply (script/lint-posts.rb and scholar-lens's
+# markdown lint), as regular expressions Ruby and Python both read: phrasing
+# with no natural reading in Korean. Headings, quotations, tables, alt text,
+# code and the reference list are exempt.
+prose:
+  # A double passive ("보여지는") and the calque "에 있어서는", "학습함에 있어";
+  # a bare "에 있어서" (also "in" in Korean) stays.
+  translationese: '되어[지진져집]|보여[지진져]|에 있어(?:서[는도의](?! 안)|[는의])|[음함]에 있어(?![야요])'
+  # A sentence ending glued to a colon ("다음과 같습니다:"): end the sentence.
+  sentence_colon: '다:'

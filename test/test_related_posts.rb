@@ -66,6 +66,17 @@ class TestScore < Minitest::Test
     assert_equal RelatedPosts::TAG_WEIGHT, RelatedPosts.score(a, b)
   end
 
+  # Categories only break ties among posts sharing as many tags: the same
+  # section first, then the same type.
+  def test_categories_break_a_tie_in_shared_tags
+    target = post("/t", tags: %w[X], categories: ["Paper Reviews", "Language-Models"])
+    same_both = post("/both", tags: %w[X], categories: ["Paper Reviews", "Language-Models"], date: "2020-01-01")
+    same_topic = post("/topic", tags: %w[X], categories: ["Insights", "Language-Models"], date: "2021-01-01")
+    same_type = post("/type", tags: %w[X], categories: ["Paper Reviews", "Agentic-AI"], date: "2022-01-01")
+    neither = post("/none", tags: %w[X], categories: ["Insights", "Agentic-AI"], date: "2026-01-01")
+    assert_equal %w[/both /topic /type], RelatedPosts.rank(target, [neither, same_type, same_topic, same_both])
+  end
+
   def test_duplicate_tags_are_not_counted_twice
     a = post("/a", tags: %w[X X])
     b = post("/b", tags: %w[X X])

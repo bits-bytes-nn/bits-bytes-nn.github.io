@@ -1,9 +1,10 @@
 ---
 layout: post
 title: "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines"
-seo_title: "DSPy: Compiling Declarative LM Calls into Self-Improving Pipelines"
+seo_title: "DSPy: Compiling Declarative LM Calls into Pipelines"
 subtitle: "DSPy: 선언적 LM 호출을 스스로 개선하는 파이프라인으로 컴파일하기"
 date: 2023-10-05 17:37:25
+modified: 2026-12-14
 paper_author: "Stanford University"
 paper_doi: "10.48550/arXiv.2310.03714"
 description: "DSPy는 손으로 쓴 프롬프트 템플릿 대신 시그니처와 모듈로 LM 파이프라인을 선언하고, 텔레프롬프터가 데모를 부트스트래핑해 컴파일합니다. GSM8K에서 GPT-3.5 81.6% test, HotPotQA에서 770M T5-Large 39.3% Ans 결과를 정리합니다."

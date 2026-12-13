@@ -4,6 +4,7 @@ title: "From Local to Global: A Graph RAG Approach to Query-Focused Summarizatio
 seo_title: "GraphRAG: Graph RAG for Query-Focused Summarization"
 subtitle: "로컬에서 글로벌로: 질의 중심 요약을 위한 Graph RAG 접근법"
 date: 2024-04-24 18:38:11
+modified: 2026-12-13
 paper_author: "Microsoft Research"
 paper_doi: "10.48550/arXiv.2404.16130"
 description: >-

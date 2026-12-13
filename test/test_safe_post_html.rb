@@ -26,6 +26,8 @@ class TestSafePostHtml < Minitest::Test
     '<meta http-equiv="refresh" content="0;url=https://evil.example">',
     '<base href="https://evil.example/">',
     "<p onmouseover=\"alert(1)\">p</p>",
+    # data: is an image only where an image loads; on a link it is a page.
+    '<a href="data:image/svg+xml,&lt;svg onload=alert(1)&gt;">x</a>',
     # SVG animation sets an attribute, an href included, to any value.
     '<svg><a><animate attributeName="href" values="javascript:alert(1)"/><text>x</text></a></svg>',
     '<svg><a><set attributeName="href" to="javascript:alert(1)"/><text>x</text></a></svg>'
@@ -43,6 +45,9 @@ class TestSafePostHtml < Minitest::Test
     '<img src="data:image/png;base64,iVBORw0KGgo=" alt="점">',
     '<a href="https://example.org/onboarding">안내</a>',
     '<a href="#tldr">위로</a>',
+    '<a href="#fn:1">1</a>',            # kramdown's footnote links: ":" after "#"
+    '<a href="/glossary/a:b">용어</a>',  # ... and after "/"
+
     '<a href="/posts/x/">글</a>',
     '<a href="mailto:a@example.org">메일</a>',
     '<a href="tel:+82-2-0000-0000">전화</a>',

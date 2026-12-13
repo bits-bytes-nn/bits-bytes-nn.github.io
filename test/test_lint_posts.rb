@@ -396,10 +396,10 @@ class TestLintPosts < Minitest::Test
 
   def test_a_long_title_needs_a_short_seo_title
     long = "A" * (SPEC["seo_title_max_length"] + 1)
-    assert_finding(/title is over \d+ characters; add a shorter seo_title/,
+    assert_finding(/title plus "논문 리뷰" is over \d+ characters; add a shorter seo_title/,
                    lint(front: FRONT.sub('title: "Mistral 7B"', %(title: "#{long}"))))
     assert_equal [], lint(front: FRONT.sub('title: "Mistral 7B"', %(title: "#{long}"\nseo_title: "Mistral 7B, briefly")))
-    assert_finding(/seo_title is over/, lint(front: "#{FRONT}seo_title: \"#{long}\"\n"))
+    assert_finding(/seo_title plus "논문 리뷰" is over/, lint(front: "#{FRONT}seo_title: \"#{long}\"\n"))
   end
 
   def test_a_seo_title_names_more_than_the_paper
@@ -458,5 +458,24 @@ class TestLintPosts < Minitest::Test
     assert_equal [], lint("## A\n\n### B\n\nText.\n")          # a part, then text
     assert_equal [], lint("## A\n\n```ruby\nx\n```\n\n## B\n\nText.\n")
     assert_equal [], lint("## A\n\n$$x$$\n\n## B\n\nText.\n")
+  end
+
+  def test_modified_is_a_day_after_the_post_went_up
+    path = "_posts/2025-02-27-mistral-7b.md"
+    assert_equal [], lint(front: "#{FRONT}modified: 2026-12-13\n", path: path)
+    assert_finding(/modified: must be a date/, lint(front: "#{FRONT}modified: \"2026-12-13\"\n", path: path))
+    assert_finding(/is before the file name's 2025-02-27/, lint(front: "#{FRONT}modified: 2025-01-01\n", path: path))
+    assert_finding(/in the future/, lint(front: "#{FRONT}modified: #{Date.today + 30}\n", path: path))
+  end
+
+  # The limit is the <title>'s: head.html adds the type's title_suffix for the
+  # post's language (" 논문 리뷰" on a Korean review), and an English twin
+  # gets none.
+  def test_the_title_limit_counts_the_title_suffix
+    near = "A" * (SPEC["seo_title_max_length"] - 3)
+    titled = FRONT.sub('title: "Mistral 7B"', %(title: "#{near}"))
+    assert_finding(/title plus "논문 리뷰" is over/, lint(front: titled))
+    assert_equal [], lint(front: "#{titled}lang: en\ntranslation_id: mistral-7b\n", path: "_posts/2025-02-27-mistral-7b-en.md")
+    assert_finding(/seo_title plus "논문 리뷰" is over/, lint(front: "#{FRONT}seo_title: \"#{near}\"\n"))
   end
 end
