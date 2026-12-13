@@ -1,3 +1,5 @@
+@use "variables" as *;
+
 table {
   font-feature-settings: "kern", "liga", "tnum";
   border-collapse: collapse;

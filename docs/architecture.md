@@ -34,7 +34,7 @@ the citation counts the build printed) runs in the reader's browser.
 | Gems | `jekyll-paginate`, `jekyll-sitemap`, `jekyll-redirect-from` | home pagination, `sitemap.xml` and `robots.txt`, redirect stubs. The feed is the site's own `feed.xml` |
 | Code highlighting | Rouge, at build time | no highlighting script in the browser; theme in `_sass/_syntax.scss` |
 | Math | MathJax 3, loaded only on posts with `use_math: true` | about 1 MB the other pages never fetch |
-| Styles | Sass (`_sass/`), plain CSS layout (no framework) | theme colours as CSS custom properties; `jekyll-sass-converter` 2.x (libsass) |
+| Styles | Sass (`_sass/`), plain CSS layout (no framework) | theme colours as CSS custom properties; Dart Sass modules (`@use`) via `jekyll-sass-converter` 3.x |
 | JavaScript | plain JS: `js/main.js` everywhere, `js/search.js` on `/search/`, `js/citations.js` on posts with a `paper_doi` | no framework; icons are inline SVG (`_includes/icon.html`), so no icon font |
 | Third-party scripts | GLightbox and MathJax (jsDelivr), Google Fonts, Google Analytics | the two libraries are version-pinned with SRI hashes; Fonts and Analytics change per request and cannot be |
 | Hosting | GitHub Pages via GitHub Actions | see [operations.md](operations.md#ci-and-deploy) |
@@ -374,7 +374,3 @@ build.
   laying out 8,000+ DOM nodes and running MathJax.
 - **Hangul has no metric-matched fallback**, since the fallback font differs
   per OS, so Korean text still shifts slightly when Noto arrives.
-- **Sass still builds with libsass** (deprecated). The sources compile under
-  Dart Sass too, with deprecation warnings left to clear (`@import`, global
-  built-ins, `darken()`/`lighten()`, `/` division) before moving to
-  `jekyll-sass-converter` 3.x.

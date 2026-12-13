@@ -1,5 +1,9 @@
 // Styles for posts and post listings
 
+@use "sass:color";
+@use "base/variables" as *;
+@use "base/mixins" as *;
+
 .page-content .post {
 
   // Post body reads better a bit wider than the 48em listing column — Korean text
@@ -316,7 +320,7 @@
     white-space: nowrap;
     user-select: none;
     color: #c9d1d9;
-    background: mix(#fff, $code-background, 10%); // opaque, over the code block's Monokai
+    background: color.mix(#fff, $code-background, 10%); // opaque, over the code block's Monokai
     border: 1px solid rgba(#fff, 0.15);
     border-radius: $base-border-radius;
     cursor: pointer;
@@ -326,7 +330,7 @@
 
   .highlight:hover .code-copy,
   .code-copy:focus { opacity: 1; }
-  .code-copy:hover { background: mix(#fff, $code-background, 20%); }
+  .code-copy:hover { background: color.mix(#fff, $code-background, 20%); }
   // Code blocks are dark in both themes, so the ring needs the light blue here;
   // the site's $action-color ring is 2.18:1 on them.
   .code-copy:focus-visible { outline-color: #58a6ff; }

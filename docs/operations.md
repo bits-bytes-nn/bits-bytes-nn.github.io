@@ -205,9 +205,10 @@ property, which moves every URL and is a decision of its own.
   and keeps the `_config.yml` it started with, so later `exclude` entries don't
   apply. Building to another destination avoids all three.
 - **`_config.yml` changes don't show locally:** restart `jekyll serve`.
-- **Sass fails to build after a gem update:** `jekyll-sass-converter` 3.x
-  switches to Dart Sass; the sources compile there, but the move is its own
-  change (see architecture.md, "Known limits"). Stay on 2.x until then.
+- **Sass prints a deprecation warning after a gem update:** Dart Sass
+  (`sass-embedded`) warns about a feature releases before it removes it, and
+  the build otherwise prints none. Migrate the source as the warning's link
+  describes rather than silencing it in `_config.yml`.
 - **Search Console lost ownership:** the verification files were excluded or
   removed (see [Search Console](#search-console)).
 - **Diagram text renders in a plain font:** see

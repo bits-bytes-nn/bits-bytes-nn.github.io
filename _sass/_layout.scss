@@ -1,5 +1,9 @@
 // Primary site layout for Centrinium Theme
 
+@use "base/variables" as *;
+@use "base/mixins" as *;
+@use "base/lists";
+
 // Globals
 html, body {
 	margin: 0;
@@ -482,6 +486,13 @@ blockquote {
 		// 44px touch target in the phone menu, beside items of about that height.
 		min-width: 24px;
 		min-height: 24px;
+		font-size: 1.15em;
+		line-height: 1;
+		color: $medium-gray;
+		background: none;
+		border: none;
+		cursor: pointer;
+		transition: $transition-color;
 		@media (max-width: $tablet - 1px) {
 			// The menu's items are right-aligned: the icon keeps that edge.
 			display: inline-flex;
@@ -490,13 +501,6 @@ blockquote {
 			min-width: 44px;
 			min-height: 44px;
 		}
-		font-size: 1.15em;
-		line-height: 1;
-		color: $medium-gray;
-		background: none;
-		border: none;
-		cursor: pointer;
-		transition: $transition-color;
 
 		&:hover { color: var(--color-link); }
 	}
@@ -509,8 +513,8 @@ blockquote {
 	}
 
 	.navigation-wrapper {
-		@include container;
 		position: relative;
+		@include container;
 	}
 
 	.logo {
@@ -688,8 +692,8 @@ blockquote {
 	margin-top: var(--nav-height, 66px);
 
 	.wrapper {
-		@include container;
 		padding: 1em;
+		@include container;
 	}
 
 	// index.html
@@ -821,7 +825,7 @@ blockquote {
 		}
 
 		.profile {
-			max-width: unquote("min(320px, 100%)"); // 320px plus the page margin overflowed a 320px screen
+			max-width: min(320px, 100%); // 320px plus the page margin overflowed a 320px screen
 			margin: auto;
 			padding-bottom: 0.5em;
 			border-radius: $base-border-radius;
@@ -882,8 +886,8 @@ blockquote {
 	// The inset of .page-content .wrapper, so footer text starts where the
 	// column above it does, on a phone and on a wide screen.
 	.wrapper {
-		@include container;
 		padding: 0 1em;
+		@include container;
 	}
 
 	// A post's column is wider than a listing's (_post.scss).

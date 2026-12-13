@@ -10,6 +10,8 @@
 // Replaces the previous client-side highlight.js pass — rouge tokenizes
 // server-side at build time, so no JS is needed to colorize code.
 
+@use "base/variables" as *;
+
 .highlight .gh {
   color: #999999;
 }

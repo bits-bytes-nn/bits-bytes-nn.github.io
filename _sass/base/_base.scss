@@ -1,13 +1,12 @@
-// Base styles: variables, then the theme tokens and element defaults.
+// Base styles: the theme tokens and element defaults. The variables and
+// mixins emit no CSS; each partial loads them itself.
 
-@import "variables";
-@import "mixins";
-@import "tokens";
-@import "buttons";
-@import "forms";
-@import "lists";
-@import "tables";
-@import "typography";
+@use "tokens";
+@use "buttons";
+@use "forms";
+@use "lists";
+@use "tables";
+@use "typography";
 
 // Padding and borders inside the declared width, everywhere.
 html {

@@ -1,3 +1,6 @@
+@use "sass:color";
+@use "sass:math";
+
 // Typography
 
 // Root font size. The rem and px sizes below are based on it.
@@ -24,7 +27,7 @@ $heading-line-height: 1.3; // was 1.6 — loose at display sizes, where a 48px t
 // Spacing
 $base-border-radius: 4px;
 $base-spacing: $base-line-height * $em-base;
-$small-spacing: $base-spacing / 2;
+$small-spacing: math.div($base-spacing, 2);
 
 // Colors
 $dark-gray: #333;
@@ -43,7 +46,7 @@ $action-color: $blue;
 // Header/footer fill. Must carry white text (AA ≥ 4.5), so it's a deep blue —
 // NOT the old mix(blue, white, 85%) which was a pale tint that white text
 // vanished against (contrast 1.2).
-$highlight-color: mix($action-color, black, 80%); // #164a7a, white-on-this = 9.15
+$highlight-color: color.mix($action-color, black, 80%); // #164a7a, white-on-this = 9.15
 
 // Code blocks are dark in both themes (Monokai, _syntax.scss).
 $code-background: #272822;
@@ -66,4 +69,4 @@ $shadow-image-hover: 0 4px 20px rgba(#000, 0.15);
 
 // Forms
 $form-box-shadow: inset 0 1px 3px rgba(#000, 0.06);
-$form-box-shadow-focus: $form-box-shadow, 0 0 5px adjust-color($action-color, $lightness: -5%, $alpha: -0.3);
+$form-box-shadow-focus: $form-box-shadow, 0 0 5px color.adjust($action-color, $lightness: -5%, $alpha: -0.3);
