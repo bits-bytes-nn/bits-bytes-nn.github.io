@@ -1,233 +1,545 @@
 # frozen_string_literal: true
 #
-# Checks that the _plugins/ hooks that change a post's page left their mark,
-# that the search index parses and holds every post, that kramdown parsed the
-# post's block HTML, that no listing shows a translation beside its original,
-# that every cover is credited on its page, that no page repeats an id, that
-# the home pages and the feed are in posted order, that every JSON-LD block
-# parses, and that no published URL went missing, says noindex, or redirects
-# with noindex.
+# The post-build checks htmlproofer does not cover, in one walk over the built
+# site with every page parsed (Nokogiri). script/validate-site.sh runs this.
+#
+#   site files  sitemap.xml and feed.xml parse from byte 0, the sitemap lists
+#               only absolute URLs under the site, robots.txt names it, and no
+#               authoring source ships
+#   every page  one h1, no skipped heading level, a description longer than
+#               the title and unique, a unique title, a canonical or noindex,
+#               no repeated id, JSON-LD that parses, no translation twin listed
+#   posts       what each _plugins/ hook adds: published and modified times,
+#               citation field, previous/next and Related reading (the links
+#               the plugin ranks, not just the block), image sizes and loading,
+#               table wrappers; one BlogPosting JSON-LD block with its fields,
+#               the cover credit, block HTML kramdown parsed, no noindex
+#   listings    the home pages, category, tag and topic pages each link posts,
+#               the home pages and the feed in posted order, search.json holds
+#               every post, every published URL is still built, and each
+#               redirect stub points at its post without noindex
 #
 # test/ covers the plugins' functions, not the Jekyll hooks that apply them, and
 # with a hook gone the build still passes. Jekyll itself reads the posts here,
 # so which posts exist (published, future, folders, slug) is its answer, not a
-# second guess from the file names.
+# second guess from the file names. Each check counts what it found, so a
+# selector that stops matching fails instead of passing on nothing.
 #
 # Usage: bundle exec ruby script/check-plugin-output.rb <site_dir> [--record]
-# Prints one line per problem; exits 1 when there is any. --record adds every
-# post's URL and redirect stub to script/published-urls.txt instead, and prints
-# what it added. CHECK_LIVE_SITEMAP=1 also checks every post URL in the live
-# sitemap (the site's `url` and base path, /sitemap.xml).
+# Prints one line per problem, naming the page and the rule; exits 1 when there
+# is any. --record adds every post's URL and redirect stub to
+# script/published-urls.txt instead, and prints what it added.
+# CHECK_LIVE_SITEMAP=1 also checks every post URL in the live sitemap (the
+# site's `url` and base path, /sitemap.xml). BASE_PATH is the base path the
+# site was built with.
 
-require "jekyll"
-require "cgi"
 require "json"
+require "nokogiri"
+require "set"
 
-site_dir = File.expand_path(ARGV.fetch(0))
-root = File.expand_path("..", __dir__)
-# The base path the site was built with (CI passes the Pages one), or its links
-# and image paths would match nothing here.
-overrides = { "source" => root, "destination" => site_dir, "quiet" => true }
-overrides["baseurl"] = ENV["BASE_PATH"] if ENV["BASE_PATH"]
-config = Jekyll.configuration(overrides)
-site = Jekyll::Site.new(config)
-site.reset
-site.read
-posts = site.posts.docs
-abort "no posts read from #{root}/_posts" if posts.empty?
+# The checks, as functions of parsed pages and what Jekyll says they should
+# hold, so test/test_check_plugin_output.rb can run each one on a fixture.
+module SiteChecks
+  module_function
 
-problems = []
-lang = ->(post) { post.data["lang"] || site.config["lang"] }
-per_lang = posts.group_by(&lang).transform_values(&:size)
-metas = posts.map { |p| RelatedPosts.meta(p, site.config["lang"]) }
-# Where Jekyll writes a URL: a directory one to index.html, a bare one to .html.
-built = lambda do |url|
-  file = url.end_with?("/") ? "#{url}index.html" : File.extname(url).empty? ? "#{url}.html" : url
-  File.join(site_dir, Jekyll::URL.unescape_path(file))
-end
+  JSON_LD = 'script[type="application/ld+json"]'
+  BLOG_POSTING_FIELDS = %w[headline url datePublished dateModified description image inLanguage].freeze
+  AUTHORING = %w[.excalidraw .drawio .sh .rb .md .map].freeze
+  # Block tags kramdown leaves open when it cannot parse them (see post_problems).
+  BLOCK_TAGS = %w[blockquote center details div figcaption figure section span summary].freeze
 
+  # What one post page should carry, from Jekyll's reading of the post.
+  # url: absolute; no_record: _data/citation_ids.yml says Semantic Scholar has
+  # no record of the paper_doi, so no citation field; adjacent: { "prev" => path or nil, "next" => ... };
+  # related: paths; cover: the _data/covers.yml entry or :uncredited;
+  # sized: ->(src) { a local image whose size the build could read }.
+  Post = Struct.new(:name, :url, :posted, :modified, :citation_id, :citation, :paper_doi,
+                    :no_record, :adjacent, :related, :cover_name, :cover, :source, :sized, keyword_init: true)
 
-# A post's URL comes from its `date:` and categories, so an edit to either moves
-# it, and legacy_urls.rb's stub moves with it: both indexed URLs then 404.
-# Every URL listed here must still be built, as a page or a redirect stub.
-published = File.join(root, "script/published-urls.txt")
-listed = File.file?(published) ? File.readlines(published, chomp: true).grep(%r{\A/}) : []
-if ARGV.include?("--record")
-  urls = posts.flat_map { |p| [p.url] + Array(p.data["redirect_from"]).map { |u| Jekyll::URL.escape_path(u) } }
-  File.write(published, File.read(published).lines.grep_v(%r{\A/}).join + (listed | urls).sort.join("\n") + "\n")
-  puts((urls - listed).sort.map { |u| "recorded #{u}" })
-  exit
-end
-# The live sitemap too, in CI (CHECK_LIVE_SITEMAP): a post merged without
-# --record is protected from its first deploy on. A network failure skips it
-# with a warning (a GitHub annotation in CI), so a blip cannot block a deploy;
-# the list above still applies. A sitemap that answers but lists no post fails.
-if ENV["CHECK_LIVE_SITEMAP"] == "1"
-  require "net/http"
-  require "openssl"
-  sitemap = "#{site.config["url"]}#{site.baseurl}/sitemap.xml"
-  begin
-    uri = URI(sitemap)
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 15) { |http| http.get(uri.request_uri) }
-    raise IOError, "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
-
-    # Posts only (.html): a listing page such as /page/7/ goes when posts do, and
-    # no redirect_from could bring it back.
-    live = response.body.scan(%r{<loc>https?://[^/<]+([^<]*\.html)</loc>}).flatten.map { |path| path.delete_prefix(site.baseurl) }
-    problems << "#{sitemap}: no post URLs in it" if live.empty?
-    listed |= live
-  rescue IOError, SystemCallError, SocketError, Timeout::Error, Net::ProtocolError, Net::HTTPBadResponse,
-         Net::HTTPHeaderSyntaxError, Zlib::Error, OpenSSL::SSL::SSLError => e
-    warn "::warning::#{sitemap} not checked (#{e.message})"
-  end
-end
-listed.each do |url|
-  problems << "#{url}: published but no longer built; add it to the post's redirect_from" unless File.file?(built.call(url))
-end
-
-# posted_date.rb's order: the home pages and the feed (feed.xml) list posts by
-# the day each went up, not by `date:`, which on a paper post is the paper's.
-# Ties fall back to `date:` then path, as Document#<=> does.
-newest_first = posts.sort_by { |p| [PostedDate.posted_at(File.basename(p.path), p.date), p.date, p.path] }.reverse
-home_order = newest_first.reject { |p| p.data["hidden"] }.map { |p| "#{site.baseurl}#{p.url}" }
-home = Dir.glob(File.join(site_dir, "{index.html,page/*/index.html}")).sort_by { |f| f[%r{page/(\d+)/}, 1].to_i }
-on_home = home.flat_map { |f| File.read(f).scan(/class="post-link" href="([^"]+)"/).flatten }
-problems << "the home pages are not in posted order" unless on_home == home_order
-feed_order = newest_first.first(site.config.dig("feed", "posts_limit") || posts.size).map { |p| "#{site.config["url"]}#{site.baseurl}#{p.url}" }
-in_feed = File.read(File.join(site_dir, "feed.xml")).scan(%r{<link href="([^"]+)" rel="alternate" type="text/html" title=}).flatten
-problems << "feed.xml is not in posted order" unless in_feed == feed_order
-
-# search.json, with search_index.rb's plain_text: an index that does not parse
-# leaves js/search.js finding nothing, and saying nothing either.
-index = begin
-  JSON.parse(File.read(File.join(site_dir, "search.json")))
-rescue SystemCallError, JSON::ParserError
-  nil
-end
-unless index.is_a?(Array) && index.size == posts.size && index.all? { |e| e["url"] && !e["content"].to_s.strip.empty? }
-  problems << "search.json is not a list of every post with its url and text"
-end
-
-posts.each do |post|
-  name = File.basename(post.path)
-  path = built.call(post.url)
-  next problems << "#{name}: not built at #{post.url}" unless File.file?(path)
-
-  html = File.read(path, encoding: "UTF-8")
-  # head.html marks a page noindex when it is out of the sitemap; a post never is.
-  problems << "#{name}: the page says noindex" if html[%r{<head>.*?</head>}m].to_s.include?('name="robots" content="noindex"')
-
-  # citations.rb: the field js/citations.js fills, shown with the count the
-  # build fetched, or hidden without one.
-  if (id = post.data["citation_id"])
-    field = html[%r{<div class="post-citations" data-citation-id="#{Regexp.escape(CGI.escapeHTML(id))}"[^>]*>.*?</div>}m]
-    cited = post.data["citation"]
-    if !field
-      problems << "#{name}: no citation field for #{id}"
-    elsif cited ? !field.include?(%(data-count="#{cited["count"]}")) || !field.include?(">#{cited["shown"]}</a>") || field[/\A[^>]*\bhidden>/] : !field[/\A[^>]*\bhidden>/]
-      problems << (cited ? "#{name}: the citation field does not show #{cited["shown"]}" : "#{name}: the citation field has no count but is not hidden")
-    end
-  elsif post.data["paper_doi"]
-    problems << "#{name}: a paper_doi but no citation_id"
+  def parse(html)
+    Nokogiri::HTML5(html, max_errors: 0)
   end
 
-  # legacy_urls.rb: a stub at the pre-slug URL of a post published before the change.
-  legacy = Jekyll::URL.new(template: LegacyUrls::TEMPLATE, placeholders: post.url_placeholders).to_s
-  if LegacyUrls.legacy?(name) && legacy != post.url && !File.file?(built.call(legacy))
-    problems << "#{name}: no redirect stub at #{Jekyll::URL.unescape_path(legacy)}"
-  end
-  # _layouts/redirect.html: a stub with noindex is dropped, not followed.
-  Array(post.data["redirect_from"]).each do |from|
-    stub = built.call(Jekyll::URL.escape_path(from))
-    problems << "#{name}: the stub at #{from} says noindex" if File.file?(stub) && File.read(stub).include?("noindex")
+  # A Jekyll-rendered page: not a verification file (plain text in .html) and
+  # not a redirect stub, which no reader stays on.
+  def rendered?(html, doc)
+    html.match?(/<!DOCTYPE html>/i) && !redirect?(doc)
   end
 
-  # posted_date.rb: published on the file-name day, and a modified time no
-  # earlier than a later file-name date.
-  published = html[/article:published_time" content="([^"]+)"/, 1]
-  unless published && Date.parse(published) == Date.parse(name[0, 10])
-    problems << "#{name}: published time #{published.inspect}, posted #{name[0, 10]}"
+  def redirect?(doc)
+    !refresh(doc).nil?
   end
-  if (posted = PostedDate.last_modified(name, post.date))
-    modified = html[/article:modified_time" content="([^"]+)"/, 1]
-    unless modified && Date.parse(modified) >= posted.to_date
-      problems << "#{name}: modified time #{modified.inspect}, posted #{posted.to_date}"
+
+  def refresh(doc)
+    doc.css("meta[http-equiv]").find { |m| m["http-equiv"].casecmp?("refresh") }
+  end
+
+  def noindex?(doc)
+    doc.css('meta[name="robots"]').any? { |m| m["content"].to_s.include?("noindex") }
+  end
+
+  # A link's target as an unescaped site path ("/a/b.html"), or nil when it
+  # leads off the site. `url` and `baseurl` are the site's.
+  def site_path(href, url, baseurl)
+    path = href.to_s.strip.sub(/[?#].*\z/m, "")
+    path = path.delete_prefix(url) if !url.to_s.empty? && path.start_with?("#{url}/")
+    return nil unless path.start_with?("/") && !path.start_with?("//")
+
+    path = path.delete_prefix(baseurl) if !baseurl.to_s.empty? && path.start_with?("#{baseurl}/")
+    unescape(path)
+  end
+
+  def unescape(path)
+    path.b.gsub(/%(\h\h)/) { Regexp.last_match(1).hex.chr }.force_encoding(Encoding::UTF_8)
+  end
+
+  # [block, parsed JSON or nil] for every JSON-LD block, whatever other
+  # attributes its tag carries. A "</script>" inside a value ends the block, so
+  # what is left does not parse.
+  def json_ld(doc)
+    doc.css(JSON_LD).map do |node|
+      [node, JSON.parse(node.text)]
+    rescue JSON::ParserError
+      [node, nil]
     end
   end
 
-  # related_posts.rb: previous/next links, given another post in the language,
-  # and Related reading, given a post it ranks.
-  if per_lang[lang.call(post)] > 1 && !html.include?(%(class="post-nav"))
-    problems << "#{name}: no previous/next links"
-  end
-  if RelatedPosts.rank(RelatedPosts.meta(post, site.config["lang"]), metas).any? && !html.include?(%(class="related-posts"))
-    problems << "#{name}: no Related reading"
+  # The rules every rendered page is held to. Returns [problems, facts]; facts
+  # (description, title) feed the site-wide uniqueness checks.
+  def page_problems(rel, doc)
+    problems = []
+    # The layout renders the title as the page's h1. A post that also opens
+    # with "# Title", or uses "#" for its own sections, adds more.
+    h1 = doc.css("h1").size
+    problems << "#{rel}: #{h1} <h1> elements, not exactly one" unless h1 == 1
+
+    # A heading outline that jumps h2 -> h4 breaks screen-reader navigation. The
+    # usual cause is a "### TL;DR" above the "##" sections it precedes.
+    prev = nil
+    doc.css("h1, h2, h3, h4, h5, h6").each do |h|
+      lvl = h.name[1].to_i
+      problems << "#{rel}: heading outline skips h#{prev} -> h#{lvl} at \"#{h.text.strip[0, 40]}\"" if prev && lvl > prev + 1
+      prev = lvl
+    end
+
+    desc = doc.at_css('meta[name="description"]')&.[]("content").to_s.strip
+    title = (doc.at_css("head > title") || doc.at_css("title"))&.text.to_s.strip
+    problems << "#{rel}: empty meta description" if desc.empty?
+    problems << "#{rel}: empty <title>" if title.empty?
+    # A description no longer than the page's own title cannot be adding
+    # information, e.g. a subtitle that only translates the title ("Qwen3
+    # Technical Report" -> "Qwen3 기술 보고서"). Each such restatement is unique,
+    # so the duplicate check cannot see it. Measured in decoded characters.
+    if !desc.empty? && desc.length <= title.length
+      problems << "#{rel}: meta description (#{desc.length} chars) is no longer than its <title> (#{title.length}): #{desc.inspect}"
+    end
+    # A noindex page (head.html: one kept out of the sitemap) has no canonical.
+    if !doc.at_css('link[rel="canonical"]') && !noindex?(doc)
+      problems << "#{rel}: neither rel=canonical nor noindex"
+    end
+
+    # One id per page: a tag spelled two ways (Grouped-query- / Grouped-Query-)
+    # makes two tag sections with one id, and the anchor jumps to the first.
+    ids = doc.xpath("//*[@id][not(ancestor::pre) and not(ancestor::code)]").map { |n| n["id"] }
+    ids.tally.each { |id, n| problems << "#{rel}: id \"#{id}\" is used #{n} times" if n > 1 }
+
+    json_ld(doc).each { |_, data| problems << "#{rel}: its JSON-LD does not parse" if data.nil? }
+    [problems, { description: desc, title: title }]
   end
 
-  imgs = html.scan(/<img\b[^>]*>/)
-  # lazy_images.rb
-  problems << "#{name}: an image without loading=" if imgs.any? { |t| !t.include?("loading=") }
-  # image_dimensions.rb: every local image whose header it can read.
-  unsized = imgs.filter_map { |t| t.match(ImageDimensions::SIZELESS_IMG)&.[](2) }.select do |src|
-    file = ImageDimensions.source_file(src, root, site.baseurl)
-    File.file?(file) && ImageDimensions.read(File.binread(file))
-  end
-  problems << "#{name}: no width=/height= on #{unsized.first}" if unsized.any?
-  # scrollable_tables.rb
-  if html.scan("<table").size > html.scan(%(class="table-container")).size
-    problems << "#{name}: a table outside a scroll container"
-  end
+  # Values (descriptions, titles) shared by more than one page. `facts` maps a
+  # page to its value; blank values are reported elsewhere.
+  def duplicates(facts, what)
+    facts.reject { |_, v| v.empty? }.group_by { |_, v| v }.filter_map do |value, pages|
+      next if pages.size < 2
 
-  # Not a hook: the cover's credit, which its CC BY license wants visible, and
-  # which the layout leaves out without a word when _data/covers.yml lacks it.
-  if (cover = post.data["cover"])
-    source = site.data.dig("covers", cover)
-    if !source.is_a?(Hash) || %w[title credit url].any? { |k| source[k].to_s.strip.empty? }
-      problems << "#{name}: no title, credit and url for #{cover} in _data/covers.yml"
-    elsif !html.include?(%(class="cover-credit"))
-      problems << "#{name}: the cover credit is not on the page"
+      "#{what} used on #{pages.size} pages (#{pages.map(&:first).join(", ")}): #{value[0, 90].inspect}"
     end
   end
 
-  # Not a hook: block HTML kramdown could not parse (a one-line <div>…</div>, a
-  # <summary> without markdown="span") ships its closing tag as text and leaves
-  # the element open over the rest of the post. A closing tag the author
-  # escaped on purpose (\</div\> or &lt;/div&gt;, outside code) is text too.
-  prose = html[%r{<article class="post-content">.*</article>}m].to_s.gsub(%r{<(pre|code|script)\b.*?</\1>}m, "")
-  source = post.content.gsub(/^\s*(`{3,}|~{3,}).*?^\s*\1/m, "").gsub(/(`+)[^\n]*?\1/, "")
-  broken = %w[blockquote center details div figcaption figure section span summary].find do |tag|
-    prose.scan("&lt;/#{tag}&gt;").size > source.scan(%r{\\</#{tag}\\?>|&lt;/#{tag}&gt;}).size
+  # A translation pair is one article, so the listings show only the original
+  # (_plugins/translations.rb). A listing that skips the `listed` filter shows
+  # the English twin again. `twins` are site paths. Not for post pages: a post's
+  # previous/next may name a twin.
+  def twin_problems(rel, doc, twins, url, baseurl)
+    linked = doc.css("a[href]").filter_map { |a| site_path(a["href"], url, baseurl) }.to_set
+    (twins & linked).sort.map { |t| "#{rel}: lists the translation #{t}" }
   end
-  problems << "#{name}: </#{broken}> shows as text; put block HTML tags on their own lines" if broken
+
+  # A listing page must link posts; a selector or filter that drops them all
+  # leaves an empty page that still builds. `posts` are site paths. Returns
+  # [problems, links found].
+  def listing_problems(rel, doc, posts, min, url, baseurl)
+    found = doc.css("a[href]").filter_map { |a| site_path(a["href"], url, baseurl) }.select { |p| posts.include?(p) }.uniq
+    problems = found.size < min ? ["#{rel}: links #{found.size} posts, expected at least #{min}"] : []
+    [problems, found.size]
+  end
+
+  # What a post's page must carry; `post` is a Post.
+  def post_problems(doc, post, url, baseurl)
+    name = post.name
+    problems = []
+    path = ->(href) { site_path(href, url, baseurl) }
+    # head.html marks a page noindex when it is out of the sitemap; a post never is.
+    problems << "#{name}: the page says noindex" if noindex?(doc)
+
+    # head.html: exactly one schema.org BlogPosting, with what rich results need.
+    blocks = json_ld(doc)
+    postings = blocks.select { |_, d| d.is_a?(Hash) && d["@type"] == "BlogPosting" }
+    if blocks.size != 1 || postings.size != 1
+      problems << "#{name}: #{blocks.size} JSON-LD block(s), #{postings.size} parseable BlogPosting; expected exactly one"
+    else
+      data = postings.first[1]
+      missing = BLOG_POSTING_FIELDS.select { |k| data[k].to_s.strip.empty? }
+      missing += %w[author publisher].select { |k| !data[k].is_a?(Hash) || data[k]["name"].to_s.strip.empty? }
+      missing << "mainEntityOfPage" unless data.dig("mainEntityOfPage", "@id") == post.url
+      problems << "#{name}: JSON-LD BlogPosting lacks #{missing.join(", ")}" if missing.any?
+      problems << "#{name}: JSON-LD url #{data["url"].inspect}, not #{post.url}" if data["url"] && data["url"] != post.url
+      problems.concat(date_problems(name, "JSON-LD datePublished", data["datePublished"], post.posted, exact: true))
+      problems.concat(date_problems(name, "JSON-LD dateModified", data["dateModified"], post.modified)) if post.modified
+      if post.paper_doi && data.dig("about", "identifier") != post.paper_doi
+        problems << "#{name}: JSON-LD about.identifier is not the paper_doi #{post.paper_doi}"
+      end
+    end
+
+    # posted_date.rb: published on the file-name day, and a modified time no
+    # earlier than a later file-name date.
+    meta = ->(prop) { doc.at_css(%(meta[property="article:#{prop}"]))&.[]("content") }
+    problems.concat(date_problems(name, "published time", meta.call("published_time"), post.posted, exact: true))
+    problems.concat(date_problems(name, "modified time", meta.call("modified_time"), post.modified)) if post.modified
+
+    # citations.rb: the field js/citations.js fills, shown with the count the
+    # build fetched, or hidden without one.
+    if (id = post.citation_id)
+      field = doc.css("div.post-citations").find { |n| n["data-citation-id"] == id }
+      cited = post.citation
+      if !field
+        problems << "#{name}: no citation field for #{id}"
+      elsif cited
+        shown = field["data-count"] == cited["count"].to_s && !field.key?("hidden") &&
+                field.css("a").any? { |a| a.text.strip == cited["shown"].to_s }
+        problems << "#{name}: the citation field does not show #{cited["shown"]}" unless shown
+      elsif !field.key?("hidden")
+        problems << "#{name}: the citation field has no count but is not hidden"
+      end
+    elsif post.paper_doi && !post.no_record
+      problems << "#{name}: a paper_doi but no citation_id"
+    end
+
+    # related_posts.rb: previous/next links in the post's language, and Related
+    # reading, the posts it ranks, in its order.
+    post.adjacent.each do |dir, want|
+      got = doc.css("nav.post-nav a.post-nav-link.#{dir}").map { |a| path.call(a["href"]) }
+      next if got == [want].compact
+
+      problems << "#{name}: #{dir} link #{got.inspect}, expected #{[want].compact.inspect}"
+    end
+    related = doc.css("nav.related-posts a.related-posts-link").map { |a| path.call(a["href"]) }
+    problems << "#{name}: Related reading links #{related.inspect}, expected #{post.related.inspect}" unless related == post.related
+
+    imgs = doc.css("img")
+    # lazy_images.rb
+    problems << "#{name}: an image without loading=" if imgs.any? { |i| !i.key?("loading") }
+    # image_dimensions.rb: every local image whose header it can read.
+    unsized = imgs.find { |i| !(i.key?("width") && i.key?("height")) && i["src"].to_s.start_with?("/") && post.sized.call(i["src"]) }
+    problems << "#{name}: no width=/height= on #{unsized["src"]}" if unsized
+    # scrollable_tables.rb
+    loose = doc.css("table").count { |t| t.ancestors(".table-container").empty? }
+    problems << "#{name}: #{loose} table(s) outside a scroll container" if loose.positive?
+
+    # Not a hook: the cover's credit, which its CC BY license wants visible, and
+    # which the layout leaves out without a word when _data/covers.yml lacks it.
+    if post.cover == :uncredited
+      problems << "#{name}: no title, credit and url for #{post.cover_name} in _data/covers.yml"
+    elsif post.cover
+      credit = doc.at_css("p.cover-credit")
+      unless credit && credit.css("a").any? { |a| a["href"] == post.cover["url"] } && credit.text.include?(post.cover["credit"])
+        problems << "#{name}: the cover credit (#{post.cover["credit"]}, #{post.cover["url"]}) is not on the page"
+      end
+    end
+
+    # Not a hook: block HTML kramdown could not parse (a one-line <div>…</div>,
+    # a <summary> without markdown="span") ships its closing tag as text and
+    # leaves the element open over the rest of the post. A closing tag the
+    # author escaped on purpose (\</div\> or &lt;/div&gt;, outside code) is text too.
+    article = doc.at_css("article.post-content")
+    if article.nil?
+      problems << "#{name}: no <article class=\"post-content\">"
+    else
+      prose = article.xpath(".//text()[not(ancestor::pre or ancestor::code or ancestor::script)]").map(&:text).join
+      source = post.source.to_s.gsub(/^\s*(`{3,}|~{3,}).*?^\s*\1/m, "").gsub(/(`+)[^\n]*?\1/, "")
+      broken = BLOCK_TAGS.find do |tag|
+        prose.scan("</#{tag}>").size > source.scan(%r{\\</#{tag}\\?>|&lt;/#{tag}&gt;}).size
+      end
+      problems << "#{name}: </#{broken}> shows as text; put block HTML tags on their own lines" if broken
+    end
+    problems
+  end
+
+  def date_problems(name, what, value, want, exact: false)
+    got = begin
+      value && Date.parse(value.to_s)
+    rescue Date::Error
+      nil
+    end
+    return [] if got && (exact ? got == want.to_date : got >= want.to_date)
+
+    ["#{name}: #{what} #{value.inspect}, posted #{want.to_date}"]
+  end
+
+  # _layouts/redirect.html: a stub with noindex is dropped, not followed, and
+  # one that points elsewhere moves the post's ranking there. `target` is the
+  # post's site path.
+  def stub_problems(name, from, doc, target, url, baseurl)
+    problems = []
+    problems << "#{name}: the stub at #{from} says noindex" if noindex?(doc)
+    refresh = refresh(doc)&.[]("content").to_s[/url=(.+)\z/i, 1]
+    canonical = doc.at_css('link[rel="canonical"]')&.[]("href")
+    unless [refresh, canonical].all? { |h| site_path(h, url, baseurl) == target }
+      problems << "#{name}: the stub at #{from} does not redirect to #{target}"
+    end
+    problems
+  end
+
+  # Files outside the page walk. `base` is the site's url and base path.
+  def site_file_problems(site_dir, base)
+    problems = []
+    # A byte before the declaration (BOM, stray newline from front matter)
+    # makes strict parsers reject the whole document.
+    xml = {}
+    %w[sitemap.xml feed.xml].each do |rel|
+      file = File.join(site_dir, rel)
+      body = File.file?(file) ? File.binread(file) : nil
+      if body.nil?
+        problems << "#{rel} is missing"
+      elsif !body.start_with?("<?xml")
+        problems << "#{rel} does not start with '<?xml' (BOM or leading whitespace?)"
+      else
+        begin
+          xml[rel] = Nokogiri::XML(body, &:strict)
+        rescue Nokogiri::XML::SyntaxError => e
+          problems << "#{rel} is not well-formed XML: #{e.message.lines.first.strip}"
+        end
+      end
+    end
+
+    if (sitemap = xml["sitemap.xml"])
+      locs = sitemap.xpath("//*[local-name()='loc']").map { |n| n.text.strip }
+      problems << "sitemap.xml lists no URLs" if locs.empty?
+      locs.grep(/%20/).each { |u| problems << "sitemap.xml: #{u} has an escaped space (unslugified category?)" }
+      locs.reject { |u| u.start_with?("#{base}/") }.each { |u| problems << "sitemap.xml: #{u} is outside #{base}/" }
+    end
+
+    # jekyll-sitemap writes robots.txt whenever the source has none, so it
+    # always names the sitemap at the configured url. A hand-written one replaces that.
+    robots = File.join(site_dir, "robots.txt")
+    if File.file?(robots)
+      lines = File.readlines(robots, chomp: true).map(&:strip)
+      problems << "robots.txt disallows the whole site" if lines.any? { |l| l.match?(%r{\ADisallow:\s*/\z}) }
+      problems << "robots.txt does not name #{base}/sitemap.xml" unless lines.include?("Sitemap: #{base}/sitemap.xml")
+    else
+      problems << "robots.txt is missing"
+    end
+
+    # A .md without front matter is copied as-is, so a stray authoring note would ship.
+    Dir.glob("**/*", base: site_dir).sort.each do |rel|
+      problems << "/#{rel}: an authoring source in the published output" if AUTHORING.include?(File.extname(rel)) && File.file?(File.join(site_dir, rel))
+    end
+    [problems, xml]
+  end
+
+  def main(argv)
+    require "jekyll"
+    site_dir = File.expand_path(argv.fetch(0))
+    root = File.expand_path("..", __dir__)
+    abort "no such directory: #{site_dir}" unless File.directory?(site_dir)
+    # The base path the site was built with (CI passes the Pages one), or its
+    # links and image paths would match nothing here.
+    overrides = { "source" => root, "destination" => site_dir, "quiet" => true }
+    overrides["baseurl"] = ENV["BASE_PATH"] if ENV["BASE_PATH"]
+    site = Jekyll::Site.new(Jekyll.configuration(overrides))
+    site.reset
+    site.read
+    posts = site.posts.docs
+    abort "no posts read from #{root}/_posts" if posts.empty?
+
+    url = site.config["url"].to_s
+    baseurl = site.baseurl.to_s
+    abort "_config.yml sets no url" if url.empty?
+    site_lang = site.config["lang"]
+    lang = ->(post) { post.data["lang"] || site_lang }
+    # Where Jekyll writes a URL: a directory one to index.html, a bare one to .html.
+    built = lambda do |u|
+      file = u.end_with?("/") ? "#{u}index.html" : File.extname(u).empty? ? "#{u}.html" : u
+      File.join(site_dir, Jekyll::URL.unescape_path(file))
+    end
+    problems = []
+
+    # A post's URL comes from its `date:` and categories, so an edit to either
+    # moves it, and legacy_urls.rb's stub moves with it: both indexed URLs then
+    # 404. Every URL listed here must still be built, as a page or a redirect
+    # stub; the stubs of the pre-slug URLs are all on it.
+    published = File.join(root, "script/published-urls.txt")
+    listed = File.file?(published) ? File.readlines(published, chomp: true).grep(%r{\A/}) : []
+    if argv.include?("--record")
+      urls = posts.flat_map { |p| [p.url] + Array(p.data["redirect_from"]).map { |u| Jekyll::URL.escape_path(u) } }
+      File.write(published, File.read(published).lines.grep_v(%r{\A/}).join + (listed | urls).sort.join("\n") + "\n")
+      puts((urls - listed).sort.map { |u| "recorded #{u}" })
+      return 0
+    end
+    # The live sitemap too, in CI (CHECK_LIVE_SITEMAP): a post merged without
+    # --record is protected from its first deploy on. A network failure skips
+    # it with a warning (a GitHub annotation in CI), so a blip cannot block a
+    # deploy; the list above still applies. A sitemap that answers but lists no
+    # post fails.
+    if ENV["CHECK_LIVE_SITEMAP"] == "1"
+      require "net/http"
+      require "openssl"
+      sitemap = "#{url}#{baseurl}/sitemap.xml"
+      begin
+        uri = URI(sitemap)
+        response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 15) { |http| http.get(uri.request_uri) }
+        raise IOError, "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+        # Posts only (.html): a listing page such as /page/7/ goes when posts
+        # do, and no redirect_from could bring it back.
+        live = response.body.scan(%r{<loc>https?://[^/<]+([^<]*\.html)</loc>}).flatten.map { |p| p.delete_prefix(baseurl) }
+        problems << "#{sitemap}: no post URLs in it" if live.empty?
+        listed |= live
+      rescue IOError, SystemCallError, SocketError, Timeout::Error, Net::ProtocolError, Net::HTTPBadResponse,
+             Net::HTTPHeaderSyntaxError, Zlib::Error, OpenSSL::SSL::SSLError => e
+        warn "::warning::#{sitemap} not checked (#{e.message})"
+      end
+    end
+    listed.each do |u|
+      problems << "#{u}: published but no longer built; add it to the post's redirect_from" unless File.file?(built.call(u))
+    end
+
+    file_problems, xml = site_file_problems(site_dir, "#{url}#{baseurl}")
+    problems.concat(file_problems)
+
+    # What each post should show, from Jekyll's reading and the plugins' own
+    # functions (loaded from _plugins/ by site.read).
+    metas = posts.map { |p| RelatedPosts.meta(p, site_lang) }
+    ordered = posts.sort.map { |p| RelatedPosts.meta(p, site_lang) }
+    rel_of = ->(post) { Jekyll::URL.unescape_path(post.url) }
+    no_record = (site.data["citation_ids"] || {}).select { |_, id| id.nil? }.keys
+    expected = posts.to_h do |post|
+      name = File.basename(post.path)
+      older, newer = RelatedPosts.adjacent(RelatedPosts.meta(post, site_lang), ordered)
+      cover = post.data["cover"]
+      source = cover && site.data.dig("covers", cover)
+      credited = source.is_a?(Hash) && %w[title credit url].all? { |k| !source[k].to_s.strip.empty? }
+      [rel_of.call(post), Post.new(
+        name: name, url: "#{url}#{baseurl}#{post.url}",
+        posted: Date.parse(name[0, 10]), modified: PostedDate.last_modified(name, post.date)&.to_date,
+        citation_id: post.data["citation_id"], citation: post.data["citation"], paper_doi: post.data["paper_doi"],
+        no_record: no_record.include?(post.data["paper_doi"]),
+        adjacent: { "prev" => older && Jekyll::URL.unescape_path(older[:id]), "next" => newer && Jekyll::URL.unescape_path(newer[:id]) },
+        related: RelatedPosts.rank(RelatedPosts.meta(post, site_lang), metas).map { |u| Jekyll::URL.unescape_path(u) },
+        cover_name: cover, cover: cover && (credited ? source : :uncredited), source: post.content,
+        sized: lambda do |src|
+          file = ImageDimensions.source_file(src, root, baseurl)
+          File.file?(file) && !ImageDimensions.read(File.binread(file)).nil?
+        end
+      )]
+    end
+    post_paths = expected.keys.to_set
+    # Twins come from front matter, so a missing hook cannot hide them from the check.
+    twins = posts.select { |p| p.data["translation_id"] && lang.call(p) != site_lang }.map(&rel_of).to_set
+
+    # The listing pages: every page that lists posts through `listed` or the
+    # paginator, and the paginator's later pages. A category page whose
+    # category has no listed post may show none.
+    listings = site.pages.filter_map do |page|
+      next unless page.content.match?(/\|\s*listed\b|category-posts\.html|paginator\./)
+
+      category = page.content[/category-posts\.html\s+category="([^"]+)"/, 1]
+      min = category && posts.none? { |p| p.data["categories"].to_a.include?(category) && !twins.include?(rel_of.call(p)) } ? 0 : 1
+      [Jekyll::URL.unescape_path(page.url.sub(%r{/index\.html\z}, "/")), min]
+    end.to_h
+    Dir.glob("page/*/index.html", base: site_dir).each { |f| listings["/#{f.delete_suffix("index.html")}"] = 1 }
+    problems << "no listing pages found (home, category, tag pages)" unless listings.key?("/")
+
+    descriptions = {}
+    titles = {}
+    seen_posts = Set.new
+    pages = 0
+    link_count = 0
+    Dir.glob("**/*.html", base: site_dir).sort.each do |file|
+      rel = "/#{file}"
+      html = File.read(File.join(site_dir, file), encoding: "UTF-8")
+      doc = parse(html)
+      next unless rendered?(html, doc)
+
+      pages += 1
+      page, facts = page_problems(rel, doc)
+      problems.concat(page)
+      descriptions[rel] = facts[:description]
+      titles[rel] = facts[:title]
+      if (post = expected[rel])
+        seen_posts << rel
+        problems.concat(post_problems(doc, post, url, baseurl))
+      else
+        problems.concat(twin_problems(rel, doc, twins, url, baseurl))
+      end
+      key = rel.sub(%r{/index\.html\z}, "/")
+      next unless listings.key?(key)
+
+      found, count = listing_problems(rel, doc, post_paths, listings[key], url, baseurl)
+      problems.concat(found)
+      link_count += count
+      listings[key] = :seen
+    end
+    problems << "no rendered pages found in #{site_dir}" if pages.zero?
+    listings.each { |key, state| problems << "#{key}: a listing page that was not built" unless state == :seen }
+    (post_paths - seen_posts).sort.each { |rel| problems << "#{expected[rel].name}: not built at #{rel}" }
+    problems.concat(duplicates(descriptions, "meta description"))
+    problems.concat(duplicates(titles, "<title>"))
+
+    stubs = 0
+    posts.each do |post|
+      Array(post.data["redirect_from"]).each do |from|
+        stub = built.call(Jekyll::URL.escape_path(from))
+        next unless File.file?(stub) # a missing stub: the published-URL check
+
+        stubs += 1
+        problems.concat(stub_problems(File.basename(post.path), from, parse(File.read(stub, encoding: "UTF-8")), rel_of.call(post), url, baseurl))
+      end
+    end
+
+    # posted_date.rb's order: the home pages and the feed (feed.xml) list posts
+    # by the day each went up, not by `date:`, which on a paper post is the
+    # paper's. Ties fall back to `date:` then path, as Document#<=> does.
+    newest_first = posts.sort_by { |p| [PostedDate.posted_at(File.basename(p.path), p.date), p.date, p.path] }.reverse
+    home_order = newest_first.reject { |p| p.data["hidden"] }.map { |p| rel_of.call(p) }
+    home = Dir.glob(File.join(site_dir, "{index.html,page/*/index.html}")).sort_by { |f| f[%r{page/(\d+)/}, 1].to_i }
+    on_home = home.flat_map { |f| parse(File.read(f, encoding: "UTF-8")).css("a.post-link").map { |a| site_path(a["href"], url, baseurl) } }
+    problems << "the home pages list #{on_home.size} posts, not the #{home_order.size} listed ones in posted order" unless on_home == home_order
+    if (feed = xml["feed.xml"])
+      limit = site.config.dig("feed", "posts_limit") || posts.size
+      in_feed = feed.xpath("//*[local-name()='entry']/*[local-name()='link'][@rel='alternate']/@href").map { |h| site_path(h.value, url, baseurl) }
+      problems << "feed.xml lists #{in_feed.size} posts, not the newest #{[limit, posts.size].min} in posted order" unless in_feed == newest_first.first(limit).map(&rel_of)
+    end
+
+    # search.json, with search_index.rb's plain_text: an index that does not
+    # parse leaves js/search.js finding nothing, and saying nothing either.
+    index = begin
+      JSON.parse(File.read(File.join(site_dir, "search.json")))
+    rescue SystemCallError, JSON::ParserError
+      nil
+    end
+    unless index.is_a?(Array) && index.size == posts.size && index.all? { |e| e["url"] && !e["content"].to_s.strip.empty? }
+      problems << "search.json is not a list of every post with its url and text"
+    end
+
+    puts problems
+    return 1 if problems.any?
+
+    puts "All checks passed: #{pages} pages, #{seen_posts.size} posts, #{listings.size} listings " \
+         "(#{link_count} post links), #{stubs} redirect stubs."
+    0
+  end
 end
 
-# Not a hook either: a translation pair is one article, so the listings show
-# only the original (_plugins/translations.rb). A listing that skips the
-# `listed` filter shows the English twin again. Twins come from front matter,
-# so a missing hook cannot hide them from this check.
-twins = posts.select { |p| p.data["translation_id"] && lang.call(p) != site.config["lang"] }.map(&:url)
-Dir.glob(File.join(site_dir, "**/*.html")).each do |file|
-  html = File.read(file, encoding: "UTF-8")
-  next if !html.include?("<!DOCTYPE html>") || html.include?(%(http-equiv="refresh"))
-
-  # One id per page: a tag spelled two ways (Grouped-query- / Grouped-Query-)
-  # makes two tag sections with one id, and the anchor jumps to the first.
-  ids = html.gsub(%r{<(pre|code)\b.*?</\1>}m, "").scan(/\sid="([^"]+)"/).flatten
-  if (dup = ids.tally.find { |_, count| count > 1 })
-    problems << "#{file.delete_prefix(site_dir)}: id \"#{dup[0]}\" is used #{dup[1]} times"
-  end
-  # A "</script>" inside a JSON-LD value ends the block and runs what follows.
-  html.scan(%r{<script type="application/ld\+json">(.*?)</script>}m).flatten.each do |json|
-    JSON.parse(json)
-  rescue JSON::ParserError
-    problems << "#{file.delete_prefix(site_dir)}: its JSON-LD does not parse"
-  end
-  next if html.include?(%(property="og:type" content="article")) # a post's prev/next may name a twin
-
-  twins.each do |url|
-    problems << "#{file.delete_prefix(site_dir)}: lists the translation #{url}" if html.include?(%(href="#{site.baseurl}#{url}")) || html.include?(%(href="#{site.config["url"]}#{site.baseurl}#{url}"))
-  end
-end
-
-puts problems
-exit(problems.empty? ? 0 : 1)
+exit SiteChecks.main(ARGV) if $PROGRAM_NAME == __FILE__

@@ -52,7 +52,5 @@ if defined?(Jekyll::Hooks)
       modified = PostedDate.last_modified(basename, post.date)
       post.data["last_modified_at"] = modified if modified
     end
-    # The reader sorted them by `date:`, before `posted_at` was set.
-    site.posts.docs.sort!
   end
 end

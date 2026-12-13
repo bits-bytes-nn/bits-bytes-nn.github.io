@@ -2,18 +2,48 @@
 // prints for a post with `paper_doi`.
 // The build fetches every count in one request (script/fetch-citations.rb) and
 // prints it, so a reader sees it without asking anyone. This asks Semantic
-// Scholar only when neither the build nor this browser has asked for a day,
-// and shows the newer of the two counts. The keyless API shares one rate limit
+// Scholar only when the build's count is two days old (BUILD_STALE) and this
+// browser has not asked for a day, and shows the newer of the two counts. The keyless API shares one rate limit
 // worldwide and often answers 429, so a failure keeps the count shown, or none.
 (function () {
+  'use strict';
+
+  var DAY = 24 * 60 * 60 * 1000;
+  // How old the build's count may be before this browser asks. The build is
+  // daily, but GitHub starts a scheduled run hours late and now and then skips
+  // one, and a run the API refuses keeps the last counts: two days apart is
+  // routine, and asking sooner sends readers to the shared rate limit for a
+  // count that is about to be rebuilt anyway.
+  var BUILD_STALE = 2 * DAY;
+
+  // Zero is never shown: Semantic Scholar answers it for a paper's duplicate
+  // records, and it stands for "not found" here. So a zero never hides a count.
+  function counted(e) { return !!(e && e.count > 0 && e.paperId && !isNaN(e.at)); }
+
+  // The count to show, of the build's and this browser's (the newer), and
+  // whether to ask Semantic Scholar now. `built` and `cached` are entries or
+  // null; `now` is this browser's clock.
+  function decide(built, cached, now) {
+    var newest = [built, cached].filter(counted).sort(function (a, b) { return b.at - a.at; })[0] || null;
+    // The build's time is the CI clock's, so a reader's clock behind it is not
+    // a reason to ask; a cached time ahead of the clock (one set back) is.
+    var builtAge = built ? now - built.at : NaN;
+    var cachedAge = cached ? now - cached.checked : NaN;
+    var fresh = builtAge < BUILD_STALE || (cachedAge >= 0 && cachedAge < DAY);
+    return { show: newest, ask: !fresh };
+  }
+
+  // test/js/citations.test.js loads the functions above in node.
+  if (typeof module === 'object' && module.exports) {
+    module.exports = { decide: decide, counted: counted, DAY: DAY, BUILD_STALE: BUILD_STALE };
+    return;
+  }
+
   var el = document.querySelector('[data-citation-id]');
   if (!el) return;
 
   // arXiv:<id>, DOI:<doi> or a paperId, chosen at build (_plugins/citations.rb).
   var id = el.getAttribute('data-citation-id');
-  var DAY = 24 * 60 * 60 * 1000;
-  // The daily build can start late, and deploys some minutes after it asks.
-  var BUILD_DAY = DAY + 6 * 60 * 60 * 1000;
   var key = 'citations:' + id;
   var now = Date.now();
 
@@ -45,17 +75,9 @@
   try { cached = JSON.parse(localStorage.getItem(key)); } catch (e) {}
   if (!cached || typeof cached.checked !== 'number') cached = null;
 
-  // Zero is never shown: Semantic Scholar answers it for a paper's duplicate
-  // records, and it stands for "not found" here. So a zero never hides a count.
-  function counted(e) { return e && e.count > 0 && e.paperId && !isNaN(e.at); }
-  var newest = [built, cached].filter(counted).sort(function (a, b) { return b.at - a.at; })[0];
-  if (newest && newest !== built) show(newest);
-
-  // The build's time is the CI clock's, so a reader's clock behind it is not
-  // a reason to ask; a cached time ahead of the clock (one set back) is.
-  var builtAge = built ? now - built.at : NaN;
-  var cachedAge = cached ? now - cached.checked : NaN;
-  if (builtAge < BUILD_DAY || (cachedAge >= 0 && cachedAge < DAY)) return;
+  var plan = decide(built, cached, now);
+  if (plan.show && plan.show !== built) show(plan.show);
+  if (!plan.ask) return;
 
   function remember(entry) {
     try { localStorage.setItem(key, JSON.stringify(entry)); } catch (e) {}

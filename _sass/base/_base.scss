@@ -1,10 +1,21 @@
-// Base Styles
-// Main SCSS file importing all base components
+// Base styles: variables, then the theme tokens and element defaults.
 
 @import "variables";
 @import "mixins";
+@import "tokens";
 @import "buttons";
 @import "forms";
 @import "lists";
 @import "tables";
 @import "typography";
+
+// Padding and borders inside the declared width, everywhere.
+html {
+  box-sizing: border-box;
+}
+
+*,
+*::after,
+*::before {
+  box-sizing: inherit;
+}

@@ -1,17 +1,13 @@
 // Primary site layout for Centrinium Theme
 
-/*
-*	Globals
-*/
+// Globals
 html, body {
 	margin: 0;
 	padding: 0;
 	width: 100%;
 }
 
-/*
-*	Accessibility
-*/
+// Accessibility
 // Visible keyboard-focus indicator for all interactive elements. The theme
 // removed default outlines in several places; restore one for keyboard users
 // only (mouse clicks don't trigger :focus-visible).
@@ -20,7 +16,7 @@ button:focus-visible,
 input:focus-visible,
 summary:focus-visible,
 [tabindex]:focus-visible {
-	outline: 2px solid $action-color;
+	outline: 2px solid var(--color-link);
 	outline-offset: 2px;
 	border-radius: 1px;
 }
@@ -52,8 +48,8 @@ main.page-content {
 	top: 0;
 	z-index: 1001; // above the fixed header (1000), or it is focused but hidden
 	padding: 0.6em 1em;
-	background: $white;
-	color: $action-color;
+	background: var(--color-surface);
+	color: var(--color-link);
 	font-weight: 600;
 
 	&:focus {
@@ -106,7 +102,7 @@ html {
 }
 
 code {
-	background-color: $light-gray;
+	background-color: var(--color-code-chip);
 	display: inline-block;
 	border-radius: $base-border-radius;
 	padding: 0.2em 0.5em;
@@ -114,9 +110,9 @@ code {
 }
 
 blockquote {
-	color: $medium-gray;
+	color: var(--color-fg-muted);
 	font-style: italic;
-	border-left: 3px solid $light-gray;
+	border-left: 3px solid var(--color-border);
 	margin-left: 0;
 	padding-left: 2em;
 	line-height: 1.6;
@@ -134,7 +130,7 @@ blockquote {
 
 // On the <pre> only: set on its wrapper too, the two 0.9em compounded to 0.81em.
 .highlight pre {
-	font-size: 0.9em; // ~14.4px on 16px body — was modular-scale(-1) (13.3px), too small
+	font-size: 0.9em; // ~14.4px on 16px body — was type-scale(-1) (13.3px), too small
 }
 
 .highlight pre.highlight {
@@ -223,7 +219,7 @@ blockquote {
 	// Long-form reading text, one step up from the 16px UI text once the column
 	// is wide enough to keep the line count down. Tables stay at 16px: they are
 	// already the widest thing in the column.
-	@include media($tablet) {
+	@media screen and (min-width: $tablet) {
 		font-size: 1.0625rem;
 
 		table { font-size: 1rem; }
@@ -245,7 +241,7 @@ blockquote {
 // A fence in a language Rouge does not know (```cedar) is a bare <pre><code>:
 // give it the same dark panel as a highlighted block.
 .post-content pre:not(.highlight) {
-	background: #272822;
+	background: $code-background;
 	color: #f8f8f2;
 	padding: 1em 1.2em;
 	border-radius: $base-border-radius;
@@ -267,19 +263,18 @@ blockquote {
 }
 
 .page-divider {
-	$divider-color: $light-gray;
 	display: block;
 	width: 50%;
 	margin: 2em auto;
-	border-top: 1px solid $divider-color;
+	border-top: 1px solid var(--color-border);
 
 	.one {
 		position: relative;
 		top: -9px;
 		display: block;
-		background: $action-color;
+		background: var(--color-link);
 		// Subtle "star" glow — a nod to the space-exploration theme
-		box-shadow: 0 0 8px rgba($action-color, 0.45);
+		box-shadow: var(--shadow-divider-star);
 		width: 18px;
 		height: 18px;
 		margin: 0 auto;
@@ -291,7 +286,7 @@ blockquote {
 		position: relative;
 		top: -26px;
 		display: block;
-		background: $white;
+		background: var(--color-bg);
 		width: 16px;
 		height: 16px;
 		margin: 0 auto;
@@ -327,32 +322,32 @@ blockquote {
 			&:hover { box-shadow: none; }
 		}
 
-		// The hero title had one size at every width. modular-scale(6) is 47.8px,
+		// The hero title had one size at every width. type-scale(6) is 47.8px,
 		// which on a 390px phone turned a long post title into six lines and a
 		// 675px hero — about 80% of the first screen, all of it decoration. Step up
 		// with the viewport instead: phones get scale(3), tablets scale(5),
 		// desktops the original scale(6).
 		.title {
-			font-size: modular-scale(3);
+			font-size: type-scale(3);
 			letter-spacing: -0.01em;
 
-			@include media($mobile) {
-				font-size: modular-scale(5);
+			@media screen and (min-width: $mobile) {
+				font-size: type-scale(5);
 				letter-spacing: -0.02em;
 			}
 
-			@include media($tablet) {
-				font-size: modular-scale(6);
+			@media screen and (min-width: $tablet) {
+				font-size: type-scale(6);
 			}
 		}
 
-		// 700, not 500. modular-scale(1) is 19.2px, and WCAG counts >=18.66px bold as
+		// 700, not 500. type-scale(1) is 19.2px, and WCAG counts >=18.66px bold as
 		// large text — so this only needs 3:1 rather than 4.5:1, which the scrim
 		// below does reach even over the brightest cover. Darkening the scrim far
 		// enough to give 19.2px/500 its 4.5:1 would have meant alpha 0.50, washing
 		// out the artwork. text-shadow helps perceptually but counts for nothing.
 		.subtitle, .info {
-			font-size: modular-scale(1);
+			font-size: type-scale(1);
 			font-weight: 700;
 			letter-spacing: 0.01em;
 			text-shadow: 0 2px 4px rgba(0,0,0,0.6);
@@ -373,11 +368,11 @@ blockquote {
 			// Scaled with the title above, so the hero no longer fills a phone screen.
 			padding: 3em 1em;
 
-			@include media($mobile) {
+			@media screen and (min-width: $mobile) {
 				padding: 6em 1em;
 			}
 
-			@include media($tablet) {
+			@media screen and (min-width: $tablet) {
 				padding: 9em 1em;
 			}
 		}
@@ -412,43 +407,48 @@ blockquote {
 	.theme-icon-dark { display: inline; }
 }
 
-/*
-*	Header
-*/
+// Header
 .navigation {
-	box-shadow: 0 2px 4px rgba($dark-gray, 0.1);
+	box-shadow: var(--shadow-nav);
 	padding: 0 1em;
 	margin: 0;
 	position: fixed;
 	top: 0;
 	left: 0;
 	right: 0;
-	background: rgba($white, 0.98);
+	background: var(--color-nav-bg);
 	-webkit-backdrop-filter: blur(10px);
 	backdrop-filter: blur(10px);
 	z-index: 1000;
 	transition: $transition-all;
 
 	&:hover {
-		box-shadow: 0 3px 6px rgba($dark-gray, 0.15);
+		box-shadow: var(--shadow-nav-hover);
 	}
 
 	&.scrolled {
-		background: rgba($white, 0.95);
+		background: var(--color-nav-bg-scrolled);
 		backdrop-filter: blur(15px);
-		box-shadow: 0 4px 12px rgba($dark-gray, 0.15);
+		box-shadow: var(--shadow-nav-scrolled);
 	}
 
-	/*
-	*	Navigation Menu - http://refills.bourbon.io/unstyled/ (see "Navigation")
-	*/
+	// The header's two icon buttons: no native button look, and set in the
+	// page's font so their line boxes match the links beside them.
+	.navigation-menu-button,
+	.theme-toggle {
+		appearance: none;
+		border: none;
+		font-family: $base-font-family;
+		line-height: 1;
+		vertical-align: middle;
+		cursor: pointer;
+		user-select: none;
+	}
+
+	// Navigation menu button (phone only)
 	.navigation-menu-button {
-		// base/_buttons.scss styles every <button> as a filled action button
-		// (blue background, 4px radius, 14.8px/29.6px padding). This one is
-		// display:none above $tablet, so on desktop nobody ever saw it — on a phone
-		// it rendered as a chunky blue block next to a header of plain text links.
 		background-color: transparent;
-		color: $action-color;
+		color: var(--color-link);
 		border-radius: 0;
 		// 44px wide: a thumb, not a cursor, presses it.
 		min-width: 44px;
@@ -462,14 +462,14 @@ blockquote {
 
 		&:hover, &:focus {
 			background-color: transparent;
-			color: $action-color;
+			color: var(--color-link);
 		}
 
 		&:hover {
 			transform: scale(1.1);
 		}
 
-		@include media ($tablet) {
+		@media screen and (min-width: $tablet) {
 			display: none;
 		}
 	}
@@ -498,19 +498,18 @@ blockquote {
 		cursor: pointer;
 		transition: $transition-color;
 
-		&:hover { color: $action-color; }
+		&:hover { color: var(--color-link); }
 	}
 
 	li.theme-toggle-item {
-		@include media ($tablet) {
+		@media screen and (min-width: $tablet) {
 			padding-right: 0;
 			&:hover { transform: none; } // no slide; it's a control, not a link
 		}
 	}
 
 	.navigation-wrapper {
-		@include outer-container;
-		@include clearfix;
+		@include container;
 		position: relative;
 	}
 
@@ -523,7 +522,7 @@ blockquote {
 			opacity: 0.8;
 		}
 
-		@include media ($tablet) {
+		@media screen and (min-width: $tablet) {
 			padding-left: $em-base;
 		}
 
@@ -552,7 +551,7 @@ blockquote {
 		float: none;
 		padding: 1.25em 0;
 
-		@include media ($tablet) {
+		@media screen and (min-width: $tablet) {
 			float: right;
 			line-height: 1.5em;
 		}
@@ -566,7 +565,7 @@ blockquote {
 		padding: 0;
 		width: 100%;
 
-		@include media ($tablet) {
+		@media screen and (min-width: $tablet) {
 			display: block;
 			margin: 0;
 			padding: 0;
@@ -601,11 +600,11 @@ blockquote {
 
 		// With 1.1em, 768px left 33px between logo and links, and none at all
 		// in the fallback font shown before the web font arrives.
-		@include media ($tablet) {
+		@media screen and (min-width: $tablet) {
 			font-size: 1em;
 		}
 
-		@include media ($desktop) {
+		@media screen and (min-width: $desktop) {
 			font-size: 1.1em;
 		}
 
@@ -613,7 +612,7 @@ blockquote {
 			transform: translateX(-3px);
 		}
 
-		@include media ($tablet) {
+		@media screen and (min-width: $tablet) {
 			background: transparent;
 			display: inline;
 			text-decoration: none;
@@ -637,16 +636,16 @@ blockquote {
 			// above it: seven tabs at 1.5em wrapped in the fallback font, before the
 			// web font arrives. A tab past what one row holds still wraps the bar;
 			// the page follows its height (--nav-height, below).
-			@include media ($tablet) {
+			@media screen and (min-width: $tablet) {
 				padding-right: 1em;
 			}
 
-			@include media ($desktop) {
+			@media screen and (min-width: $desktop) {
 				padding-right: 1.1em;
 			}
 
 			&.active {
-				color: $action-color;
+				color: var(--color-link);
 				font-weight: 600;
 			}
 
@@ -657,26 +656,26 @@ blockquote {
 				left: 0;
 				right: 0;
 				height: 2px;
-				background: $action-color;
+				background: var(--color-link);
 				border-radius: 1px;
 
-				@include media ($tablet) {
+				@media screen and (min-width: $tablet) {
 					right: 1em;
 				}
 
-				@include media ($desktop) {
+				@media screen and (min-width: $desktop) {
 					right: 1.1em;
 				}
 			}
 		}
 
 		&:last-child a {
-			@include media ($tablet) {
+			@media screen and (min-width: $tablet) {
 				padding-right: 1em;
 			}
 
 			&.active::after {
-				@include media ($tablet) {
+				@media screen and (min-width: $tablet) {
 					right: 1em;
 				}
 			}
@@ -684,20 +683,16 @@ blockquote {
 	}
 }
 
-/*
-*	Body
-*/
+// Body
 .page-content {
 	margin-top: var(--nav-height, 66px);
 
 	.wrapper {
-		@include outer-container;
+		@include container;
 		padding: 1em;
 	}
 
-	/*
-	*	index.html
-	*/
+	// index.html
 	.post-list {
 		padding-top: 1em !important;
 		@extend %default-ul;
@@ -706,34 +701,28 @@ blockquote {
 		> li + li {
 			margin-top: $base-spacing;
 			padding-top: $base-spacing;
-			border-top: $base-border;
+			border-top: 1px solid var(--color-border);
 		}
 	}
 
 	// Home/listing card meta (index.html). Scoped to .post-list so it doesn't
 	// bleed into the post page's .post .post-meta panel (which is full width).
+	// Date left, categories right; when both do not fit on one line the
+	// categories take the next line whole, rather than each getting half the
+	// width and the categories wrapping inside theirs.
 	.post-list .post-meta {
-		@include outer-container;
-		color: $medium-gray;
-
-		.post-date {
-			@include span-columns(6);
-			text-align: left;
-			font-size: 0.9em;
-		}
-
-		.post-categories {
-			@include span-columns(6);
-			margin-right: 0;
-			text-align: right;
-			font-size: 0.9em;
-		}
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0 1em;
+		color: var(--color-fg-muted);
+		font-size: 0.9em;
 	}
 
 	.pagination {
 		padding-top: 2em;
 		text-align: center;
-		color: $medium-gray;
+		color: var(--color-fg-muted);
 
 		.page-number {
 			padding: 0 1em;
@@ -761,6 +750,8 @@ blockquote {
 			.icon { color: $white; }
 		}
 
+		a .page-arrow .icon { color: var(--color-on-accent); }
+
 		// Non-link arrow at the first/last page.
 		.is-disabled {
 			opacity: 0.35;
@@ -781,7 +772,7 @@ blockquote {
 
 			.subtitle {
 				font-style: italic;
-				font-size: modular-scale(1);
+				font-size: type-scale(1);
 				font-weight: 500;
 				letter-spacing: 0.01em;
 				text-shadow: 0 2px 4px rgba(0,0,0,0.6);
@@ -803,9 +794,7 @@ blockquote {
 		}
 	}
 
-	/*
-	*	Pages
-	*/
+	// Pages
 	.page {
 		.post-header {
 			padding: 0.5em 1em 1em 1em;
@@ -817,7 +806,7 @@ blockquote {
 			margin-bottom: $base-spacing;
 
 			li {
-				padding: modular-scale(-4);
+				padding: type-scale(-4);
 				padding-left: 0;
 				transition: $transition-transform;
 
@@ -827,7 +816,7 @@ blockquote {
 			}
 
 			.post-date {
-				color: $medium-gray;
+				color: var(--color-fg-muted);
 			}
 		}
 
@@ -840,19 +829,16 @@ blockquote {
 	}
 }
 
-/*
-*	Footer
-*/
+// Footer
 .site-footer {
-	$link-color: $white;
 	padding: 1em 0 2em;
-	background-color: $highlight-color;
-	color: $white;
+	background-color: var(--color-footer-bg);
+	color: var(--color-footer-fg);
 
 	// The markup is an h2 so the page outline doesn't skip a level, but it keeps
 	// the h3 size it rendered at before that change.
 	.footer-heading {
-		font-size: modular-scale(2);
+		font-size: type-scale(2);
 	}
 
 	// The one link inside running text in the footer; the rest are lists of
@@ -863,7 +849,7 @@ blockquote {
 	}
 
 	a {
-		color: $link-color;
+		color: var(--color-footer-fg);
 		transition: $transition-all;
 		position: relative;
 
@@ -874,13 +860,13 @@ blockquote {
 			left: 0;
 			width: 100%;
 			height: 1px;
-			background: $white;
+			background: var(--color-footer-fg);
 			transform: scaleX(0);
 			transition: $transition-transform;
 		}
 
 		&:hover {
-			color: darken($link-color, 10%);
+			color: var(--color-footer-link-hover);
 
 			&::after {
 				transform: scaleX(1);
@@ -888,7 +874,7 @@ blockquote {
 		}
 
 		&:focus-visible {
-			outline: 2px solid $white;
+			outline: 2px solid var(--color-footer-focus);
 			outline-offset: 2px;
 		}
 	}
@@ -896,7 +882,7 @@ blockquote {
 	// The inset of .page-content .wrapper, so footer text starts where the
 	// column above it does, on a phone and on a wide screen.
 	.wrapper {
-		@include outer-container;
+		@include container;
 		padding: 0 1em;
 	}
 
@@ -905,71 +891,66 @@ blockquote {
 		max-width: 60em;
 	}
 
-	/*
-	*	Site Navigation (left)
-	*/
-	.site-navigation {
-		@include span-columns(12);
+	// Site map, contact and signature: one column on a phone, the first two
+	// side by side from $mobile, all three from $tablet. Floats sized on a
+	// 12-column grid (4.2358em columns, 1.618em gutters): a column takes its span
+	// plus the gutters inside it, over the grid's width.
+	$gutter: 2.3576515979%;  // 1 gutter
+	$half: 48.821174201%;    // 6 of 12 columns
+	$third: 31.7615656014%;  // 4 of 12 columns
 
-		@include media ($mobile) {
-			@include span-columns(6);
-		}
-
-		@include media ($tablet) {
-			@include span-columns(4);
-		}
-
+	.site-navigation,
+	.site-contact,
+	.site-signature {
+		float: left;
+		display: block;
+		width: 100%;
+		margin-right: $gutter;
 		font-size: 0.9em;
-
-		ul {
-			@extend %default-ul;
-		}
 	}
 
-	/*
-	*	Contact Info (center)
-	*/
-	.site-contact {
-		margin-top: 1em;
-		@include span-columns(12);
-
-		@include media ($mobile) {
-			@include span-columns(6);
-			margin-top: 0;
-			margin-right: 0;
-		}
-
-		@include media ($tablet) {
-			@include span-columns(4);
-			margin-top: 0;
-		}
-
-		font-size: 0.9em;
-
-		// One column width for every glyph, so the usernames line up.
-		.icon {
-			width: 1.25em;
-		}
-
-		ul {
-			@extend %default-ul;
-		}
+	.site-signature {
+		margin-right: 0;
 	}
 
-	/*
-	*	Site Description/Signature (right)
-	*/
+	.site-contact,
 	.site-signature {
 		margin-top: 1em;
-		@include span-columns(12);
+	}
 
-		@include media ($tablet) {
-			@include span-columns(4);
+	@media screen and (min-width: $mobile) {
+		.site-navigation,
+		.site-contact {
+			width: $half;
+		}
+
+		.site-contact {
+			margin-top: 0;
 			margin-right: 0;
+		}
+	}
+
+	@media screen and (min-width: $tablet) {
+		.site-navigation,
+		.site-contact,
+		.site-signature {
+			width: $third;
 			margin-top: 0;
 		}
 
-		font-size: 0.9em;
+		.site-contact {
+			margin-right: $gutter;
+		}
+	}
+
+	.site-navigation ul,
+	.site-contact ul {
+		@extend %default-ul;
+	}
+
+	// One column width for every glyph, so the usernames line up.
+	.site-contact .icon {
+		width: 1.25em;
 	}
 }
 

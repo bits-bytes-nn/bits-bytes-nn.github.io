@@ -37,7 +37,9 @@ _site
 # Sass garbage
 .sass-cache
 
-.claude/
+# Local agent state stays out; the project skills are tracked.
+.claude/*
+!.claude/skills/
 .idea/
 .run/
 

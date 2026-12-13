@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>A Post | Example Blog</title>
+<meta name="description" content="What the post covers, in more words than its title has.">
+<link rel="canonical" href="https://example.org/posts/a-post.html">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-01-02T00:00:00+00:00">
+<meta property="article:modified_time" content="2026-02-03T00:00:00+00:00">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "A Post",
+  "url": "https://example.org/posts/a-post.html",
+  "mainEntityOfPage": { "@type": "WebPage", "@id": "https://example.org/posts/a-post.html" },
+  "inLanguage": "ko",
+  "datePublished": "2026-01-02T00:00:00+00:00",
+  "dateModified": "2026-02-03T00:00:00+00:00",
+  "description": "What the post covers, in more words than its title has.",
+  "image": "https://example.org/assets/images/cover.jpg",
+  "author": { "@type": "Person", "name": "Author" },
+  "publisher": { "@type": "Person", "name": "Author" },
+  "about": { "@type": "ScholarlyArticle", "identifier": "10.48550/arXiv.0000.00001" }
+}
+</script>
+</head>
+<body>
+<h1>A Post</h1>
+<p class="cover-credit">Cover: <a href="https://example.org/cover">Cover</a>, Jane Doe (CC BY 4.0)</p>
+<div class="post-citations" data-citation-id="arXiv:0000.00001" data-count="12"><a href="https://example.org/cite">12</a></div>
+<article class="post-content">
+<h2 id="intro">Intro</h2>
+<p>Text with an escaped &lt;/div&gt; on purpose.</p>
+<div class="table-container"><table><tr><td>1</td></tr></table></div>
+<img src="/assets/images/a.png" loading="lazy" width="10" height="10" alt="a">
+<pre><code>&lt;/div&gt; <span id="intro">in code</span></code></pre>
+</article>
+<nav class="related-posts"><h2 id="related-posts-heading">Related reading</h2>
+<a class="related-posts-link" href="/posts/c-post.html">C</a>
+</nav>
+<nav class="post-nav"><a class="post-nav-link prev" href="/posts/b-post.html" rel="prev">B</a><span></span></nav>
+</body>
+</html>

@@ -53,12 +53,12 @@ $latin-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+0
 }
 
 body {
-  @include font-feature-settings("kern", "liga", "pnum");
+  font-feature-settings: "kern", "liga", "pnum";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-size-adjust: 100%; // prevent mobile auto-zoom from rescaling text
-  background-color: $base-background-color; // explicit white — don't rely on UA default
-  color: $base-font-color;
+  background-color: var(--color-bg); // explicit — don't rely on the UA default
+  color: var(--color-fg);
   font-family: $base-font-family;
   font-size: $base-font-size;
   // $base-line-height (1.85) drives vertical spacing; body copy reads a touch
@@ -76,34 +76,34 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 h1 {
-  font-size: modular-scale(4);
+  font-size: type-scale(4);
   font-weight: 700;
 }
 
 h2 {
-  font-size: modular-scale(3);
+  font-size: type-scale(3);
   font-weight: 700;
 }
 
 h3 {
-  font-size: modular-scale(2);
+  font-size: type-scale(2);
   font-weight: 700;
 }
 
 h4 {
-  font-size: modular-scale(1);
+  font-size: type-scale(1);
   font-weight: 700;
 }
 
 // h5/h6 stay at body size, not below it — smaller reads as fine print rather
 // than a heading. Weight and letter-spacing carry the distinction at this depth.
 h5 {
-  font-size: modular-scale(0);
+  font-size: type-scale(0);
   font-weight: 700;
 }
 
 h6 {
-  font-size: modular-scale(0);
+  font-size: type-scale(0);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -115,14 +115,14 @@ p {
 }
 
 a {
-  color: $action-color;
+  color: var(--color-link);
   text-decoration: none;
   transition: color 0.2s ease-in-out;
 
   &:active,
   &:focus,
   &:hover {
-    color: darken($action-color, 15%);
+    color: var(--color-link-hover);
     text-decoration: underline;
   }
 
@@ -132,7 +132,7 @@ a {
 
 hr {
   border: none;
-  border-bottom: $base-border;
+  border-bottom: 1px solid var(--color-border);
   margin: $base-spacing 0;
 }
 
@@ -145,7 +145,7 @@ img, picture {
 
 code {
   font-family: monospace;
-  background: $light-gray;
+  background: var(--color-code-chip);
   padding: 0.2em 0.4em;
   border-radius: $base-border-radius;
 }

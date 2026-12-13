@@ -35,6 +35,16 @@ class TestCitations < Minitest::Test
     assert_raises(ArgumentError) { Citations.overrides([doi], [doi]) }
   end
 
+  # A paper Semantic Scholar's API lacks: null, so nothing asks for it.
+  def test_a_null_override_means_no_citation_id
+    doi = "10.48550/arXiv.2312.11805"
+    assert_equal({ doi => nil }, Citations.overrides({ doi => nil }, [doi]))
+    assert_nil Citations.lookup_id(doi, { doi => nil })
+    post = Struct.new(:data).new({ "paper_doi" => doi })
+    Citations.annotate([post], { "citation_ids" => { doi => nil } })
+    refute post.data.key?("citation_id")
+  end
+
   def test_a_count_is_shown_with_thousands_separators
     assert_equal "7", Citations.delimited(7)
     assert_equal "704", Citations.delimited(704)

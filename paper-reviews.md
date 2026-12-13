@@ -23,7 +23,7 @@ nav_order: 3
 {% for topic in site.data.post_conventions.topics %}{% if used contains topic[0] %}{% assign topics = topics | push: topic[0] %}{% endif %}{% endfor %}
 
 {% for cat in topics %}
-  {% assign cat_display = cat | replace: "-", " " | replace: "_", " " %}
+  {% assign cat_display = cat | label %}
   {%- comment -%}
     slugify, like every other category anchor on the site (post metadata links,
     /categories/) — see docs/architecture.md, "URLs, navigation and listings".

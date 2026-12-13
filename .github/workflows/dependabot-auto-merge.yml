@@ -1,0 +1,42 @@
+name: Dependabot auto-merge
+
+# A minor or patch update in one of .github/dependabot.yml's groups merges
+# itself once the required checks pass (branch protection holds the merge until
+# then). Majors, and security updates (which come ungrouped), wait for a person:
+# their changelogs can break the build in ways the checks do not cover. Merging
+# keeps main active, which is what keeps GitHub from turning the scheduled
+# workflows off after 60 days without a commit.
+# Needs "Allow auto-merge" in the repository settings; without it this only
+# leaves a notice. A merge made with this token starts no push run, so the
+# update reaches the site with the next daily build.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read the update
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Turn on auto-merge
+        if: >-
+          steps.meta.outputs.update-type != 'version-update:semver-major' &&
+          steps.meta.outputs.dependency-group != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [ "$(gh api "repos/$GH_REPO" --jq .allow_auto_merge)" != true ]; then
+            echo "::notice title=Auto-merge::off in the repository settings; merge this PR by hand"
+            exit 0
+          fi
+          gh pr merge --auto --merge "$PR_URL"

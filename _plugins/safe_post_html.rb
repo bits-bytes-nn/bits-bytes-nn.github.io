@@ -19,6 +19,7 @@ require "nokogiri"
 module SafePostHtml
   ACTIVE_ELEMENTS = %w[
     script style object embed applet base link meta form frame frameset noscript
+    animate set animatemotion animatetransform
   ].freeze
   ACTIVE_ATTRIBUTES = %w[srcdoc formaction].freeze
   URL_ATTRIBUTES = %w[

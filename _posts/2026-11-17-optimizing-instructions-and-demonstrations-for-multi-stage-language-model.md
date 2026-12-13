@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Optimizing Instructions and Demonstrations for Multi-Stage Language Model Programs"
-seo_title: "Optimizing Instructions and Demonstrations for Multi-Stage Language"
+seo_title: "MIPRO: Optimizing Multi-Stage Language Model Programs"
 subtitle: "다단계 LM 프로그램의 지시문과 시연 예시 최적화"
 date: 2024-06-17 16:12:03
 paper_author: "Stanford University"

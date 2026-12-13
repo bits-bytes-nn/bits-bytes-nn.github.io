@@ -183,4 +183,25 @@ class TestFetchCitations < Minitest::Test
     assert_equal JSON.parse(before), file
     assert_match(/not updated/, notes.last[1])
   end
+
+  # A scheduled run turns an error into an issue through the step's output;
+  # a warning stays an annotation.
+  def test_an_error_reaches_the_summary_and_the_step_output
+    Dir.mktmpdir do |dir|
+      env = { "GITHUB_ACTIONS" => "true", "GITHUB_STEP_SUMMARY" => File.join(dir, "summary"),
+              "GITHUB_OUTPUT" => File.join(dir, "output") }
+      saved = env.keys.to_h { |k| [k, ENV[k]] }
+      env.each { |k, v| ENV[k] = v }
+      begin
+        CitationFetch.note("a passing 429", "warning")
+        refute File.exist?(env["GITHUB_OUTPUT"])
+        CitationFetch.note("key refused\nrenew it", "error")
+        # One line: a newline would end the output's value early.
+        assert_equal "error=Citation counts: key refused renew it\n", File.read(env["GITHUB_OUTPUT"])
+        assert_match(/key refused/, File.read(env["GITHUB_STEP_SUMMARY"]))
+      ensure
+        saved.each { |k, v| ENV[k] = v }
+      end
+    end
+  end
 end
