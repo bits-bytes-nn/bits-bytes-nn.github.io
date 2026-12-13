@@ -56,11 +56,15 @@ css/ js/             main.scss; main.js, search.js, citations.js
 assets/images/       covers (+ -960/-1280 JPEG and WebP copies), figures, diagrams
 feed.xml search.json the Atom feed and the search index, as Liquid pages
 script/              lint-posts.rb, validate-site.sh, check-plugin-output.rb,
-                     published-urls.txt, cover-variants.sh, fetch-citations.rb
+                     published-urls.txt, cover-variants.sh, fetch-citations.rb,
+                     report-health.sh
 citations.json       the counts the build printed, published for the next build
-test/                minitest for _plugins/ and the lint
+test/                minitest for _plugins/, the scripts and _config.yml (fixtures/
+                     a minimal built site); js/ node tests for the browser scripts
+.claude/skills/      the write-post skill (its precheck tests run with test/)
 docs/                these documents and their diagrams
-.github/             workflows (deploy, workflow lint, external links), Dependabot
+.github/             workflows (deploy, workflow lint, external links, Dependabot
+                     auto-merge), Dependabot
 ```
 
 Top-level pages: `index.html` (home), the five section pages
@@ -78,7 +82,7 @@ excluded from the site.
    `related_posts.rb` requires `translations.rb`): `citations.rb` sets each
    paper post's Semantic Scholar id and fetched count; `legacy_urls.rb` adds
    each old URL to `redirect_from`; `posted_date.rb` sets `posted_at` and
-   `last_modified_at` and re-sorts the posts; `translations.rb` marks the
+   `last_modified_at`; `translations.rb` marks the
    English twin of a pair `hidden` and links each post of a pair to the other
    (`page.translation`). None reads what another sets; a hook that must would
    need the order made explicit.
@@ -104,7 +108,7 @@ and safe to delete.
 
 | Plugin | Kind | Does |
 |---|---|---|
-| `posted_date.rb` | `:post_read`, and a `Document#<=>` override | `posted_at` = the file-name day when later than `date:`, else `date:`. Posts compare by it, so `site.posts`, `site.tags`, `site.categories`, pagination and everything iterating them are in posting order. Sets `last_modified_at` to a later file-name day |
+| `posted_date.rb` | `:post_read`, and a `Document#<=>` override | `posted_at` = the file-name day when later than `date:`, else `date:`. Posts compare by it, so `site.posts`, `site.tags`, `site.categories`, pagination and everything iterating them are in posting order. Sets `last_modified_at` to a later file-name day, or a later `modified:` |
 | `legacy_urls.rb` | `:post_read` | adds the pre-2026-10-11 URL (`/paper%20reviews/…`) of each older post to `redirect_from` |
 | `citations.rb` | `:post_read` | sets `citation_id` (the Semantic Scholar id) on each post with a `paper_doi`, unless `_data/citation_ids.yml` maps it to `null`, and `citation` from `_data/citations.json`; fails the build on a bad `citation_ids.yml` entry (see [Citation counts](#search)) |
 | `translations.rb` | `:post_read`, `listed` filter | sets `page.translation` (the other post of a pair, for the language switcher and `hreflang`) and hides the twin from every listing; `listed` drops hidden posts |

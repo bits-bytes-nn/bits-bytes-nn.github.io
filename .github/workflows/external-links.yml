@@ -69,7 +69,8 @@ jobs:
           fi
 
   report:
-    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    # main only: a manual run on a branch would report that branch's state.
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     needs: external-links
     permissions:
       contents: read
