@@ -13,6 +13,7 @@ turns a post into pages is in [architecture.md](architecture.md).
 - [Translations](#translations)
 - [Math](#math)
 - [Images and diagrams](#images-and-diagrams)
+- [Prose](#prose)
 - [What the lint catches](#what-the-lint-catches)
 
 ## Where posts come from
@@ -22,8 +23,9 @@ turns a post into pages is in [architecture.md](architecture.md).
   them as pull requests. The PR runs the same gates as any other change; check
   the rendered post in a local build before merging.
 - **Hand-written posts** (Insights, and any other post) are written directly or
-  with the local `/write-post` skill (under the gitignored `.claude/`), which
-  runs research → draft → proofread.
+  with the `/write-post` skill (`.claude/skills/write-post/`), which runs
+  research → outline → draft → checks → proofread and holds the post to
+  [Prose](#prose) below.
 
 Two rules exist because scholar-lens finds a generated post by its slug to
 update it:
@@ -215,13 +217,129 @@ Write `$$…$$` for inline and display math alike, and set `use_math: true`.
   figures, and a remote image gets no width/height, so the page jumps as it
   loads. Any other site's image is its owner's and stays a link to it.
 - Diagrams are drawn in Excalidraw (`.excalidraw` beside the PNG; the sources
-  are excluded from the site). `assets/images/render-diagrams.sh` renders them.
+  are excluded from the site); `assets/images/render-diagrams.sh` renders
+  them. A cloud architecture diagram is drawn in draw.io with the
+  providers' official icons (`.drawio` beside the PNG).
   Write ASCII arrows (`->`) in diagram text: Excalifont has no `→`, and one such
   glyph sets the whole label in a fallback font. If labels still come out in a
   plain font, the script's renderer has not found Excalifont (see its header):
   export with `excalidraw-to-png <name>.excalidraw out.svg --svg`, which keeps
   the font embedded, and screenshot the SVG in Chrome at 2x. `docs/diagrams/`
   are rendered that way; the script covers `assets/images/` only.
+
+## Prose
+
+Every post, hand-written or generated, is written in natural Korean that a
+Korean engineer would write for colleagues. It should not read as a
+translation or as model output. The reader is a working engineer, architect
+or tech lead who knows software well and knows the transformer, but not
+necessarily the post's subject.
+
+No emoji anywhere in a post, headings included; a table cell may hold a
+status mark (✓). The examples below are adapted from edits made to
+published posts.
+
+### Shape
+
+These apply to hand-written posts (Insights and hand-written guides). A
+generated post takes the shape of its type from scholar-lens's rubric; a
+paper summary's TL;DR is a short paragraph, for example.
+
+- Build the outline from the reader's questions, not from the source's table
+  of contents. `## TL;DR` comes first, in five bullets or fewer. Put no
+  abstract or introduction section after it, and no `#` heading in the body
+  (the layout renders the title).
+- Give a major section a heading that states its claim, as a noun phrase
+  ("정책보다 먼저 무너지는 보상 모델"), not a sentence ending in 다. Open the
+  section with a one-line point. Use plain topic headings only for the
+  references and appendices.
+- Explain a mechanism in this order: the problem, the design choice against
+  its alternatives and why, then the formula or code, then a small worked
+  example with numbers. When one example runs through the whole post (one
+  app in a guide, one case in an essay), each part has something concrete
+  to point at.
+- Say a fact once, fully, and point back to it later by its content ("앞에서
+  본 캐시 무효화"), not by its position ("앞 절", "3.2절").
+- Link another post where the text already makes the connection, with the
+  target post's title as the anchor text, not a product name or "여기".
+- End with the writer's judgement: what works in practice, what the numbers
+  do not show (variants, baselines, judges), and when to use it. Do not
+  restate the source's conclusion or future work.
+- Fit length to difficulty. Shorten what a competent reader already knows and
+  spend words on the hard steps. There is no word target, and padding is a
+  defect.
+
+### Facts
+
+- Give each number its model, variant, setting and scope, and say whether it
+  is absolute or relative. Convert B/M/T exactly into 억/만/조 (7B is 70억).
+- Invent no formula, code, example or algorithm the sources do not have. An
+  example of your own is labelled as yours and kept apart from results.
+- Quotation marks hold only real sentences from a named source. A person is
+  introduced once with why their word carries weight.
+- A claim the sources do not support is cut, or labelled "추정" or "업계
+  관측". A product fact carries the date it was checked.
+- Declare an interest in a disclosure line before the TL;DR.
+
+### Natural Korean
+
+Write in 입니다체, including table cells written as sentences (a cell that
+is a noun phrase stays one). Keep the subject visible and vary the shape of
+your sentences. Keep established English terms and product names as they
+are. Write a general technical term in Korean with the English at its first
+use, and use the official Korean translation when the vendor has one. Each
+pattern below is a translation or model habit, with a rewrite:
+
+- Wording Korean writers rarely use: an abstract noun cast as the actor of a
+  vivid verb, a coined metaphor, or a word picked to decorate. "논문이 그
+  대가를 재 놓았습니다" → "연구진이 성능이 얼마나 떨어지는지 쟀습니다";
+  "해법이 가장 덜 굳은 문제입니다" → "아직 정답이 없는 문제입니다";
+  "품질에는 측정된 함정이 있습니다" → "품질을 측정해 보면 여러 문제가
+  드러납니다"; "함께 딛고 선" → "공유하는". The test: would a Korean
+  engineer say it to a colleague? If not, make the real actor the subject
+  and use the plain verb. A word that is the field's term (레이어, 궤적 in
+  RL) stays.
+- An abstract subject with a catch-all verb, which is English `X shows Y`:
+  "~의 등장은 ~을 보여줍니다", "이는 ~을 의미합니다" → the actor as subject,
+  or "~에 따르면 ~입니다".
+- Signposting and stock verdicts: "짚고 가겠습니다", "~을 가르는 것은",
+  "핵심은 ~입니다", "이유는 단순합니다" → say the point.
+- A noun frame instead of a verb: "답을 사실에 맞게 제약하는 방식입니다" →
+  "답이 그 사실을 벗어나지 못하게 합니다"; "나온 것입니다" → "나왔습니다".
+- A double particle or a calque: "파이프라인에서 에이전트로의 이동으로" →
+  "파이프라인에서 에이전트로 넘어가면서"; "~에 있어서" → "~에서". "~를
+  통해" is ordinary Korean; only a run of it is a habit.
+- A passive that hides who acts: "다른 조건이 요구됩니다" → "X는 조건이
+  다릅니다". A double passive ("보여지는", "되어진") is a grammar error:
+  "보이는", "된".
+- An English default verb: 가지다, 수행하다, 역할을 하다 → the verb that
+  says what happens. "할 수 있습니다" only for a real possibility.
+- A chain of negation antitheses ("X가 아니라 Y", "A인가, B인가") in
+  neighbouring sentences: keep one and state the rest. One alone is
+  ordinary Korean.
+- A dash as the universal joint: "편집자입니다 — 즉 …" → two sentences, or a
+  clause ("편집자로, …"). Dashes are fine in moderation.
+- Bold as decoration. Bold is for a term at its definition or the one line a
+  skimming reader must not miss, not for every key phrase.
+- Intensifiers and filler connectives ("결정적으로", "극적으로", "이러한",
+  "결국") → cut them, or give the number: "비용이 극적으로 줄었습니다" →
+  "비용이 10분의 1 아래로 줄었습니다". A "즉" that restates the previous
+  sentence is ordinary Korean and stays.
+- A comma after a connective ending ("낮아지면서, 사라졌고,"): Korean
+  writers rarely put one there. Drop it, or end the sentence. Keep it after
+  a long clause, where the subject changes, or where it prevents a misreading.
+- The same sentence mould repeated, such as each figure introduced the same
+  way, or every paragraph opening with the same word.
+
+Do not overcorrect. Cutting a subject, a needed particle or a degree adverb
+turns prose into notes, which is a defect too. An edit for style never
+changes a name, number, quotation, code, date or the strength of a claim.
+
+`script/lint-posts.rb` checks the unambiguous forms of two of these (the
+double passive, "에 있어서는") and a sentence ending in a colon (see the next
+section). The write-post skill's `scripts/precheck.rb` lists
+the rest that a machine can find: expressions from a lexicon of unnatural
+Korean, chains of antitheses, and counts beside the other posts.
 
 ## What the lint catches
 

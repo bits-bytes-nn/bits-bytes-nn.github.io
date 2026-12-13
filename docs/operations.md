@@ -19,6 +19,7 @@ The gates CI runs, in its order. Build to a throwaway directory, not `_site/`
 
 ```bash
 bundle exec ruby test/run_all.rb                            # plugin logic and the lint, unit-tested
+node --test 'test/js/*.test.js'                             # the search ranking, unit-tested
 ruby script/lint-posts.rb                                   # post sources follow the conventions
 bundle exec jekyll build --strict-front-matter \
   --destination /tmp/site-verify                            # builds clean
