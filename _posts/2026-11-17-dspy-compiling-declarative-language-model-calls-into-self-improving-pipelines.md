@@ -204,7 +204,7 @@ class Predict(dspy.Module):
 ```
 class ChainOfThought(dspy.Module):
     def __init__(self, signature):
-        # Modify signature from ‘*inputs -> *outputs‘ to ‘*inputs -> rationale, *outputs‘.
+        # Modify signature from `*inputs -> *outputs` to `*inputs -> rationale, *outputs`.
         rationale_field = dspy.OutputField(prefix="Reasoning: Let’s think step by step.")
         signature = dspy.Signature(signature).prepend_output_field(rationale_field)
 
@@ -245,9 +245,9 @@ DSPy가 프롬프팅 기법을 **파라미터화**한다는 말은 다음과 같
 ```
 class RAG(dspy.Module):
     def __init__(self, num_passages=3):
-        # ‘Retrieve‘ will use the user’s default retrieval settings unless overriden.
+        # `Retrieve` will use the user’s default retrieval settings unless overriden.
         self.retrieve = dspy.Retrieve(k=num_passages)
-        # ‘ChainOfThought‘ with signature that generates answers given retrieval & question.
+        # `ChainOfThought` with signature that generates answers given retrieval & question.
         self.generate_answer = dspy.ChainOfThought("context, question -> answer")
 
     def forward(self, question):
@@ -310,11 +310,11 @@ def answer_and_context_match(example, pred, trace=None):
 # Larger set of questions with *no labels*. Labels for all steps will be bootstrapped.
 unlabeled_questions = [dspy.Example(question="What is the capital of Germany?"), ...]
 
-# As we assumes no answer, we use ‘answer_passage_match‘ to filter ungrounded answers.
+# As we assumes no answer, we use `answer_passage_match` to filter ungrounded answers.
 finetuning_teleprompter = BootstrapFinetune(metric=dspy.evaluate.answer_passage_match)
 
-# We set ‘teacher=compiled_rag‘ to compose. Bootstrapping will now use ‘compiled_rag‘.
-compiled_rag_via_finetune = finetuning_teleprompter.compile(RAG(), teacher=compiled_rag, trainset=unlabeled_questions, target=’google/flan-t5-large’)
+# We set `teacher=compiled_rag` to compose. Bootstrapping will now use `compiled_rag`.
+compiled_rag_via_finetune = finetuning_teleprompter.compile(RAG(), teacher=compiled_rag, trainset=unlabeled_questions, target='google/flan-t5-large')
 ```
 
 여기서 학생은 `compile`에 넘긴 빈 `RAG()`이고, 교사는 `teacher=compiled_rag`입니다. DSPy는 이 교사 프로그램에서 데모를 샘플링합니다. 두 프로그램이 같은 RAG 구조이므로, 교사가 단계마다 남긴 입출력이 학생의 대응 단계에 들어간다고 볼 수 있습니다. 의도는 학생이 이미 데모로 다듬어진 대형 LM 파이프라인의 행동을 물려받게 하는 것입니다.
@@ -494,8 +494,8 @@ class SimplifiedBootstrapFewShotWithOptuna(Teleprompter):
         # Use Optuna to find the best program by optimizing the objective function.
         best_program = optimize_with_optuna(self.objective)
 
-        print(’Best score:’, best_program.score)
-        print(’Best program:’, best_program)
+        print('Best score:', best_program.score)
+        print('Best program:', best_program)
         return best_program
 ```
 
@@ -706,7 +706,7 @@ $$
 둘째는 **multihop_t5**입니다. 부트스트래핑된 multihop 프로그램을 교사로 삼고, BootstrapFinetune으로 T5-Large를 파인튜닝합니다. 평가 지표로는 답 EM을 씁니다.
 
 ```
-multihop_t5 = dspy.BootstrapFinetune(metric=answer_exact_match).compile(program, teacher=bootstrap, trainset=trainset, target=’t5-large’)
+multihop_t5 = dspy.BootstrapFinetune(metric=answer_exact_match).compile(program, teacher=bootstrap, trainset=trainset, target='t5-large')
 ```
 
 ### 결과표
