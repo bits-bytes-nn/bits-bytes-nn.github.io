@@ -28,7 +28,7 @@ description: >-
 		{% for tag_name in tag_names %}
 		{% assign tag_posts = site.tags[tag_name] | listed %}
 		{% if tag_posts.size > 1 %}
-		<li><a href="#{{ tag_name | slugify }}">{{ tag_name | replace: '-', ' ' }} <span class="tag-count">{{ tag_posts.size }}</span></a></li>
+		<li><a href="#{{ tag_name | slugify }}">{{ tag_name | label }} <span class="tag-count">{{ tag_posts.size }}</span></a></li>
 		{% endif %}
 		{% endfor %}
 	</ul>
@@ -39,7 +39,7 @@ description: >-
 {% if tag_posts.size == 0 %}{% continue %}{% endif %}
 <div class="tag-section">
 	<h2 id="{{ tag_name | slugify }}" class="tag-title">
-		{{ tag_name | replace: '-', ' ' }}
+		{{ tag_name | label }}
 	</h2>
 
 	<ul class="posts-list">

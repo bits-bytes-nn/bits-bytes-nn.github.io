@@ -1,6 +1,9 @@
-#{$all-button-inputs},
-button {
-  @include appearance(none);
+// The filled action button. Only the search page's "Show more" (js/search.js)
+// uses it: the site's other buttons (menu, theme toggle, code copy, the
+// lightbox's) are icons or chips with their own style, so a rule on every
+// <button> only gave them something to undo.
+.search-more {
+  appearance: none;
   -webkit-font-smoothing: antialiased;
   background-color: $action-color;
   border-radius: $base-border-radius;

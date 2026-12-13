@@ -34,7 +34,7 @@ the citation counts the build printed) runs in the reader's browser.
 | Gems | `jekyll-paginate`, `jekyll-sitemap`, `jekyll-redirect-from` | home pagination, `sitemap.xml` and `robots.txt`, redirect stubs. The feed is the site's own `feed.xml` |
 | Code highlighting | Rouge, at build time | no highlighting script in the browser; theme in `_sass/_syntax.scss` |
 | Math | MathJax 3, loaded only on posts with `use_math: true` | about 1 MB the other pages never fetch |
-| Styles | Sass (`_sass/`) with vendored Bourbon and Neat | pinned to `jekyll-sass-converter` 2.x (libsass); 3.x rejects Bourbon/Neat's `/` division |
+| Styles | Sass (`_sass/`), plain CSS layout (no framework) | theme colours as CSS custom properties; `jekyll-sass-converter` 2.x (libsass) |
 | JavaScript | plain JS: `js/main.js` everywhere, `js/search.js` on `/search/`, `js/citations.js` on posts with a `paper_doi` | no framework; icons are inline SVG (`_includes/icon.html`), so no icon font |
 | Third-party scripts | GLightbox and MathJax (jsDelivr), Google Fonts, Google Analytics | the two libraries are version-pinned with SRI hashes; Fonts and Analytics change per request and cannot be |
 | Hosting | GitHub Pages via GitHub Actions | see [operations.md](operations.md#ci-and-deploy) |
@@ -47,8 +47,7 @@ _layouts/            default → post / page; redirect (old-URL stubs)
 _includes/           head, header, footer, nav_links, cover, category-posts,
                      language_switcher, related_posts, page_divider, icon (inline SVG)
 _plugins/            build-time Ruby, one concern per file (see Plugins)
-_sass/               _layout, _post, _tags, _search, _syntax, _dark, base/;
-                     bourbon/ and neat/ are vendored, not edited
+_sass/               _layout, _post, _tags, _search, _syntax, _dark, base/ (tokens, mixins)
 _data/               post_conventions.yml (the conventions, shared with
                      scholar-lens), covers.yml (cover credits),
                      citation_ids.yml (Semantic Scholar records); citations.json
@@ -107,11 +106,12 @@ and safe to delete.
 |---|---|---|
 | `posted_date.rb` | `:post_read`, and a `Document#<=>` override | `posted_at` = the file-name day when later than `date:`, else `date:`. Posts compare by it, so `site.posts`, `site.tags`, `site.categories`, pagination and everything iterating them are in posting order. Sets `last_modified_at` to a later file-name day |
 | `legacy_urls.rb` | `:post_read` | adds the pre-2026-10-11 URL (`/paper%20reviews/…`) of each older post to `redirect_from` |
-| `citations.rb` | `:post_read` | sets `citation_id` (the Semantic Scholar id) on each post with a `paper_doi`, and `citation` from `_data/citations.json`; fails the build on a bad `_data/citation_ids.yml` entry (see [Citation counts](#search)) |
+| `citations.rb` | `:post_read` | sets `citation_id` (the Semantic Scholar id) on each post with a `paper_doi`, unless `_data/citation_ids.yml` maps it to `null`, and `citation` from `_data/citations.json`; fails the build on a bad `citation_ids.yml` entry (see [Citation counts](#search)) |
 | `translations.rb` | `:post_read`, `listed` filter | sets `page.translation` (the other post of a pair, for the language switcher and `hreflang`) and hides the twin from every listing; `listed` drops hidden posts |
 | `post_description.rb` | `:pre_render`, filter | derives `description` from the first prose paragraph |
 | `related_posts.rb` | `:pre_render` | ranks related posts by shared tags (weights at the top of the file) and sets the previous/next post in posting order, same language, never the twin |
-| `post_toc.rb` | filter | the post's table of contents from its `h2`s, rendered by `post.html` when there are three or more, so it is there before any script and without one |
+| `post_toc.rb` | filter | the post's table of contents: its `h2`s, each with its `h3`s when there are few `h2`s; empty under three entries. `post.html` renders it, so it is there before any script and without one, open on a wide screen and closed on a phone |
+| `label.rb` | filter | a tag or category as shown: hyphens to spaces. Every page that shows one, and `search.json`, use it |
 | `reading_time.rb` | filter | reading time for mixed Korean and English |
 | `search_index.rb` | filter | `plain_text` for `search.json` (see [Search](#search)) |
 | `safe_post_html.rb` | `:post_convert` | fails the build when a post's converted body holds an active element (`<script>`, `<style>`, `<form>`, …), an event handler, or a URL scheme other than http(s), mailto and tel |
@@ -230,13 +230,14 @@ site.
 **Citation counts** on posts with a `paper_doi` come from Semantic Scholar.
 Before each build, `script/fetch-citations.rb` asks for every paper in one
 batch request and writes `_data/citations.json` (not in Git); the build prints
-each count on its post (`_plugins/citations.rb`), and CI runs once a day so the
-counts stay about a day old. The count is in the HTML, so it shows without
-JavaScript. `js/citations.js` shows that count and asks
-Semantic Scholar itself only when the newest count it has, the build's or its
-`localStorage` one, is a day old (the build's gets six more hours, for a
-late daily run). The keyless API answers 429 often, to a batch too, so the
-script retries with backoff. A failed fetch
+each count on its post (`_plugins/citations.rb`), and CI runs once a day to
+refresh them; GitHub starts a scheduled run hours late and now and then skips
+one. The count is in the HTML, so it shows without JavaScript.
+`js/citations.js` shows the newer of the build's count and its `localStorage`
+one, and asks Semantic Scholar itself only when the build's is two days old
+and the browser has not asked for a day (`decide`, tested in
+`test/js/citations.test.js`). The API answers 429 often, to a batch too and
+with a key, so the script retries with backoff. A failed fetch
 keeps the counts the live site published last (`/citations.json`) when it can
 read them; with none, it warns and builds without them.
 A failed browser request keeps the count shown, or hides the field. A zero hides it too: Semantic Scholar returns 0 for a paper's
@@ -244,19 +245,25 @@ duplicate records.
 
 A paper is looked up as `arXiv:<id>` for an arXiv DOI and `DOI:<doi>` otherwise,
 unless `_data/citation_ids.yml` names its record (paperId): for a paper missing
-under its arXiv ID, or one that leads to a duplicate. It is keyed by
+under its arXiv ID, or one that leads to a duplicate; `null` there marks a
+paper the API does not have, which is then not asked for or shown. It is keyed by
 `paper_doi`, so a regenerated post keeps it. `SEMANTIC_SCHOLAR_API_KEY`, a
 repository secret, is sent when set. OpenAlex was not used because it counts
 the preprint and the published version separately, well under the real total.
 
 ## Styles
 
-`css/main.scss` imports, in cascade order: Bourbon → `base/` → Neat →
-`_layout` → `_post` → `_tags` → `_search` → `_syntax` → `_dark` (last, so dark
-overrides win). It is the site's only stylesheet.
+`css/main.scss` imports, in cascade order: `base/` → `_layout` → `_post` →
+`_tags` → `_search` → `_syntax` → `_dark`. It is the site's only stylesheet.
 
-- **Edit** `_layout`, `_post`, `_tags`, `_search`, `_dark` and `base/` (tokens in
-  `base/_variables.scss`). **Don't edit** `bourbon/` or `neat/` (vendored).
+- **Colours** that differ by theme are CSS custom properties in
+  `base/_tokens.scss`, one palette for `:root` and one for
+  `html[data-theme="dark"]` (the header toggle sets it; the site does not follow
+  the OS setting). Rules read `var(--color-…)`, so a new component needs no dark
+  rule. `_dark.scss` holds only what is more than a colour swap.
+- **Other tokens** (fonts, breakpoints, the type scale, colours the same in
+  both themes) are Sass variables in `base/_variables.scss`; the `container`
+  mixin and `type-scale()` are in `base/_mixins.scss`.
 - **`_syntax.scss` is hand-tuned**: Monokai's comment and keyword colours were
   raised to clear 4.5:1 on the code background (values in its header). Running
   `rougify` over it undoes that.
@@ -302,23 +309,28 @@ checks.
 
 Five layers, each catching what the others cannot:
 
-1. **Unit tests** (`test/`): plugin functions and the lint, without a site;
-   `test/js/` tests the search script's matching and ranking in node
-   (`node --test 'test/js/*.test.js'`, no packages).
+1. **Unit tests** (`test/`): plugin functions, the lint, the output checks
+   (on `test/fixtures/site-min/`) and `_config.yml`, without a site;
+   `test/js/` tests the search script's matching and ranking and the citation
+   script's choice of when to ask, in node (`node --test 'test/js/*.test.js'`,
+   no packages).
 2. **Source lint** (`script/lint-posts.rb`): front matter against
    `_data/post_conventions.yml`, plus Markdown defects the built HTML no longer
    shows (broken tables, unsafe math, text read as Liquid or HTML, bad fences).
 3. **The build** itself: `safe_post_html.rb` fails it on post markup that runs
    code (see Plugins), including `javascript:` links.
 4. **htmlproofer**: internal links, images, anchors, https, alt text.
-5. **`script/validate-site.sh`** on the build: sitemap and feed parse, one `h1`
-   and no skipped heading levels, a description and a canonical (or noindex) on
-   every page, no duplicate descriptions or titles, no authoring files shipped.
-   It runs `script/check-plugin-output.rb`, which reads the posts with Jekyll and
-   checks each hook's mark on the built pages: redirect stubs without
-   `noindex`, published times, posted order on the home pages and in the feed,
-   previous/next and related links, cover credits, JSON-LD that parses, unique
-   ids, and every recorded URL, and every post URL in the live sitemap, still built.
+5. **`script/validate-site.sh`** on the build runs `script/check-plugin-output.rb`,
+   which reads the posts with Jekyll and walks every built page as a parsed
+   DOM: sitemap, feed and robots.txt; one `h1` and no skipped heading levels;
+   a description (measured as decoded text) and a canonical, or noindex, on
+   every page, none shared; one parseable BlogPosting JSON-LD per post with its
+   fields; listings that link posts; redirect stubs pointing at their post;
+   posted order on the home pages and in the feed; the exact related and
+   previous/next links the plugins chose; cover credits; unique ids; no
+   authoring files shipped; and every recorded URL, and every post URL in the
+   live sitemap, still built. A check must find what it checks, so markup it
+   no longer recognises fails instead of passing.
 
 `_config.yml` sets `future: true`, so a post dated later in the day still builds
 in a morning merge, and `strict_filters`, so an unknown Liquid filter fails the
@@ -349,10 +361,12 @@ build.
 - **The index grows with every post.** It loads only when search is used; split
   it or move search server-side if it outgrows that.
 - **Citation counts age when the daily run stops.** GitHub turns off a
-  scheduled workflow after 60 days with no repository activity; the counts in
-  the pages then age, and readers' browsers ask Semantic Scholar once a day.
-  Re-enable it under Actions. A paper Semantic Scholar's API does not have
-  (Gemini 1.0, `arXiv:2312.11805`, today) shows no count.
+  scheduled workflow after 60 days without a commit; the counts in the pages
+  then age, and readers' browsers ask Semantic Scholar once a day. Merged
+  Dependabot updates keep the repository active; a daily build that fails or
+  stops firing otherwise is reported by the weekly check (docs/operations.md,
+  "Site health issues"). A paper
+  Semantic Scholar's API does not have (Gemini 1.0, today) shows no count.
 - **Excerpts can show TeX** (`\theta`) when the match falls inside math.
 - **Long posts stay slow in mobile lab tests.** Lighthouse's throttled phone
   puts LCP at 5–6 s on the longest posts (DeepSeek-V3, the Strands guide) even
@@ -360,6 +374,7 @@ build.
   laying out 8,000+ DOM nodes and running MathJax.
 - **Hangul has no metric-matched fallback**, since the fallback font differs
   per OS, so Korean text still shifts slightly when Noto arrives.
-- **Sass is tied to libsass** through the vendored Bourbon/Neat. Replacing their
-  few helpers (`media`, `modular-scale`, `span-columns`, `outer-container`)
-  with plain CSS would allow dart-sass.
+- **Sass still builds with libsass** (deprecated). The sources compile under
+  Dart Sass too, with deprecation warnings left to clear (`@import`, global
+  built-ins, `darken()`/`lighten()`, `/` division) before moving to
+  `jekyll-sass-converter` 3.x.

@@ -41,7 +41,7 @@ description: >-
 					<div class="post-categories">
 						{% if post.categories.size > 0 %}in {% for cat in post.categories %}
 						<a href="{{ site.baseurl }}/categories/#{{ cat | slugify }}"
-							>{{ cat | replace: '-', ' ' }}</a
+							>{{ cat | label }}</a
 						>{% if forloop.last == false %}, {% endif %} {% endfor %} {% endif
 						%}
 					</div>

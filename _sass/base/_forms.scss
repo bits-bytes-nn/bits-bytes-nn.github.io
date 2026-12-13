@@ -4,9 +4,13 @@ input {
   font-size: $base-font-size;
 }
 
-#{$all-text-inputs} {
-  background-color: $base-background-color;
-  border: $base-border;
+// Every text-entry control. The site has one, the search field.
+input:is([type="color"], [type="date"], [type="datetime"], [type="datetime-local"],
+  [type="email"], [type="month"], [type="number"], [type="password"], [type="search"],
+  [type="tel"], [type="text"], [type="time"], [type="url"], [type="week"]),
+textarea {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: $base-border-radius;
   box-shadow: $form-box-shadow;
   box-sizing: border-box;
@@ -18,11 +22,11 @@ input {
   width: 100%;
 
   &:hover {
-    border-color: darken($base-border-color, 15%);
+    border-color: var(--color-border-strong);
   }
 
   &:focus {
-    border-color: $action-color;
+    border-color: var(--color-link);
     box-shadow: $form-box-shadow-focus;
   }
 
@@ -42,5 +46,6 @@ input {
 }
 
 input[type="search"] {
-  @include appearance(none);
+  -webkit-appearance: none; // Safari before 15.4
+  appearance: none;
 }

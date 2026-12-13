@@ -101,7 +101,7 @@ module RelatedPosts
   end
 
   def self.normalise(tags)
-    Array(tags).map { |t| t.to_s.downcase.tr("_", "-") }.reject(&:empty?).uniq
+    Array(tags).map { |t| t.to_s.downcase }.reject(&:empty?).uniq
   end
 
   def self.sort_time(post)
@@ -117,7 +117,7 @@ module RelatedPosts
       categories: doc.data["categories"],
       lang: doc.data["lang"] || site_lang,
       translation_id: doc.data["translation_id"],
-      date: doc.data["posted_at"] # posted_date.rb; the day it went up here
+      date: doc.data.fetch("posted_at") # posted_date.rb; the day it went up here
     }
   end
 end

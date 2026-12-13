@@ -25,7 +25,10 @@ class TestSafePostHtml < Minitest::Test
     '<button formaction="javascript:alert(1)">b</button>',
     '<meta http-equiv="refresh" content="0;url=https://evil.example">',
     '<base href="https://evil.example/">',
-    "<p onmouseover=\"alert(1)\">p</p>"
+    "<p onmouseover=\"alert(1)\">p</p>",
+    # SVG animation sets an attribute, an href included, to any value.
+    '<svg><a><animate attributeName="href" values="javascript:alert(1)"/><text>x</text></a></svg>',
+    '<svg><a><set attributeName="href" to="javascript:alert(1)"/><text>x</text></a></svg>'
   ].freeze
 
   def test_each_way_markup_can_run_code_is_reported

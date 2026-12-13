@@ -6,6 +6,7 @@ the build works see [architecture.md](architecture.md).
 
 - [Checks before pushing](#checks-before-pushing)
 - [CI and deploy](#ci-and-deploy)
+- [Site health issues](#site-health-issues)
 - [When a deploy fails](#when-a-deploy-fails)
 - [Published URLs](#published-urls)
 - [scholar-lens](#scholar-lens)
@@ -14,38 +15,43 @@ the build works see [architecture.md](architecture.md).
 
 ## Checks before pushing
 
-The gates CI runs, in its order. Build to a throwaway directory, not `_site/`
-(see [Troubleshooting](#troubleshooting)):
+The gates CI runs, in its order; this is the one list of them. Build to a
+throwaway directory, not `_site/` (see [Troubleshooting](#troubleshooting)):
 
 ```bash
-bundle exec ruby test/run_all.rb                            # plugin logic and the lint, unit-tested
-node --test 'test/js/*.test.js'                             # the search ranking, unit-tested
+bundle exec ruby test/run_all.rb                            # plugins, scripts and config, unit-tested
+node --test 'test/js/*.test.js'                             # js/search.js and js/citations.js logic
 ruby script/lint-posts.rb                                   # post sources follow the conventions
 bundle exec jekyll build --strict-front-matter \
   --destination /tmp/site-verify                            # builds clean
 bundle exec htmlproofer /tmp/site-verify --disable-external \
   --allow-hash-href --no-ignore-empty-alt                   # internal links, images, anchors, https, alt text
-script/validate-site.sh /tmp/site-verify                    # sitemap, feed, metadata, headings, plugin output
+script/validate-site.sh /tmp/site-verify                    # sitemap, feed, metadata, JSON-LD, plugin output
 shellcheck script/*.sh assets/images/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.yml
 ```
 
 - `test/` covers the pure logic in `_plugins/` (one file per plugin) and
   `script/lint-posts.rb`; the plugins guard their Jekyll registrations behind
   `defined?`, so the tests load them without a site. **A change in `_plugins/` changes every page**, so add a test case first.
-- CI's htmlproofer also passes `--swap-urls` for the Pages base path, which a
-  local build does not have.
-- Each check in `validate-site.sh` and `script/check-plugin-output.rb` (which it
-  runs) carries a comment naming the defect it exists for; the scripts are the
-  list.
+- CI also fetches the citation counts before the build (see
+  [Citation counts](#citation-counts)), passes htmlproofer `--swap-urls` for the
+  Pages base path, which a local build does not have, and sets
+  `CHECK_LIVE_SITEMAP=1` (see [Published URLs](#published-urls)).
+- `validate-site.sh` runs `script/check-plugin-output.rb`, which parses every
+  built page and holds the output to the rules its header lists; each check
+  must find what it checks (a JSON-LD block, a post link), so an edit that
+  makes it find nothing fails rather than passing. Its tests run it on
+  `test/fixtures/site-min/`.
 
 ## CI and deploy
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `jekyll.yml` | PRs to `main`, pushes to `main`, daily 20:41 UTC, manual | tests → lint → citation counts → production build → htmlproofer → validate-site; on `main` only, deploys to GitHub Pages (the daily run refreshes the citation counts) |
+| `jekyll.yml` | PRs to `main`, pushes to `main`, daily 20:41 UTC, manual | tests → lint → citation counts → production build → htmlproofer → validate-site; on `main` only, deploys to GitHub Pages (the daily run refreshes the citation counts). A scheduled run reports to a [health issue](#site-health-issues) |
 | `workflow-lint.yml` | PRs and pushes to `main`, manual | actionlint and shellcheck |
-| `external-links.yml` | Mondays, manual | htmlproofer with external links on; fails (and notifies) on a dead link, blocks nothing |
-| Dependabot | weekly | PRs for GitHub Actions and gems |
+| `external-links.yml` | Mondays, manual | htmlproofer with external links on (a failing check runs once more a minute later), and that the daily build succeeded in the last three days; reports to a health issue, blocks nothing |
+| Dependabot | weekly, a release at least 3 days old | PRs for GitHub Actions and gems |
+| `dependabot-auto-merge.yml` | Dependabot PRs | turns on auto-merge for a grouped minor or patch update, which merges once the required checks pass; majors and security updates wait for review. Needs "Allow auto-merge" in the repository settings |
 
 - The production build (`JEKYLL_ENV=production`) is the only one that loads
   Google Analytics.
@@ -66,24 +72,47 @@ shellcheck script/*.sh assets/images/*.sh && actionlint .github/workflows/*.yml 
 
 - **A run's warnings** ("Citation counts" annotations) say when Semantic
   Scholar did not answer and which counts were kept, or which papers have no
-  count. They block nothing.
+  count. They block nothing. A 429 now and then is normal, key or not.
 - **An API key**, for a higher rate limit: request one from Semantic Scholar
   and save it as the repository secret `SEMANTIC_SCHOLAR_API_KEY`. A key the
-  API refuses shows as an error (annotation and run summary) on every run, which then asks
-  without the key; renew or delete the secret.
+  API refuses is an error: an annotation, the run summary and, on a scheduled
+  run, a [health issue](#site-health-issues). The run then asks without the
+  key; renew or delete the secret.
 - **Counts kept from the live site** for more than 7 days, because every
-  fetch failed, show as an error the same way.
+  fetch failed, are an error the same way.
 - **A paper with no count, or the wrong one**: find its record on
-  semanticscholar.org and add `paper_doi: <paperId>` to
+  semanticscholar.org and add `<paper_doi>: <paperId>` to
   `_data/citation_ids.yml`. Check the paperId answers first
   (`https://api.semanticscholar.org/graph/v1/paper/<paperId>?fields=citationCount`):
-  some records on the website are not in the API.
+  some records on the website are not in the API. For a paper the API lacks
+  altogether, `<paper_doi>: null` stops the build and the browser asking.
 - **Counts in a local build**: run `bundle exec ruby script/fetch-citations.rb`
   before `jekyll build`; `_data/citations.json` is not in Git. A run that gets
   no answer writes the live site's counts instead, or, offline, leaves the
   file as it was.
-- **The daily run stopped**: GitHub turns schedules off after 60 days without
-  repository activity; turn it back on under Actions.
+- **The daily run stopped**: GitHub turns every schedule off after 60 days
+  without a commit to `main`; merged Dependabot updates are what keep it
+  active. Turn both workflows back on under Actions. A daily build that fails
+  or stops firing while the repository is active is reported by the weekly
+  check (no successful scheduled build in three days).
+
+## Site health issues
+
+A scheduled or manual run has nobody watching it, so its last job
+(`script/report-health.sh`) keeps one issue open per workflow while something
+is wrong: "Site health: daily build" when the build or deploy failed or the
+citation fetch reported an error, and "Site health: weekly checks" when a link
+is dead or the daily build has not succeeded in three days. A repeat adds a
+comment with the run's link; the next healthy run closes the issue. Push and PR
+runs never open one; they fail where someone sees them.
+
+An update `dependabot-auto-merge.yml` merges starts no push run (GitHub starts
+no workflow for its own token's events), so it deploys with the next daily
+build.
+
+To work one: open the run linked in the latest comment, fix the cause (a dead
+link in a post, a renewed secret), and let the next scheduled run close it, or
+run the workflow manually (Actions → Run workflow), which reports too.
 
 ## When a deploy fails
 
@@ -100,7 +129,7 @@ site unchanged and `main` red.
 ## Published URLs
 
 Every URL a post has been published under is in `script/published-urls.txt`,
-and `validate-site.sh` fails when one is no longer built (a renamed post, a
+and `check-plugin-output.rb` (in `validate-site.sh`) fails when one is no longer built (a renamed post, a
 changed date or category, a lost redirect stub). CI also checks every post URL in
 the live `sitemap.xml` (`CHECK_LIVE_SITEMAP` in `jekyll.yml`), so a post is
 protected from its first deploy even if nobody records it; when the live
@@ -176,9 +205,9 @@ property, which moves every URL and is a decision of its own.
   and keeps the `_config.yml` it started with, so later `exclude` entries don't
   apply. Building to another destination avoids all three.
 - **`_config.yml` changes don't show locally:** restart `jekyll serve`.
-- **Sass fails to build after a gem update:** `jekyll-sass-converter` must stay
-  on 2.x (libsass). 3.x (dart-sass) rejects the vendored Bourbon/Neat's old `/`
-  division.
+- **Sass fails to build after a gem update:** `jekyll-sass-converter` 3.x
+  switches to Dart Sass; the sources compile there, but the move is its own
+  change (see architecture.md, "Known limits"). Stay on 2.x until then.
 - **Search Console lost ownership:** the verification files were excluded or
   removed (see [Search Console](#search-console)).
 - **Diagram text renders in a plain font:** see

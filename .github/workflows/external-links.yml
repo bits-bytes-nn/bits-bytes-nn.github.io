@@ -1,9 +1,11 @@
 name: Check external links
 
 # The deploy gate skips external links (slow, and a flaky host would block a
-# deploy). They still rot: an audit found eight dead ones and two made-up arXiv
-# ids in posts. This run checks them weekly and fails on a dead one, which
-# notifies the repo owner without blocking anything.
+# deploy), and they rot. This run checks them weekly without blocking anything;
+# a dead one opens an issue (script/report-health.sh). It also checks that the
+# daily build still succeeds: a run that fails without anyone noticing, or a
+# schedule GitHub stopped firing. (GitHub's 60-day inactivity cutoff stops this
+# workflow too; merged Dependabot updates are what keep main active.)
 on:
   schedule:
     - cron: "17 3 * * 1"  # Mondays 03:17 UTC
@@ -14,6 +16,9 @@ permissions:
 
 jobs:
   external-links:
+    permissions:
+      contents: read
+      actions: read  # the daily build's runs
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -36,10 +41,55 @@ jobs:
         # are the deploy gate's to check. Two hosts load in a browser but fail
         # any script: cerebras.ai serves its blog with status 500, and
         # mckinsey.com resets automated connections.
+        # A host that times out once is not dead: when the check fails, the
+        # whole check runs once more after a pause, and its result is the step's.
         run: |
-          bundle exec htmlproofer ./_site \
-            --checks Links,Images \
-            --allow-hash-href \
-            --ignore-status-codes 403,429,999 \
-            --ignore-urls '/^https:\/\/fonts\.(googleapis|gstatic)\.com\/?$/,/^https:\/\/bits-bytes-nn\.github\.io\//,/^https:\/\/www\.(cerebras\.ai|mckinsey\.com)\//' \
-            --hydra '{"max_concurrency":8}'
+          check() {
+            bundle exec htmlproofer ./_site \
+              --checks Links,Images \
+              --allow-hash-href \
+              --ignore-status-codes 403,429,999 \
+              --ignore-urls '/^https:\/\/fonts\.(googleapis|gstatic)\.com\/?$/,/^https:\/\/bits-bytes-nn\.github\.io\//,/^https:\/\/www\.(cerebras\.ai|mckinsey\.com)\//' \
+              --hydra '{"max_concurrency":8}' \
+              --typhoeus '{"followlocation":true,"connecttimeout":15,"timeout":30}'
+          }
+          check || { echo "Checking again in a minute"; sleep 60; check; }
+      - name: Check that the daily build still succeeds
+        # It refreshes the citation counts, and its failures report only to an
+        # issue its own report job opens. Runs after a dead link too.
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          last="$(gh run list --workflow jekyll.yml --event schedule --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty')"
+          if [ -z "$last" ] || [ $(( $(date +%s) - $(date -d "$last" +%s) )) -gt $(( 3 * 86400 )) ]; then
+            echo "::error title=Daily build::no successful scheduled build in three days (last: ${last:-never})"
+            exit 1
+          fi
+
+  report:
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: external-links
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open, update or close the health issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULT: ${{ needs.external-links.result }}
+        run: |
+          problem=""
+          if [ "$RESULT" != success ]; then
+            problem="The weekly check failed ($RESULT): a dead external link, or no daily build in three days. The run's log names it."
+          fi
+          script/report-health.sh "weekly checks" "$problem"

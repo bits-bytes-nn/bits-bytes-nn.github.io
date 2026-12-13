@@ -1,5 +1,8 @@
 // Typography
 
+// Root font size. The rem and px sizes below are based on it.
+$em-base: 16px;
+
 // Breakpoints
 $mobile: 480px;
 $tablet: 768px;
@@ -10,8 +13,9 @@ $heading-font-family: "Source Serif Pro", "Source Serif Pro Fallback", "Noto Ser
 // Font Sizes
 $base-font-size: $em-base;
 
-// Scale
-$modular-scale-ratio: $minor-third;
+// Type scale: `type-scale($step)` (_mixins.scss) is this ratio to the power
+// of the step, in em. 1.2 is the minor third.
+$type-scale-ratio: 1.2;
 
 // Line height
 $base-line-height: 1.85;
@@ -41,6 +45,9 @@ $action-color: $blue;
 // vanished against (contrast 1.2).
 $highlight-color: mix($action-color, black, 80%); // #164a7a, white-on-this = 9.15
 
+// Code blocks are dark in both themes (Monokai, _syntax.scss).
+$code-background: #272822;
+
 // Border
 $base-border-color: $light-gray;
 $base-border: 1px solid $base-border-color;
@@ -50,6 +57,9 @@ $transition-normal: 0.3s ease;
 $transition-transform: transform 0.3s ease;
 $transition-color: color 0.3s ease;
 $transition-all: all 0.3s ease;
+
+// Page column. Listings are this wide; a post widens it (_post.scss).
+$container-width: 48em;
 
 // Shadows
 $shadow-image-hover: 0 4px 20px rgba(#000, 0.15);

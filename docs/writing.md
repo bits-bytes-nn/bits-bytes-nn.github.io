@@ -81,7 +81,10 @@ translation_id: <shared-slug>      # on both posts of a ko/en pair
   twins and social cards keep the plain title. A title over
   `seo_title_max_length` (70 characters, in the conventions) needs a shorter
   `seo_title`, which the lint holds to the same limit: search results cut a
-  longer one.
+  longer one. It must also reach `seo_title_min_length` (12): "GEPA" alone
+  says nothing in a results list, "GEPA: Reflective Prompt Evolution" does.
+  Cut it before the subtitle or reword it; a title cut off mid-phrase ("… for
+  Multi-Stage Language") reads as broken.
 - **`cover`** is not free: see [covers](#categories-urls-and-covers).
 
 ## Dates
@@ -168,8 +171,11 @@ Tags are free-form and hyphenated, and come in two layers:
 Add the topic tag that fits; don't swap it for the specific ones. Reuse an existing tag
 before coining one: three names for one idea leave every post with a tag no
 other post shares. When two tags turn out to be one, keep one and move the
-other to `tags.aliases`; the lint then rejects the retired name. Renaming a tag
-changes its `/tags/#…` anchor.
+other to `tags.aliases`; the lint then rejects the retired name. One tag has one
+spelling across posts: the lint names a post that writes it in another case
+(`Efficient-attention`). Renaming a tag changes its `/tags/#…` anchor. Pages show
+a tag with spaces for its hyphens (`_plugins/label.rb`), and search finds it
+spelled either way.
 
 When a post shows no "Related reading", fix its tags, not the ranking in
 `_plugins/related_posts.rb`: loosened to match on categories alone, it would
@@ -356,6 +362,10 @@ renders wrong with every other gate green:
   price like `$10M` passes), `\_` inside `$$`, a display
   `$$` without blank lines, or `$$` without `use_math: true`.
 - A code fence with more than a language after the marker, or one never closed.
+- A curly quote opening a string in code (`print(’x’)`), as text copied out of
+  a PDF has it.
+- An empty section: a heading followed directly by another of its level or
+  above (a contents entry that leads nowhere).
 - A file name that does not start with a date (`YYYY-MM-DD-`), or a `date:` after it.
 - A hand-written `<a class="glightbox">` whose `href` is not its image's `src`:
   the lightbox opens the page in an iframe the site refuses.
