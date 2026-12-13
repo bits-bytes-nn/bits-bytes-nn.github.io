@@ -6,6 +6,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # A release some days old has had time to be pulled if it is broken;
+    # .github/workflows/dependabot-auto-merge.yml merges what passes.
+    cooldown:
+      default-days: 3
     groups:
       actions-minor-and-patch:
         update-types:
@@ -19,9 +23,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
     ignore:
-      # 3.x is dart-sass, which rejects the vendored Bourbon/Neat `/` division;
-      # the Gemfile pins ~> 2.0 for that reason.
+      # 3.x is Dart Sass: a move of its own (docs/architecture.md, "Known
+      # limits"); the Gemfile pins ~> 2.0 until then.
       - dependency-name: jekyll-sass-converter
         versions: [">= 3"]
     groups:
