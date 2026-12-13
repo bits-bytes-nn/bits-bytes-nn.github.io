@@ -1,16 +1,21 @@
+@use "sass:math";
+@use "variables" as *;
+
 // `$type-scale-ratio` to the power of `$step`, in em: the heading sizes and a
-// few other steps. Sass here (libsass) has no pow().
+// few other steps. A loop rather than math.pow(), whose last digits differ.
 @function type-scale($step) {
   $value: 1;
   @if $step > 0 {
     @for $i from 1 through $step { $value: $value * $type-scale-ratio; }
   } @else if $step < 0 {
-    @for $i from 1 through -$step { $value: $value / $type-scale-ratio; }
+    @for $i from 1 through -$step { $value: math.div($value, $type-scale-ratio); }
   }
   @return $value * 1em;
 }
 
 // A centred column of $container-width that contains its floated children.
+// Put a rule's own declarations before the @include: after its ::after rule,
+// Dart Sass emits them as a second rule.
 @mixin container {
   max-width: $container-width;
   margin-left: auto;

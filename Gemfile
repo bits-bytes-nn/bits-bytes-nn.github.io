@@ -6,9 +6,9 @@ source 'https://rubygems.org'
 ruby '>= 3.3'
 
 gem 'jekyll', '~> 4.3'
-# Pin to the libsass-based converter (2.x). The 3.x line is Dart Sass, a move
-# of its own: docs/architecture.md, "Known limits".
-gem 'jekyll-sass-converter', '~> 2.0'
+# 3.x compiles with Dart Sass (sass-embedded); 2.x was libsass, which is
+# deprecated.
+gem 'jekyll-sass-converter', '~> 3.0'
 gem 'jekyll-paginate'
 gem 'jekyll-sitemap'
 gem 'jekyll-redirect-from'

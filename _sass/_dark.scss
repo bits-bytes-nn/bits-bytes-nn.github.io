@@ -2,6 +2,9 @@
 // html[data-theme="dark"] palette in base/_tokens.scss; these rules are the
 // places where dark styles an element differently, not just in other colours.
 
+@use "base/variables" as *;
+@use "base/tokens";
+
 html[data-theme="dark"] {
   // In light the page colour is body's alone; here html takes it too, so the
   // canvas past the body (overscroll, the print margins' colour-scheme) is dark.
@@ -55,7 +58,7 @@ html[data-theme="dark"] {
   // Search (_search.scss): the field's text and focus glow.
   #search-input {
     color: var(--color-fg);
-    &:focus { box-shadow: 0 0 0 3px rgba($dark-link, 0.25); }
+    &:focus { box-shadow: 0 0 0 3px rgba(tokens.$dark-link, 0.25); }
   }
 
   // List rows: any border they draw takes the dark hairline colour.

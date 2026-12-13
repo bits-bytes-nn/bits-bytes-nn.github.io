@@ -1,3 +1,5 @@
+@use "variables" as *;
+
 // The filled action button. Only the search page's "Show more" (js/search.js)
 // uses it: the site's other buttons (menu, theme toggle, code copy, the
 // lightbox's) are icons or chips with their own style, so a rule on every

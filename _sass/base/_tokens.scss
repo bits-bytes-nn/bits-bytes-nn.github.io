@@ -10,6 +10,9 @@
 // (_variables.scss). A dark difference that is not a colour swap (the footer's
 // border, the logo inversion) is in _dark.scss.
 
+@use "sass:color";
+@use "variables" as *;
+
 // Dark palette.
 $dark-bg:       #0d1117; // page background (GitHub dark dim)
 $dark-surface:  #161b22; // raised panels (meta box, chips)
@@ -24,12 +27,12 @@ $dark-link:     #58a6ff; // accessible blue on dark
   --color-fg: #{$base-font-color};
   --color-fg-muted: #{$medium-gray};
   // $medium-gray is under 4.5:1 on the TOC's tinted background.
-  --color-fg-muted-on-tint: #{darken($medium-gray, 5%)};
+  --color-fg-muted-on-tint: #{color.adjust($medium-gray, $lightness: -5%)};
   --color-border: #{$base-border-color};
-  --color-border-strong: #{darken($base-border-color, 15%)};
+  --color-border-strong: #{color.adjust($base-border-color, $lightness: -15%)};
   --color-link: #{$action-color};
-  --color-link-hover: #{darken($action-color, 15%)};
-  --color-accent-strong: #{darken($action-color, 8%)};
+  --color-link-hover: #{color.adjust($action-color, $lightness: -15%)};
+  --color-accent-strong: #{color.adjust($action-color, $lightness: -8%)};
   // Text on an accent-filled box (a hovered chip, the pagination arrow).
   --color-on-accent: #{$white};
   --color-code-chip: #{$light-gray};
@@ -53,7 +56,7 @@ $dark-link:     #58a6ff; // accessible blue on dark
   // Footer (the home header keeps its blue band in both themes).
   --color-footer-bg: #{$highlight-color};
   --color-footer-fg: #{$white};
-  --color-footer-link-hover: #{darken($white, 10%)};
+  --color-footer-link-hover: #{color.adjust($white, $lightness: -10%)};
   --color-footer-focus: #{$white};
 
   // The table scroll cue (base/_tables.scss): the page colour covering the
@@ -73,9 +76,9 @@ html[data-theme="dark"] {
   --color-fg-muted: #{$dark-fg-muted};
   --color-fg-muted-on-tint: #{$dark-fg-muted};
   --color-border: #{$dark-border};
-  --color-border-strong: #{lighten($dark-border, 8%)};
+  --color-border-strong: #{color.adjust($dark-border, $lightness: 8%)};
   --color-link: #{$dark-link};
-  --color-link-hover: #{lighten($dark-link, 8%)};
+  --color-link-hover: #{color.adjust($dark-link, $lightness: 8%)};
   --color-accent-strong: #{$dark-link};
   --color-on-accent: #{$dark-bg};
   --color-code-chip: #{$dark-surface};

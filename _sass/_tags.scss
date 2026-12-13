@@ -6,6 +6,9 @@
 // Redesigned from the old gradient "box inside a box" look to a clean,
 // flat section: a topic heading with an accent underline over a simple list.
 
+@use "base/variables" as *;
+@use "base/mixins" as *;
+
 // Chips for the tags several posts share, above the full A-Z list.
 .tag-index {
 	margin: 0 0 2em;

@@ -3,13 +3,11 @@
 ---
 @charset "utf-8";
 
-// Import core Sass modules
-@import
-  "base/base",        // Variables, theme tokens & element defaults
-  "layout",           // Layout & structure
-  "post",             // Post-specific styles
-  "tags",             // Tags listing page
-  "search",           // Search page
-  "syntax",           // Rouge syntax-highlighting theme (server-side)
-  "dark"              // dark-only rules beyond the palette swap (loaded last)
-;
+// Core Sass modules, in output order
+@use "base/base";    // Theme tokens & element defaults
+@use "layout";       // Layout & structure
+@use "post";         // Post-specific styles
+@use "tags";         // Tags listing page
+@use "search";       // Search page
+@use "syntax";       // Rouge syntax-highlighting theme (server-side)
+@use "dark";         // dark-only rules beyond the palette swap (loaded last)

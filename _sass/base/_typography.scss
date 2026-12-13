@@ -1,3 +1,6 @@
+@use "variables" as *;
+@use "mixins" as *;
+
 // Until the web fonts arrive (display=swap), Latin text is set in a local font
 // scaled to the web font's width and line metrics, so the swap no longer rewraps
 // the page: /tags/ shifted 0.36 at 768px. The numbers are the web font's
