@@ -4,16 +4,21 @@
 
   // The input takes the site's form style (base/_forms.scss).
 
+  // A screen tall once there is a query, so results arriving (a linked ?q=
+  // loads the index first) fill it instead of pushing the footer down: that
+  // move was the page's whole layout shift. An empty box keeps the page short.
+  &:has(#search-input:not(:placeholder-shown)) #results-container { min-height: 100vh; }
+
   .search-status {
     margin: 0 0 1em;
-    color: $medium-gray;
+    color: var(--color-fg-muted);
     font-size: 0.9em;
   }
 
   .search-result {
     margin-bottom: 2em;
     padding-bottom: 1em;
-    border-bottom: 1px solid $base-border-color;
+    border-bottom: 1px solid var(--color-border);
 
     &:last-child { border-bottom: none; }
 
@@ -22,10 +27,10 @@
       margin: 0 0 0.5em;
 
       a {
-        color: $base-font-color;
+        color: var(--color-fg);
         text-decoration: none;
 
-        &:hover { color: $action-color; }
+        &:hover { color: var(--color-link); }
       }
     }
 
@@ -36,27 +41,27 @@
     display: flex;
     gap: 0.75em;
     align-items: baseline;
-    color: $medium-gray;
+    color: var(--color-fg-muted);
     font-size: 0.9em;
   }
 
   .result-snippet { line-height: 1.6; }
 
-  // The site's button (base/_buttons.scss).
+  // Filled like an action button (base/_buttons.scss).
   .search-more { margin-top: 0.5em; }
 
   .result-tags {
     margin: 0.4em 0 0;
-    color: $medium-gray;
+    color: var(--color-fg-muted);
     font-size: 0.85em;
 
     &:empty { display: none; }
   }
 
   mark {
-    background-color: #fff59d;
+    background-color: var(--color-mark-bg);
     padding: 0 2px;
     font-weight: bold;
-    color: $base-font-color;
+    color: var(--color-mark-fg);
   }
 }

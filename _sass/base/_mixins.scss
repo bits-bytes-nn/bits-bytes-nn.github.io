@@ -1,8 +1,33 @@
+// `$type-scale-ratio` to the power of `$step`, in em: the heading sizes and a
+// few other steps. Sass here (libsass) has no pow().
+@function type-scale($step) {
+  $value: 1;
+  @if $step > 0 {
+    @for $i from 1 through $step { $value: $value * $type-scale-ratio; }
+  } @else if $step < 0 {
+    @for $i from 1 through -$step { $value: $value / $type-scale-ratio; }
+  }
+  @return $value * 1em;
+}
+
+// A centred column of $container-width that contains its floated children.
+@mixin container {
+  max-width: $container-width;
+  margin-left: auto;
+  margin-right: auto;
+
+  &::after {
+    clear: both;
+    content: "";
+    display: table;
+  }
+}
+
 // Hover Transform Mixin
 @mixin hover-transform($scale: 1.05, $transition: $transition-transform) {
   transition: $transition;
   cursor: pointer;
-  
+
   &:hover {
     transform: scale($scale);
   }
