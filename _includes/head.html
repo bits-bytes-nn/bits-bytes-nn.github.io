@@ -46,17 +46,15 @@
 {%- comment -%}
   A paper post's <title> says what the page is, in the words a reader searches
   with: "Mistral 7B 논문 리뷰", where the bare paper title gave "Mistral 7B".
-  `seo_title` replaces the paper title there when it is too long to survive a
-  results list (Gemini 2.5's runs to 127 characters). Social cards keep the
-  plain title.
-  The suffix is Korean, so only posts in the site's language get it.
+  The suffix is the type's `title_suffix` for the page's language
+  (_data/post_conventions.yml), after `seo_title` when the title is too long
+  to survive a results list with it (the lint measures both). Social cards
+  keep the plain title.
 {%- endcomment -%}
-{%- if page.paper_author and page_lang == site.lang -%}
-	{%- assign html_title = page.seo_title | default: page.title -%}
-	{%- case page.categories[0] -%}
-		{%- when 'Paper Reviews' -%}{%- assign html_title = html_title | append: ' 논문 리뷰' -%}
-		{%- when 'Paper Summaries' -%}{%- assign html_title = html_title | append: ' 논문 요약' -%}
-	{%- endcase -%}
+{%- assign post_type = page.categories | first -%}
+{%- assign title_suffix = site.data.post_conventions.types[post_type].title_suffix[page_lang] -%}
+{%- if page.collection == 'posts' and title_suffix -%}
+	{%- assign html_title = page.seo_title | default: page.title | append: ' ' | append: title_suffix -%}
 {%- endif -%}
 {%- assign page_full_url = page.url | prepend: site.baseurl | prepend: site.url -%}
 <head>
@@ -144,9 +142,6 @@
 
 	<!-- Site styles -->
 	<link rel="stylesheet" href="{{ '/css/main.css' | prepend: site.baseurl }}">
-	<!-- Without JS the phone menu has no toggle: show it open, without the
-	     button, and let it scroll away with the page rather than cover two
-	     thirds of the screen. -->
 	{%- comment -%}
 	  Without JavaScript the menu button does nothing, so the menu is shown; on
 	  a phone in the page's flow, pushing the page down rather than covering it
@@ -211,9 +206,11 @@
 	</script>
 	{% endif %}
 
-	<!-- hreflang alternates for a translated post (page.translation,
-	     _plugins/translations.rb). x-default, for readers in neither language,
-	     is the English one: they are likelier to read English than Korean. -->
+	{%- comment -%}
+	  hreflang alternates for a translated post (page.translation,
+	  _plugins/translations.rb). x-default, for readers in neither language,
+	  is the English one: they are likelier to read English than Korean.
+	{%- endcomment %}
 	{% if page.translation %}
 	{% assign pair = "" | split: "" | push: page | push: page.translation %}
 	{% for post in pair %}

@@ -4,6 +4,7 @@ title: "ReWOO: Decoupling Reasoning from Observations for Efficient Augmented La
 seo_title: "ReWOO: Decoupling Reasoning from Observations"
 subtitle: "ReWOO: 효율적인 증강 언어 모델을 위한 추론과 관찰의 분리"
 date: 2023-05-23 00:16:48
+modified: 2026-12-13
 paper_author: "North Carolina State University"
 paper_doi: "10.48550/arXiv.2305.18323"
 description: "ReWOO는 도구 응답을 기다리지 않고 계획을 한 번에 세운 뒤 도구로 증거를 모으고 마지막에 답을 합성합니다. HotpotQA에서 토큰 효율 5배, 정확도 4% 향상을 보였고 7B 플래너로 추론 능력 이전도 시도합니다."

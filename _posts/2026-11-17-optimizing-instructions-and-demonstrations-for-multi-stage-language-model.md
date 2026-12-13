@@ -4,6 +4,7 @@ title: "Optimizing Instructions and Demonstrations for Multi-Stage Language Mode
 seo_title: "MIPRO: Optimizing Multi-Stage Language Model Programs"
 subtitle: "다단계 LM 프로그램의 지시문과 시연 예시 최적화"
 date: 2024-06-17 16:12:03
+modified: 2026-12-13
 paper_author: "Stanford University"
 paper_doi: "10.48550/arXiv.2406.11695"
 description: "MIPRO는 다단계 LM 프로그램에서 모듈별 지시문과 시연 예시를 중간 레이블 없이 함께 최적화하는 DSPy 옵티마이저이며, Llama-3-8B를 쓴 일곱 과제 중 다섯에서 기준 옵티마이저를 앞섰습니다. 제안 전략, 크레딧 할당 방식, 실험 결과를 정리합니다."

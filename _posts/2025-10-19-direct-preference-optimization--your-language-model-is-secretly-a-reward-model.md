@@ -4,6 +4,7 @@ title: "Direct Preference Optimization: Your Language Model is Secretly a Reward
 seo_title: "Direct Preference Optimization (DPO)"
 subtitle: "직접 선호 최적화: 언어 모델은 사실 보상 모델이다"
 date: 2023-05-29 17:57:46
+modified: 2026-12-13
 paper_author: "Stanford University"
 paper_doi: "10.48550/arXiv.2305.18290"
 description: >-

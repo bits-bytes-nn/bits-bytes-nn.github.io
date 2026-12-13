@@ -40,7 +40,7 @@ module PostLint
 
   # Returns findings as "line: message" strings; empty when the post passes.
   def self.check(post, spec)
-    front_matter(post, spec) + tags(post, spec) + translation(post, spec) + body(post) + liquid(post) + lightbox(post) + figures(post)
+    front_matter(post, spec) + tags(post, spec) + translation(post, spec) + body(post, spec) + liquid(post) + lightbox(post) + figures(post)
   end
 
   # A paper's figure hotlinked from arXiv: links rot when versions change, and
@@ -127,6 +127,15 @@ module PostLint
     found
   end
 
+  # What head.html adds to the post's <title>: its type's `title_suffix` in
+  # its language (a post without `lang` is in the site's, the first of
+  # `languages`), or nil.
+  def self.title_suffix(data, spec)
+    type = spec.dig("types", Array(data["categories"]).first.to_s)
+    lang = data["lang"] || spec["languages"].first
+    type.is_a?(Hash) ? type.dig("title_suffix", lang) : nil
+  end
+
   def self.front_matter(post, spec)
     data = post.data
     hints = { "author" => "; the paper's organisation goes in paper_author", "last_modified_at" => "; _plugins/posted_date.rb sets it" }
@@ -136,13 +145,18 @@ module PostLint
       found << "1: description is plain text; no $$, *emphasis*, backticks, links or tags"
     end
     # The <title> is cut in a results list past this; scholar-lens checks the same.
+    # It is the title, or seo_title, plus the type's suffix (head.html).
     limit = spec["seo_title_max_length"]
-    if limit && data["title"].to_s.length > limit && !data["seo_title"]
-      found << "1: title is over #{limit} characters; add a shorter seo_title for <title>"
+    suffix = title_suffix(data, spec)
+    with = suffix ? " plus \"#{suffix}\"" : ""
+    if limit && "#{data["title"]}#{suffix && " #{suffix}"}".length > limit && !data["seo_title"]
+      found << "1: title#{with} is over #{limit} characters; add a shorter seo_title for <title>"
     end
     if (seo = data["seo_title"])
       seo = seo.to_s.split.join(" ")
-      found << "1: seo_title is over #{limit} characters" if limit && seo.length > limit
+      if limit && "#{seo}#{suffix && " #{suffix}"}".length > limit
+        found << "1: seo_title#{with} is over #{limit} characters"
+      end
       if (floor = spec["seo_title_min_length"]) && seo.length < floor
         found << "1: seo_title is under #{floor} characters; say what the paper does, not just its name"
       end
@@ -160,6 +174,18 @@ module PostLint
       date = data["date"].is_a?(String) ? (DateTime.parse(data["date"]).to_time rescue nil) : data["date"]
       day = date.instance_of?(Date) ? date : date.respond_to?(:to_time) && date.to_time.utc.to_date
       found << "1: date: #{day} (UTC) is after the file name's #{posted}" if day && day > Date.parse(posted)
+      # The day the post was last corrected or regenerated after it went up:
+      # <lastmod> and dateModified, the signal to recrawl it.
+      if data.key?("modified")
+        edited = data["modified"]
+        if !edited.instance_of?(Date)
+          found << "1: modified: must be a date (YYYY-MM-DD, unquoted)"
+        elsif edited < Date.parse(posted)
+          found << "1: modified: #{edited} is before the file name's #{posted}, the day it went up"
+        elsif edited > Date.today + 1
+          found << "1: modified: #{edited} is in the future"
+        end
+      end
     else
       found << "1: the file name must start with YYYY-MM-DD- (the posting day), or Jekyll skips the post"
     end
@@ -297,27 +323,27 @@ module PostLint
   # Elements that mean nothing bare: <img> or <audio> alone is a token, not media.
   NEEDS_ATTRIBUTES = %w[a audio iframe img script source video].to_set
 
-  # The patterns of scholar-lens's prose rules (its markdown_lint.py), so a
-  # hand-written post answers to them too. Its scope is wider for the first.
-  # Translationese with no natural reading: a double passive ("보여지는") and
-  # the calque "에 있어서는", "학습함에 있어". A bare "에 있어서" stays.
-  TRANSLATIONESE = /되어[지진져집]|보여[지진져]|에 있어(?:서[는도의](?! 안)|[는의])|[음함]에 있어(?![야요])/
-  # A sentence ending glued to a colon ("다음과 같습니다:"): end the sentence.
-  SENTENCE_COLON = /다:/
   QUOTED = /"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」/
   REFERENCES = /\A\#{1,6}\s+(?:references|bibliography|참고 ?자료|참고 ?문헌)\b/i
 
   # Not in a heading, a quotation, a table row (indented under a list too),
   # image alt text (scholar-lens fills it from the heading) or the reference list.
-  def self.prose(line, text, in_references)
+  # The patterns are the conventions' `prose` (shared with scholar-lens).
+  def self.prose(line, text, in_references, spec)
     return [] if in_references || line.start_with?("#") || line.lstrip.start_with?(">", "|")
 
+    rules = spec.fetch("prose")
     text = text.gsub(QUOTED, "").gsub(/!\[[^\]\n]*\]\([^)\n]*\)/, "")
-    [(%(translationese "#{$&}"; reword it) if text =~ TRANSLATIONESE),
-     ("a sentence ends in a colon (#{$&}); end it with a period" if text =~ SENTENCE_COLON)].compact
+    [(%(translationese "#{$&}"; reword it) if text =~ pattern(rules.fetch("translationese"))),
+     ("a sentence ends in a colon (#{$&}); end it with a period" if text =~ pattern(rules.fetch("sentence_colon")))].compact
   end
 
-  def self.body(post)
+  # A conventions pattern, compiled once.
+  def self.pattern(source)
+    (@patterns ||= {})[source] ||= Regexp.new(source)
+  end
+
+  def self.body(post, spec)
     found = []
     in_references = false
     lines = post.body.split("\n", -1)
@@ -391,7 +417,7 @@ module PostLint
       if (tag = tags.find { |close, name, attrs| !HTML_ELEMENTS.include?(name.downcase) || (close.empty? && attrs.to_s.strip.empty? && NEEDS_ATTRIBUTES.include?(name.downcase)) }&.[](1))
         found << "#{n}: <#{tag}> is read as HTML, so it does not show as text; write it in `code` or as \\<#{tag}\\>"
       end
-      found.concat(prose(line, text, in_references).map { |f| "#{n}: #{f}" })
+      found.concat(prose(line, text, in_references, spec).map { |f| "#{n}: #{f}" })
       found.concat(math(line, n, lines, i))
       found.concat(table(lines, i, n)) if table_start?(lines, i)
     end
