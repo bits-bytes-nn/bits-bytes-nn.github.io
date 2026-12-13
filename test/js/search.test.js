@@ -78,3 +78,21 @@ test('the excerpt is cut around the match, not at the top', () => {
   assert.ok(cut.startsWith('…') && cut.endsWith('…'));
   assert.ok(cut.includes('<mark>needle</mark>'));
 });
+
+test('a hyphenated query finds the tag and category it spells', () => {
+  // Tags are indexed with spaces (search.json) but written with hyphens, as in
+  // their URLs and the /tags/ anchors.
+  const docs = prepare([
+    post('Mistral 7B', { tags: 'Grouped Query Attention', category: 'Paper Reviews, Agentic AI' }),
+    post('Other', { content: 'unrelated' }),
+  ]);
+  assert.deepEqual(titles(rank(docs, ['grouped-query-attention'], 'ko')), ['Mistral 7B']);
+  assert.deepEqual(titles(rank(docs, ['agentic-ai'], 'ko')), ['Mistral 7B']);
+  const html = resultHtml(docs[0].post, ['grouped-query-attention']);
+  assert.match(html, /<mark>Grouped Query Attention<\/mark>/);
+});
+
+test('a multi-word excerpt shows the passage holding every word', () => {
+  const text = 'coding ' + 'x '.repeat(200) + 'vibe coding here';
+  assert.match(excerpt(text, ['vibe', 'coding']), /<mark>vibe<\/mark> <mark>coding<\/mark>/);
+});

@@ -41,6 +41,9 @@ forbidden_keys: [author, last_modified_at]
 # A title longer than this needs a shorter `seo_title` for <title> (search
 # results cut it); `seo_title` is held to it too.
 seo_title_max_length: 70
+# A `seo_title` shorter than this names the paper and nothing else ("GEPA"),
+# which says nothing in a results list.
+seo_title_min_length: 12
 
 # `lang` values. A translation is one post in each, sharing a translation_id;
 # the language switcher (_includes/language_switcher.html) knows these two.

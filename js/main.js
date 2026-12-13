@@ -124,6 +124,12 @@ document.addEventListener('DOMContentLoaded', function () {
       menu.classList.remove('show');
       menuToggle.setAttribute('aria-expanded', 'false');
     });
+    // A tap on the page outside it closes it too, as it does in every app.
+    document.addEventListener('pointerdown', function (e) {
+      if (!menu.classList.contains('show') || menu.contains(e.target) || menuToggle.contains(e.target)) return;
+      menu.classList.remove('show');
+      menuToggle.setAttribute('aria-expanded', 'false');
+    });
   }
 
   // Highlight the current page in the nav

@@ -5,13 +5,11 @@
 
 // Import core Sass modules
 @import
-  "bourbon/bourbon",  // Bourbon mixins & utilities
-  "base/base",        // Base styles & variables
-  "neat/neat",        // Neat grid framework
+  "base/base",        // Variables, theme tokens & element defaults
   "layout",           // Layout & structure
   "post",             // Post-specific styles
   "tags",             // Tags listing page
   "search",           // Search page
   "syntax",           // Rouge syntax-highlighting theme (server-side)
-  "dark"              // opt-in html[data-theme="dark"] overrides (loaded last)
+  "dark"              // dark-only rules beyond the palette swap (loaded last)
 ;

@@ -58,8 +58,8 @@ url: https://bits-bytes-nn.github.io
 # because every published URL was built that way.
 timezone: UTC
 # Build posts dated later than the build. Insights posts are dated 12:00 on their
-# day (21:00 KST), so a same-day merge in the Korean morning would deploy
-# without the post, and nothing rebuilds the site later. Nothing is scheduled.
+# day (21:00 KST), so a same-day merge in the Korean morning would otherwise
+# deploy without the post until the next daily build.
 future: true
 # Slugified, so "Paper Reviews" becomes paper-reviews/ rather than the
 # space-escaped paper%20reviews/ that plain `:categories` produces. Posts first

@@ -140,8 +140,12 @@ module PostLint
     if limit && data["title"].to_s.length > limit && !data["seo_title"]
       found << "1: title is over #{limit} characters; add a shorter seo_title for <title>"
     end
-    if limit && data["seo_title"].to_s.length > limit
-      found << "1: seo_title is over #{limit} characters"
+    if (seo = data["seo_title"])
+      seo = seo.to_s.split.join(" ")
+      found << "1: seo_title is over #{limit} characters" if limit && seo.length > limit
+      if (floor = spec["seo_title_min_length"]) && seo.length < floor
+        found << "1: seo_title is under #{floor} characters; say what the paper does, not just its name"
+      end
     end
     # Text the reader sees: a tag in it (<think>, <!-- …) is read as HTML.
     %w[title subtitle paper_author].each do |key|
@@ -241,6 +245,8 @@ module PostLint
   end
 
   FENCE = /\A\s*(`{3,}|~{3,})/
+  # A curly quote right after `=`, `(`, `,` or `[`: where code opens a string.
+  CURLY_DELIMITER = /[=(,\[]\s*[‘’“”]/
 
   # Per line: [:open, match] on a fence's first line, :code inside, :close on
   # its last, nil outside. A fence inside a blockquote ("> ```") is code too,
@@ -320,14 +326,27 @@ module PostLint
     block = nil # the line a still-open multi-line $$ block started on
     para = nil # the line a paragraph with an odd number of $$ started on
     math_seen = false
+    heading = nil # [level, line] of the last heading, while nothing is under it
     lines.each_with_index do |line, i|
       n = post.body_line + i
       state = states[i]
+      # A heading straight after another of its level or above is an empty
+      # section: a list entry in the contents that leads nowhere.
+      if !state && (h = unquote(line)[/\A(\#{2,6}) /, 1])
+        found << "#{heading[1]}: an empty section; the next heading follows it directly" if heading && h.size <= heading[0]
+        heading = [h.size, n]
+      elsif state || !line.strip.empty?
+        heading = nil
+      end
       if state.is_a?(Array)
         fence_line = n
         # kramdown's GFM fence takes one word after the marker; with more it
         # renders the whole block as inline code.
         found << "#{n}: code fence info has a space; write just the language" if unquote(line).strip.match?(/\A(`{3,}|~{3,})\s*\S+\s+\S/)
+      elsif state == :code && line.match?(CURLY_DELIMITER)
+        # Text copied out of a PDF turns code's ' and " into ‘ ’ “ ”, which no
+        # language reads as a string.
+        found << "#{n}: a curly quote opens a string in code; use ' or \""
       elsif state == :close
         fence_line = nil
       elsif state == :unclosed
@@ -499,6 +518,61 @@ module PostLint
     found
   end
 
+  # Across posts: one tag, one spelling. /tags/ files posts under the tag's
+  # slug, so `Efficient-Attention` and `Efficient-attention` would be one
+  # section listed twice, and the related-posts ranking would count them apart.
+  def self.tag_spellings(posts)
+    found = Hash.new { |h, k| h[k] = [] }
+    uses = posts.flat_map { |p| Array(p.data["tags"]).map { |t| [t.to_s, p] } }
+    uses.group_by { |tag, _| tag.downcase }.each_value do |group|
+      spellings = group.map(&:first).uniq
+      next if spellings.size < 2
+
+      # The spelling most posts use is the one to keep.
+      keep = spellings.max_by { |t| group.count { |tag, _| tag == t } }
+      group.each do |tag, post|
+        found[post.path] << "1: tag #{tag} is spelled #{keep} elsewhere; use one spelling" unless tag == keep
+      end
+    end
+    found
+  end
+
+  # Every file Jekyll might read as a post, subfolders included; any but .md is
+  # a finding, so a post cannot dodge the lint by its extension.
+  # What Jekyll skips (EntryFilter#special? and #backup?): a path or file name
+  # starting with . _ # or ~ (a stray _posts/_site/ build), or ending in ~.
+  def self.paths(posts_dir)
+    skipped = ->(f) { f.end_with?("~") || [f.delete_prefix("#{posts_dir}/"), File.basename(f)].any? { |p| p.match?(/\A[._#~]/) } }
+    Dir[File.join(posts_dir, "**/*")].select { |f| File.file?(f) && !skipped.call(f) }.sort
+  end
+
+  # Findings by path. The checks across posts need every post: `whole` says
+  # `paths` is all of them, not files named on the command line.
+  def self.run(paths, spec, whole:)
+    parsed = {}
+    findings_by_path = paths.to_h do |path|
+      findings =
+        begin
+          if File.extname(path) == ".md"
+            post = parsed[path] = parse(path)
+            check(post, spec)
+          else
+            ["1: a post is a .md file"]
+          end
+        rescue StandardError => e
+          hint = e.is_a?(Psych::SyntaxError) ? " (quote a front-matter value that contains `: `)" : ""
+          ["1: could not be checked: #{e.message}#{hint}"]
+        end
+      [path, findings]
+    end
+    if whole
+      [pairs(parsed.values, spec), tag_spellings(parsed.values)].each do |across|
+        across.each { |path, f| findings_by_path[path].concat(f) }
+      end
+    end
+    findings_by_path
+  end
+
   def self.spec
     YAML.safe_load(File.read(File.join(ROOT, "_data/post_conventions.yml")))
   end
@@ -506,32 +580,9 @@ end
 
 if $PROGRAM_NAME == __FILE__
   spec = PostLint.spec
-  # Every file Jekyll might read as a post, subfolders included; any but .md is
-  # a finding, so a post cannot dodge the lint by its extension.
-  # What Jekyll skips (EntryFilter#special? and #backup?): a path or file name
-  # starting with . _ # or ~ (a stray _posts/_site/ build), or ending in ~.
-  posts_dir = File.join(PostLint::ROOT, "_posts")
-  skipped = ->(f) { f.end_with?("~") || [f.delete_prefix("#{posts_dir}/"), File.basename(f)].any? { |p| p.match?(/\A[._#~]/) } }
-  paths = ARGV.empty? ? Dir[File.join(posts_dir, "**/*")].select { |f| File.file?(f) && !skipped.call(f) }.sort : ARGV
+  paths = ARGV.empty? ? PostLint.paths(File.join(PostLint::ROOT, "_posts")) : ARGV
   abort "no posts found under #{PostLint::ROOT}/_posts" if paths.empty?
-  parsed = {}
-  findings_by_path = paths.to_h do |path|
-    findings =
-      begin
-        if File.extname(path) == ".md"
-          post = parsed[path] = PostLint.parse(path)
-          PostLint.check(post, spec)
-        else
-          ["1: a post is a .md file"]
-        end
-      rescue StandardError => e
-        hint = e.is_a?(Psych::SyntaxError) ? " (quote a front-matter value that contains `: `)" : ""
-        ["1: could not be checked: #{e.message}#{hint}"]
-      end
-    [path, findings]
-  end
-  # Pairs need every post; a run on named files checks those files alone.
-  PostLint.pairs(parsed.values, spec).each { |path, f| findings_by_path[path].concat(f) } if ARGV.empty?
+  findings_by_path = PostLint.run(paths, spec, whole: ARGV.empty?)
   failed = 0
   findings_by_path.each do |path, findings|
     next if findings.empty?

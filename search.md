@@ -16,6 +16,12 @@ sitemap: false
 <div id="search-container">
   <input type="search" id="search-input" data-index="{{ '/search.json' | prepend: site.baseurl }}" data-site-lang="{{ site.lang }}" placeholder="Search titles, text and tags…"
          autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search posts" lang="en">
+  {%- comment -%}
+    A linked ?q= goes into the box before the first paint, not when the
+    deferred js/search.js runs: the results box is a screen tall once the box
+    holds a query (_sass/_search.scss), and growing after the paint is a shift.
+  {%- endcomment %}
+  <script>(function () { var q = new URLSearchParams(location.search).get('q'); if (q) document.getElementById('search-input').value = q; })();</script>
   <p id="search-status" class="search-status" role="status" aria-live="polite" lang="en"></p>
   <noscript><p class="search-status">Search runs in the browser and needs JavaScript.</p></noscript>
   <div id="results-container"></div>

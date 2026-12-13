@@ -14,7 +14,7 @@
 		margin-bottom: 0.6em;
 		font-size: 0.85rem;
 		font-weight: 600;
-		color: $medium-gray;
+		color: var(--color-fg-muted);
 	}
 
 	ul {
@@ -29,18 +29,18 @@
 	a {
 		display: inline-block;
 		padding: 0.25em 0.75em;
-		border: $base-border;
+		border: 1px solid var(--color-border);
 		border-radius: 2em;
 		font-size: 0.85rem;
 		line-height: 1.4;
 		text-decoration: none;
 
-		&:hover { border-color: $action-color; }
+		&:hover { border-color: var(--color-link); }
 	}
 
 	.tag-count {
 		margin-left: 0.2em;
-		color: $medium-gray;
+		color: var(--color-fg-muted);
 		font-variant-numeric: tabular-nums;
 	}
 }
@@ -52,11 +52,11 @@
 .tag-title {
 	margin: 0 0 0.75em;
 	padding-bottom: 0.4em;
-	border-bottom: 2px solid rgba($action-color, 0.25);
+	border-bottom: 2px solid var(--color-heading-rule);
 	font-family: $heading-font-family;
-	font-size: modular-scale(2);
+	font-size: type-scale(2);
 	line-height: $heading-line-height;
-	color: $dark-gray;
+	color: var(--color-fg);
 }
 
 .tag-section .posts-list {
@@ -72,22 +72,22 @@
 	gap: 1em;
 	margin: 0;
 	padding: 0.55em 0;
-	border-bottom: 1px solid $base-border-color;
+	border-bottom: 1px solid var(--color-border);
 
 	&:last-child { border-bottom: none; }
 }
 
 .tag-section .post-link {
-	color: $action-color;
+	color: var(--color-link);
 	text-decoration: none;
 	font-weight: 500;
 
-	&:hover { color: darken($action-color, 12%); text-decoration: underline; }
+	&:hover { color: var(--color-link-hover); text-decoration: underline; }
 }
 
 .tag-section .post-date {
 	flex: none;
-	color: $medium-gray;
+	color: var(--color-fg-muted);
 	font-size: 0.85rem;
 	white-space: nowrap;
 }

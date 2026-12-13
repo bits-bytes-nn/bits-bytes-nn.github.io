@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning"
-seo_title: "GEPA"
+seo_title: "GEPA: Reflective Prompt Evolution"
 subtitle: "GEPA: 성찰적 프롬프트 진화는 강화학습을 능가할 수 있다"
 date: 2025-07-25 17:42:32
 paper_author: "UC Berkeley"

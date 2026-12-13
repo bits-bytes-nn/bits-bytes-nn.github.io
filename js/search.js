@@ -152,6 +152,17 @@
     return n;
   }
 
+  // Tags and categories are written with hyphens (Grouped-Query-Attention, as in
+  // their URLs and anchors) but shown, and indexed, with spaces. A query word
+  // matches a label in either spelling.
+  function labelForm(word) { return word.replace(/-/g, ' '); }
+  function labelWords(words) {
+    return words.concat(words.map(labelForm).filter(function (w, i) { return w !== words[i]; }));
+  }
+  function inLabel(label, word) {
+    return label.indexOf(word) !== -1 || label.indexOf(labelForm(word)) !== -1;
+  }
+
   // 0 when a word is missing from the post, else the sum of WEIGHTS for where
   // each word was found.
   function score(doc, words) {
@@ -160,8 +171,8 @@
       var w = words[i];
       var body = occurrences(doc.content, w);
       var s = (doc.title.indexOf(w) !== -1 ? WEIGHTS.title : 0) +
-              (doc.tags.indexOf(w) !== -1 ? WEIGHTS.tags : 0) +
-              (doc.category.indexOf(w) !== -1 ? WEIGHTS.category : 0) +
+              (inLabel(doc.tags, w) ? WEIGHTS.tags : 0) +
+              (inLabel(doc.category, w) ? WEIGHTS.category : 0) +
               (body ? WEIGHTS.body * (1 + body / BODY_CAP) : 0);
       if (!s) return 0;
       total += s;
@@ -208,9 +219,9 @@
     return '<div class="search-result">' +
         '<h2 lang="' + lang + '"><a href="' + escapeHtml(text(post.url)) + '">' + mark(text(post.title), words) + '</a></h2>' +
         '<p class="result-meta"><span class="post-date">' + escapeHtml(text(post.date)) + '</span>' +
-        '<span class="post-category">' + mark(text(post.category), words) + '</span></p>' +
+        '<span class="post-category">' + mark(text(post.category), labelWords(words)) + '</span></p>' +
         '<p class="result-snippet" lang="' + lang + '">' + excerpt(text(post.content), words) + '</p>' +
-        '<p class="result-tags">' + mark(text(post.tags), words) + '</p>' +
+        '<p class="result-tags">' + mark(text(post.tags), labelWords(words)) + '</p>' +
       '</div>';
   }
 
@@ -264,7 +275,15 @@
       html += '<button type="button" class="search-more">Show ' + Math.min(LIMIT, rest) + ' more</button>';
     }
     resultsContainer.innerHTML = html;
-    announce(words);
+    announceSoon(words);
+  }
+
+  // The status is a live region: rewritten on every keystroke, a screen reader
+  // queues a count per letter typed. It is written once typing pauses.
+  var announceTimer;
+  function announceSoon(words) {
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(function () { announce(words); }, 500);
   }
 
   function announce(words) {
@@ -290,6 +309,7 @@
     if (!words.length) {
       results = [];
       resultsContainer.innerHTML = '';
+      clearTimeout(announceTimer);
       statusEl.textContent = '';
       return;
     }
@@ -329,11 +349,13 @@
         if (searchInput.value.trim()) run();
       })
       .catch(function () {
-        statusEl.textContent = 'Search could not load. Reload the page to try again.';
+        // The next focus or keystroke tries again.
+        started = false;
+        statusEl.textContent = 'Search could not load. Type again to retry, or reload the page.';
       });
   }
   ['focus', 'pointerdown', 'input'].forEach(function (type) {
-    searchInput.addEventListener(type, start, { once: true });
+    searchInput.addEventListener(type, start);
   });
 
   // The results follow every keystroke, a syllable still being composed
@@ -352,7 +374,9 @@
   });
   searchInput.addEventListener('compositionend', function () {
     statusEl.setAttribute('aria-live', 'polite');
-    statusEl.textContent = ''; // so the same words are announced again
+    // Cleared so the same words are announced again; not while the index is
+    // still loading, which would wipe the "Loading" message.
+    if (ready) statusEl.textContent = '';
     scheduleRun();
   });
   searchInput.addEventListener('input', function () {
@@ -360,8 +384,7 @@
     syncUrl();
   });
 
-  var linked = new URLSearchParams(window.location.search).get('q');
-  if (linked && !searchInput.value) searchInput.value = linked;
-  // Typed into, or linked with a query, before this script ran: start now.
+  // A linked ?q= is in the box already (search.md fills it before the first
+  // paint). Typed into, or linked with a query, before this script ran: start now.
   if (document.activeElement === searchInput || searchInput.value) start();
 })();

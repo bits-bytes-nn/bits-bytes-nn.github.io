@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "ReWOO: Decoupling Reasoning from Observations for Efficient Augmented Language Models"
-seo_title: "ReWOO"
+seo_title: "ReWOO: Decoupling Reasoning from Observations"
 subtitle: "ReWOO: 효율적인 증강 언어 모델을 위한 추론과 관찰의 분리"
 date: 2023-05-23 00:16:48
 paper_author: "North Carolina State University"
@@ -81,7 +81,7 @@ ReWOO는 Planner가 도구 응답을 전혀 보지 않으므로, 도구와 무�
 
 벤치마크 평균을 찍은 산점도에서는 ReAct에서 ReWOO로 가는 화살표가 공개 벤치마크와 큐레이션 데이터 모두에서 왼쪽 위, 즉 토큰은 줄고 정확도는 오르는 방향을 가리킵니다. 대표 벤치마크의 수치는 아래와 같습니다(Direct, 체인 오브 소트 행과 StrategyQA·PhysicsQA·SportsU. 행, F1·EM 열은 생략).
 
-| 벤치마크 | 방법 | Acc | #Tokens | #Steps | $Cost_1k |
+| 벤치마크 | 방법 | Acc | #Tokens | #Steps | Cost ($/1k queries) |
 | --- | --- | --- | --- | --- | --- |
 | HotpotQA | ReAct | 40.8 | 9795.1 | 4.97 | 19.59 |
 | HotpotQA | ReWOO | 42.4 | 1986.2 | 4.45 | 3.97 |

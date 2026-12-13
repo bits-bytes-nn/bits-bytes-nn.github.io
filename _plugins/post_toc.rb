@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 #
 # Liquid filter: {{ content | post_toc }} → the post's table of contents, one
-# { "id", "text", "num", "level" } per <h2 id> in the rendered body. A post
-# with fewer than MIN h2s but sections inside them gets its h3s too, in order
-# (level 3), so a long post split into two parts still has a contents list.
-# _layouts/post.html shows the list when it has MIN entries.
+# { "id", "text", "num", "children" } per <h2 id> in the rendered body. A post
+# with fewer than MIN h2s but sections inside them gets its h3s too, as each
+# h2's `children`, so a long post split into two parts still has a contents
+# list. Empty when there are fewer than MIN entries in all: too short to need
+# one, and _layouts/post.html shows none.
 #
 # Built at build time, so the list is in the first paint (filled by a script it
 # would push the article down) and there without JavaScript.
@@ -29,8 +30,11 @@ module PostTocFilter
     # and their parts alike, so the list goes unnumbered and the h3s indented.
     unnumbered = heads.count { |_, _, text| text.match?(SELF_NUMBERED) } > heads.size / 2.0 ||
                  heads.any? { |level, _, _| level == 3 }
-    heads.each_with_index.map do |(level, id, text), i|
-      { "id" => id, "text" => text, "num" => (unnumbered ? nil : i + 1), "level" => level }
+    return [] if heads.size < MIN
+
+    heads.each_with_index.each_with_object([]) do |((level, id, text), i), toc|
+      entry = { "id" => id, "text" => text, "num" => (unnumbered ? nil : i + 1), "children" => [] }
+      level == 3 ? toc.last["children"] << entry : toc << entry
     end
   end
 end

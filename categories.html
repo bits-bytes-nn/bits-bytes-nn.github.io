@@ -28,7 +28,7 @@ description: >-
     {% assign cat = entry | first %}
     {% assign cat_posts = site.categories[cat] | listed %}
     {% if cat_posts.size == 0 %}{% continue %}{% endif %}
-    <h3 id="{{ cat | slugify }}">{{ cat | replace: "-", " " }}</h3>
+    <h3 id="{{ cat | slugify }}">{{ cat | label }}</h3>
     <ul class="posts-list">
     {% for post in cat_posts %}
       <li>

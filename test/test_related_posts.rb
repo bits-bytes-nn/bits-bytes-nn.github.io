@@ -60,8 +60,8 @@ class TestScore < Minitest::Test
     assert_equal 0, RelatedPosts.score(a, b)
   end
 
-  def test_tag_matching_ignores_case_and_underscores
-    a = post("/a", tags: ["Harness_Engineering"])
+  def test_tag_matching_ignores_case
+    a = post("/a", tags: ["Harness-Engineering"])
     b = post("/b", tags: ["harness-engineering"])
     assert_equal RelatedPosts::TAG_WEIGHT, RelatedPosts.score(a, b)
   end
@@ -111,10 +111,18 @@ class TestRank < Minitest::Test
   # Most paper posts declare no `lang`: they are in the site's language.
   def test_a_post_without_lang_is_in_the_site_language
     doc = Struct.new(:url, :data)
-    bare = RelatedPosts.meta(doc.new("/bare", { "tags" => %w[X] }), "ko")
-    explicit = RelatedPosts.meta(doc.new("/ko", { "tags" => %w[X], "lang" => "ko" }), "ko")
+    day = Time.utc(2026, 1, 1)
+    bare = RelatedPosts.meta(doc.new("/bare", { "tags" => %w[X], "posted_at" => day }), "ko")
+    explicit = RelatedPosts.meta(doc.new("/ko", { "tags" => %w[X], "lang" => "ko", "posted_at" => day }), "ko")
     assert_equal "ko", bare[:lang]
     assert_equal ["/ko"], RelatedPosts.rank(bare, [explicit])
+  end
+
+  # The recency tie-break reads posted_date.rb's `posted_at`; without it the
+  # ranking would quietly fall back to no order at all.
+  def test_a_post_without_posted_at_is_an_error
+    doc = Struct.new(:url, :data)
+    assert_raises(KeyError) { RelatedPosts.meta(doc.new("/x", { "tags" => %w[X] }), "ko") }
   end
 
   def test_drops_candidates_with_no_overlap_at_all

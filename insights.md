@@ -15,9 +15,7 @@ nav_order: 6
   this page's top-level heading, so a level-2 heading repeating it printed
   "Insights" twice in a row — which is what /paper-reviews/ never did.
 
-  A Liquid comment, not an HTML one: an HTML comment ships to the reader, and
-  spelling a heading tag inside it also trips the "exactly one h1 per page" check
-  in script/validate-site.sh, which counts occurrences in the served markup.
+  A Liquid comment, not an HTML one: an HTML comment ships to the reader.
 {%- endcomment -%}
 <p class="desc"><em>{{ page.description }}</em></p>
 

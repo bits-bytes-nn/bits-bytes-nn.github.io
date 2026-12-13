@@ -122,12 +122,17 @@ module CitationFetch
     data
   end
 
-  # A warning or error: an annotation in CI, and an error also in the run's
-  # summary, where a scheduled run's shows without opening the log.
+  # A warning or error: an annotation in CI. An error is also written to the
+  # run's summary and to the step's `error` output, which a scheduled run
+  # reports as an issue (script/report-health.sh).
   def self.note(message, level = "warning")
     warn(ENV["GITHUB_ACTIONS"] ? "::#{level} title=Citation counts::#{message}" : "fetch-citations: #{message}")
-    summary = ENV["GITHUB_STEP_SUMMARY"]
-    File.write(summary, "**Citation counts:** #{message}\n", mode: "a") if level == "error" && summary && !summary.empty?
+    return unless level == "error"
+
+    { "GITHUB_STEP_SUMMARY" => "**Citation counts:** #{message}\n",
+      "GITHUB_OUTPUT" => "error=Citation counts: #{message.tr("\n", " ")}\n" }.each do |var, line|
+      File.write(ENV[var], line, mode: "a") unless ENV[var].to_s.empty?
+    end
   end
 end
 

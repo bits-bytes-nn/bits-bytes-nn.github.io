@@ -1,85 +1,29 @@
-// Dark mode.
-//
-// Light is ALWAYS the default — the site does NOT auto-follow the OS setting.
-// Dark applies only when the visitor opts in via the header toggle, which writes
-// data-theme="dark" on <html> (persisted in localStorage). So:
-//   [data-theme="dark"]   → dark
-//   (anything else)       → light, even if the OS prefers dark
-//
-// The base theme hardcodes light colors, so rather than rewrite every rule as a
-// CSS custom property, this overrides the surfaces that actually carry color.
+// Dark mode: what is not a colour swap. The colours themselves are the
+// html[data-theme="dark"] palette in base/_tokens.scss; these rules are the
+// places where dark styles an element differently, not just in other colours.
 
-@mixin dark-theme {
-  $bg:        #0d1117; // page background (GitHub dark dim)
-  $surface:   #161b22; // raised panels (meta box, chips)
-  $fg:        #c9d1d9; // body text
-  $fg-muted:  #8b949e; // meta / secondary text
-  $border:    #30363d; // hairlines
-  $link:      #58a6ff; // accessible blue on dark
+html[data-theme="dark"] {
+  // In light the page colour is body's alone; here html takes it too, so the
+  // canvas past the body (overscroll, the print margins' colour-scheme) is dark.
+  background-color: var(--color-bg);
+  color: var(--color-fg);
 
-  background-color: $bg;
-  color: $fg;
-
-  // _typography.scss sets `body { color: #333 }` (higher specificity than the
-  // html selector this mixin lands on), so set body + headings explicitly or
-  // dark text stays dark-on-dark and vanishes.
-  body { background-color: $bg; color: $fg; }
-  h1, h2, h3, h4, h5, h6 { color: $fg; }
+  // Light headings inherit body's colour; here they are set, so a heading in a
+  // muted container (a blockquote) still reads as body text.
+  h1, h2, h3, h4, h5, h6 { color: var(--color-fg); }
   // Except a title over a cover: it stays white like the lines under it, and
-  // $fg there fell to 2.9:1 over the brightest cover.
+  // the body colour there fell to 2.9:1 over the brightest cover.
   .has-cover .title { color: $white; }
 
-  a {
-    color: $link;
-    &:active, &:focus, &:hover { color: lighten($link, 8%); }
-  }
+  code { color: #e6edf3; }
 
-  code {
-    background-color: $surface;
-    color: #e6edf3;
-  }
-
-  // Inline code only: inside a highlighted block that background painted a band
-  // behind every line, over the block's own background.
+  // Inline code only: inside a highlighted block that colour would override the
+  // syntax theme's.
   .highlight code,
   .highlighter-rouge pre code,
-  .post-content pre:not(.highlight) code {
-    background: none;
-    color: inherit;
-  }
+  .post-content pre:not(.highlight) code { color: inherit; }
 
-  blockquote {
-    color: $fg-muted;
-    border-left-color: $border;
-  }
-
-  hr { border-bottom-color: $border; }
-
-  .page-divider { border-top-color: $border; }
-  .page-divider .one { background: $link; box-shadow: 0 0 8px rgba($link, 0.5); }
-  .page-divider .two { background: $bg; }
-
-  // $action-color is 2.75:1 on $bg.
-  .navigation .navigation-menu-button { color: $link; }
-
-  // The footer drops its blue band here: on a near-black page it was the
-  // brightest thing on the screen. It becomes a raised panel like the meta box.
-  // Its links stay body-coloured, as on the blue band, rather than taking the
-  // generic dark `a` blue above.
-  .site-footer {
-    background-color: $surface;
-    border-top: 1px solid $border;
-    color: $fg;
-    a { color: $fg; &:hover, &:focus { color: #fff; } }
-    a::after { background: $fg; }
-    a:focus-visible { outline-color: $link; }
-  }
-
-  .navigation {
-    background: rgba($bg, 0.95);
-    box-shadow: 0 2px 4px rgba(#000, 0.4);
-    &.scrolled { background: rgba($bg, 0.92); }
-  }
+  .site-footer { border-top: 1px solid var(--color-border); }
 
   // Logo: the black-disc astronaut PNG disappears on the dark header — invert it
   // to a light disc so it stays visible.
@@ -90,155 +34,30 @@
   // Zoomable figures only, which leaves the about portrait alone.
   .post-content a.glightbox img { background-color: #fff; }
 
-  // Profile is now a transparent PNG (background flood-filled out), so it sits
-  // directly on the dark page with no white panel — no extra framing needed.
+  // Raised panels: in light they are flat on the white page.
+  .page-content .post .post-meta { box-shadow: 0 2px 4px rgba(#000, 0.3); }
 
-  .page-content .post .post-meta {
-    background: $surface;
-    box-shadow: 0 2px 4px rgba(#000, 0.3);
-  }
-
+  // Light leaves these in the body colour; dark mutes them.
   .page-content .post {
-    .post-date, .post-categories, .post-tags, .post-readtime, .post-citations { color: $fg-muted; }
-    .post-meta { border-color: $border; border-left-color: $link; }
-    .post-tags { border-top-color: $border; }
-    .meta-value { color: $fg; }
-    a.meta-value { text-decoration-color: $fg-muted; &:hover { color: $link; text-decoration-color: currentColor; } }
-    .meta-label { color: $fg-muted; }
+    .post-date, .post-categories, .post-tags, .post-readtime, .post-citations { color: var(--color-fg-muted); }
   }
 
-  .page-content .post .post-toc {
-    background: $surface;
-    border-color: $border;
-    .post-toc-title { color: $link; }
-    .post-toc-chevron { border-color: $link; }
-    a { color: $fg; &:hover { color: $link; } }
-    .toc-num { color: $link; }
+  // Post navigation (prev/next): a raised panel with a body-coloured title.
+  .page-content .post .post-nav-link {
+    background: var(--color-surface);
+    .post-nav-title { color: var(--color-fg); }
   }
 
-  .page-content .post .post-tags .tag {
-    background: $surface;
-    border-color: $border;
-    color: $fg-muted;
-    &:hover { color: $link; border-color: $link; }
-  }
+  // The toggle takes the header text colour rather than light's gray.
+  .navigation .theme-toggle { color: inherit; }
+  .navigation .theme-toggle:hover { color: var(--color-link); }
 
-  .page-content .post .category {
-    background: rgba($link, 0.15);
-    border-color: rgba($link, 0.4);
-    color: $link;
-    &:hover { background: $link; color: $bg; }
-  }
-
-  // Tags listing page
-  .tag-title { color: $fg; border-bottom-color: rgba($link, 0.3); }
-  .tag-section .post-item { border-bottom-color: $border; }
-  .tag-section .post-link { color: $link; &:hover { color: lighten($link, 8%); } }
-  .tag-section .post-date { color: $fg-muted; }
-  .tag-index a { border-color: $border; &:hover { border-color: $link; } }
-  .tag-index .tag-index-label, .tag-index .tag-count { color: $fg-muted; }
-
-  // Post navigation (prev/next)
-  .post-nav .post-nav-link {
-    background: $surface;
-    border-color: $border;
-    &:hover { border-color: $link; }
-    .post-nav-dir { color: $fg-muted; }
-    .post-nav-title { color: $fg; }
-  }
-
-  // Theme toggle button
-  .theme-toggle { color: inherit; }
-  .navigation .theme-toggle:hover { color: $link; }
-
-  // Tables: body text already flips with `body { color }` above, but the
-  // hairline borders are hardcoded light in base/_tables.scss and vanish on
-  // the dark background — repaint them.
-  th { border-bottom-color: lighten($border, 8%); }
-  td { border-bottom-color: $border; }
-
-  // Search (_search.scss). $medium-gray clears 4.5:1 on white but not on $bg.
+  // Search (_search.scss): the field's text and focus glow.
   #search-input {
-    background: $surface;
-    border-color: $border;
-    color: $fg;
-    &:focus { border-color: $link; box-shadow: 0 0 0 3px rgba($link, 0.25); }
-  }
-  #search-container {
-    .search-result { border-bottom-color: $border; }
-    .search-result h2 a { color: $fg; &:hover { color: $link; } }
-    .search-status, .result-meta, .result-tags { color: $fg-muted; }
-    // #fff on #b8860b is 3.25:1; dark text on the same fill is 7.9:1.
-    mark { background-color: #b8860b; color: $bg; }
+    color: var(--color-fg);
+    &:focus { box-shadow: 0 0 0 3px rgba($dark-link, 0.25); }
   }
 
-  .post-list > li, .posts-list li { border-color: $border; }
-
-  // The table scroll cue (base/_tables.scss), on the dark page.
-  .table-container {
-    background:
-      linear-gradient(to right, $bg 30%, rgba($bg, 0)) left / 2.5em 100% no-repeat local,
-      linear-gradient(to left, $bg 30%, rgba($bg, 0)) right / 2.5em 100% no-repeat local,
-      linear-gradient(to right, rgba($fg, 0.18), rgba($fg, 0)) left / 0.9em 100% no-repeat scroll,
-      linear-gradient(to left, rgba($fg, 0.18), rgba($fg, 0)) right / 0.9em 100% no-repeat scroll;
-  }
-
-  // The generic dark link colour landed on the skip link's white box at 1.98:1.
-  .skip-link { background: $surface; color: $link; }
-
-  // --- Light-theme colours that leak through on more specific selectors -------
-  // The `a { color: $link }` above is specificity (0,1,2). Several base rules are
-  // more specific and win, so $action-color (#1c5d99) survives onto the near-black
-  // background at 2.77:1 (2.53:1 on $surface). Each selector below is one the base
-  // theme states more specifically than the bare `a`.
-  .page-content .post .language-switcher a,
-  .page-content .post .related-posts-link .related-posts-title { color: $link; }
-
-  // The "you are here" nav item was the least readable thing in the header.
-  .navigation li.nav-link a.active {
-    color: $link;
-    &::after { background: $link; }
-  }
-
-  // The keyboard focus ring is $action-color from _layout.scss, which is 2.77:1 on
-  // the page and 2.18:1 on a code block — below the 3:1 that WCAG 1.4.11 asks of a
-  // non-text indicator. That last one matters most: it is the ring on every
-  // code-copy button.
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  summary:focus-visible,
-  [tabindex]:focus-visible { outline-color: $link; }
-
-  // $medium-gray (#767676) is 4.17:1 here and 3.81:1 on $surface. The dark rules
-  // above only repaint it inside `.page-content .post`, so these — two of
-  // them on the site's entry pages — kept the light value.
-  .page-content .pagination,
-  .page-content .post-list .post-meta,
-  .page-content .page .posts-list .post-date,
-  .page-content .post .related-posts-link .related-posts-sub,
-  .page-content .post .post-toc .post-toc-count,
-  .page-content .post .cover-credit { color: $fg-muted; }
-  .page-content .post .cover-credit a:hover { color: $link; }
-
-  // The related-post cards kept the light `1px solid #ddd`, which reads as glaring
-  // white boxes on dark.
-  .related-posts-link { border-color: $border; }
-
-  // The pagination arrow is a white glyph over a square tinted by the inherited
-  // link colour: #fff on #58a6ff is 2.53:1. Inverting it gives 7.49:1.
-  .pagination a .page-arrow .icon { color: $bg; }
-}
-
-// Opt-in only: dark applies solely when the visitor toggles it on.
-// `color-scheme` is what tells the browser to render its OWN widgets — the
-// scrollbar, the search field's clear button, form controls — for a dark page.
-// Declared here, not as a meta tag, because a meta tag cannot follow the toggle;
-// the inline bootstrap in head.html sets data-theme before first paint, so there
-// is no flash.
-html { color-scheme: light; }
-
-html[data-theme="dark"] {
-  color-scheme: dark;
-  @include dark-theme;
+  // List rows: any border they draw takes the dark hairline colour.
+  .post-list > li, .posts-list li { border-color: var(--color-border); }
 }

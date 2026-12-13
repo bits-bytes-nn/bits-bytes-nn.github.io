@@ -4,6 +4,8 @@
 # post here, cut down to the lines that show it.
 
 require "minitest/autorun"
+require "tmpdir"
+require "fileutils"
 require_relative "../script/lint-posts"
 require_relative "../_plugins/image_dimensions"
 
@@ -396,7 +398,65 @@ class TestLintPosts < Minitest::Test
     long = "A" * (SPEC["seo_title_max_length"] + 1)
     assert_finding(/title is over \d+ characters; add a shorter seo_title/,
                    lint(front: FRONT.sub('title: "Mistral 7B"', %(title: "#{long}"))))
-    assert_equal [], lint(front: FRONT.sub('title: "Mistral 7B"', %(title: "#{long}"\nseo_title: "Short")))
+    assert_equal [], lint(front: FRONT.sub('title: "Mistral 7B"', %(title: "#{long}"\nseo_title: "Mistral 7B, briefly")))
     assert_finding(/seo_title is over/, lint(front: "#{FRONT}seo_title: \"#{long}\"\n"))
+  end
+
+  def test_a_seo_title_names_more_than_the_paper
+    assert_finding(/seo_title is under \d+ characters/, lint(front: "#{FRONT}seo_title: \"GEPA\"\n"))
+    assert_equal [], lint(front: "#{FRONT}seo_title: \"Mistral 7B: a small model\"\n")
+    # Measured as the page shows it, runs of spaces as one.
+    assert_finding(/seo_title is under/, lint(front: "#{FRONT}seo_title: \"GEPA        x\"\n"))
+  end
+
+  def test_a_tag_has_one_spelling_across_posts
+    tagged = ->(name, tag) { PostLint.parse("_posts/2026-01-01-#{name}.md", "---\n#{FRONT.sub(/^tags: .*$/, %(tags: ["#{tag}"]))}---\nText.\n") }
+    a, b, c = tagged.("a", "Efficient-Attention"), tagged.("b", "Efficient-Attention"), tagged.("c", "Efficient-attention")
+    found = PostLint.tag_spellings([a, b, c])
+    assert_equal [c.path], found.keys
+    assert_match(/Efficient-attention is spelled Efficient-Attention elsewhere/, found[c.path].first)
+    assert_empty PostLint.tag_spellings([a, b])
+  end
+
+  # The command line: what counts as a post, and the checks across posts only
+  # on a whole run.
+  def test_run_finds_the_posts_jekyll_reads
+    Dir.mktmpdir do |dir|
+      posts = File.join(dir, "_posts")
+      FileUtils.mkdir_p(File.join(posts, "_drafts"))
+      good = "---\n#{FRONT}---\nText.\n"
+      { "2025-02-27-mistral-7b.md" => good, "2025-02-27-mistral-7b.md~" => good, ".hidden.md" => good,
+        "_drafts/2025-01-01-x.md" => good, "2025-03-01-notes.txt" => "x" }.each do |name, text|
+        File.write(File.join(posts, name), text)
+      end
+      paths = PostLint.paths(posts)
+      assert_equal %w[2025-02-27-mistral-7b.md 2025-03-01-notes.txt], paths.map { |p| p.delete_prefix("#{posts}/") }
+      found = PostLint.run(paths, SPEC, whole: true)
+      assert_equal ["1: a post is a .md file"], found[paths.last]
+    end
+  end
+
+  def test_run_on_named_files_skips_the_checks_across_posts
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "2026-01-01-x-en.md")
+      File.write(path, "---\n#{FRONT}---\nText.\n")
+      refute_empty PostLint.run([path], SPEC, whole: true)[path].grep(/translation_id/)
+      assert_empty PostLint.run([path], SPEC, whole: false)[path].grep(/translation_id/)
+    end
+  end
+
+  def test_a_curly_quote_does_not_open_a_string_in_code
+    assert_finding(/curly quote opens a string/, lint("```python\nprint(’Best score:’, x)\n```\n"))
+    assert_finding(/curly quote opens a string/, lint("```python\nf(target=’t5-large’)\n```\n"))
+    assert_equal [], lint("```python\nprint('ok')  # the user’s default\n```\n")
+    assert_equal [], lint("인용(“예시”)입니다.\n") # prose
+  end
+
+  def test_a_section_is_not_empty
+    assert_finding(/1: an empty section/, lint("## LightRAG\n\n## 서론\n\nText.\n"))
+    assert_finding(/an empty section/, lint("## A\n\n### B\n\n### C\n\nText.\n"))
+    assert_equal [], lint("## A\n\n### B\n\nText.\n")          # a part, then text
+    assert_equal [], lint("## A\n\n```ruby\nx\n```\n\n## B\n\nText.\n")
+    assert_equal [], lint("## A\n\n$$x$$\n\n## B\n\nText.\n")
   end
 end

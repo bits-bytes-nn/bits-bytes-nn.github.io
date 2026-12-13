@@ -1,0 +1,117 @@
+// Theme colours as CSS custom properties: one palette per theme, and the rules
+// read `var(--color-…)`, so switching theme swaps these values and nothing else.
+//
+// Light is always the default; the site does not follow the OS setting. Dark
+// applies only when the visitor opts in with the header toggle, which writes
+// data-theme="dark" on <html> (persisted in localStorage; the inline bootstrap
+// in head.html sets it before first paint, so there is no flash).
+//
+// A colour that is the same in both themes stays a Sass variable
+// (_variables.scss). A dark difference that is not a colour swap (the footer's
+// border, the logo inversion) is in _dark.scss.
+
+// Dark palette.
+$dark-bg:       #0d1117; // page background (GitHub dark dim)
+$dark-surface:  #161b22; // raised panels (meta box, chips)
+$dark-fg:       #c9d1d9; // body text
+$dark-fg-muted: #8b949e; // meta / secondary text
+$dark-border:   #30363d; // hairlines
+$dark-link:     #58a6ff; // accessible blue on dark
+
+:root {
+  --color-bg: #{$base-background-color};
+  --color-surface: #{$base-background-color};
+  --color-fg: #{$base-font-color};
+  --color-fg-muted: #{$medium-gray};
+  // $medium-gray is under 4.5:1 on the TOC's tinted background.
+  --color-fg-muted-on-tint: #{darken($medium-gray, 5%)};
+  --color-border: #{$base-border-color};
+  --color-border-strong: #{darken($base-border-color, 15%)};
+  --color-link: #{$action-color};
+  --color-link-hover: #{darken($action-color, 15%)};
+  --color-accent-strong: #{darken($action-color, 8%)};
+  // Text on an accent-filled box (a hovered chip, the pagination arrow).
+  --color-on-accent: #{$white};
+  --color-code-chip: #{$light-gray};
+
+  --color-chip-bg: #{rgba($action-color, 0.1)};
+  --color-chip-border: #{rgba($action-color, 0.35)};
+  --color-toc-bg: #{rgba($action-color, 0.04)};
+  --color-toc-border: #{rgba($action-color, 0.15)};
+  --color-heading-rule: #{rgba($action-color, 0.25)};
+  --shadow-divider-star: 0 0 8px #{rgba($action-color, 0.45)};
+
+  --color-mark-bg: #fff59d;
+  --color-mark-fg: #{$base-font-color};
+
+  --color-nav-bg: #{rgba($white, 0.98)};
+  --color-nav-bg-scrolled: #{rgba($white, 0.95)};
+  --shadow-nav: 0 2px 4px #{rgba($dark-gray, 0.1)};
+  --shadow-nav-hover: 0 3px 6px #{rgba($dark-gray, 0.15)};
+  --shadow-nav-scrolled: 0 4px 12px #{rgba($dark-gray, 0.15)};
+
+  // Footer (the home header keeps its blue band in both themes).
+  --color-footer-bg: #{$highlight-color};
+  --color-footer-fg: #{$white};
+  --color-footer-link-hover: #{darken($white, 10%)};
+  --color-footer-focus: #{$white};
+
+  // The table scroll cue (base/_tables.scss): the page colour covering the
+  // shadow at either end, and the shadow.
+  --color-scroll-cover: #{$base-background-color};
+  --color-scroll-cover-end: #{rgba($base-background-color, 0)};
+  --color-scroll-shadow: #{rgba(#000, 0.18)};
+  --color-scroll-shadow-end: #{rgba(#000, 0)};
+
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --color-bg: #{$dark-bg};
+  --color-surface: #{$dark-surface};
+  --color-fg: #{$dark-fg};
+  --color-fg-muted: #{$dark-fg-muted};
+  --color-fg-muted-on-tint: #{$dark-fg-muted};
+  --color-border: #{$dark-border};
+  --color-border-strong: #{lighten($dark-border, 8%)};
+  --color-link: #{$dark-link};
+  --color-link-hover: #{lighten($dark-link, 8%)};
+  --color-accent-strong: #{$dark-link};
+  --color-on-accent: #{$dark-bg};
+  --color-code-chip: #{$dark-surface};
+
+  --color-chip-bg: #{rgba($dark-link, 0.15)};
+  --color-chip-border: #{rgba($dark-link, 0.4)};
+  --color-toc-bg: #{$dark-surface};
+  --color-toc-border: #{$dark-border};
+  --color-heading-rule: #{rgba($dark-link, 0.3)};
+  --shadow-divider-star: 0 0 8px #{rgba($dark-link, 0.5)};
+
+  // #fff on #b8860b is 3.25:1; dark text on the same fill is 7.9:1.
+  --color-mark-bg: #b8860b;
+  --color-mark-fg: #{$dark-bg};
+
+  --color-nav-bg: #{rgba($dark-bg, 0.95)};
+  --color-nav-bg-scrolled: #{rgba($dark-bg, 0.92)};
+  --shadow-nav: 0 2px 4px #{rgba(#000, 0.4)};
+  --shadow-nav-hover: var(--shadow-nav);
+  --shadow-nav-scrolled: var(--shadow-nav);
+
+  // The footer drops its blue band: on a near-black page it was the brightest
+  // thing on the screen. It becomes a raised panel like the meta box, its links
+  // body-coloured as on the band.
+  --color-footer-bg: #{$dark-surface};
+  --color-footer-fg: #{$dark-fg};
+  --color-footer-link-hover: #fff;
+  --color-footer-focus: #{$dark-link};
+
+  --color-scroll-cover: #{$dark-bg};
+  --color-scroll-cover-end: #{rgba($dark-bg, 0)};
+  --color-scroll-shadow: #{rgba($dark-fg, 0.18)};
+  --color-scroll-shadow-end: #{rgba($dark-fg, 0)};
+
+  // Tells the browser to draw its own widgets (scrollbar, the search field's
+  // clear button, form controls) for a dark page. Not a meta tag, which cannot
+  // follow the toggle.
+  color-scheme: dark;
+}
