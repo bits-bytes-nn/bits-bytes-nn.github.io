@@ -1,0 +1,84 @@
+# Defects found in published posts (mostly hand-written ones) that the gates
+# did not catch, each turned into a general check every new draft must pass. The judge marks each check
+# repeated, avoided or n/a with evidence (references/evaluation.md, step 4).
+# `source` is a commit in this repo; read it for the full before/after.
+#
+# Add an entry when a published post needs a fix the gates did not catch:
+# write the check as a rule that would have caught it in any post, not as a
+# rule about that one sentence.
+version: 1
+
+checks:
+  - id: claim-contradicts-its-source
+    category: fact
+    check: >-
+      No sentence states what its cited page does not say, or the opposite of
+      it. Each cited claim is checked against the page's text, not a summary.
+    source: 8f24528  # Verified Permissions "logs every decision"; the cited AWS page says data events are not logged by default
+  - id: spec-guarantee-overstated
+    category: fact
+    check: >-
+      A claim about what a spec or API guarantees keeps the spec's own scope:
+      a requirement on the token is not a guarantee about whose identity it carries.
+    source: 65ce3c6  # MCP authorization spec
+  - id: promised-feature-as-shipped
+    category: fact
+    check: >-
+      A feature announced but not released is not described as available; the
+      post says what exists in the code or docs as of the check date.
+    source: 8400d17  # LazyGraphRAG had no public implementation
+  - id: mechanism-effect-absolute
+    category: fact
+    check: >-
+      An effect stated as "none" or "always" is the source's; where the code
+      shows a one-time or conditional effect, the post says so.
+    source: f125899  # Context Collapse cache impact: not none but a one-time reset
+  - id: citation-points-elsewhere
+    category: fact
+    check: >-
+      Each link supports the sentence it is attached to; a figure is linked to
+      the page that has it, and a cited study is the one that made the claim.
+    source: 795eb40  # also 33f73a7 (wrong and dead citation links)
+  - id: observation-as-measurement
+    category: fact
+    check: >-
+      A field observation or the writer's experience is labelled as such and
+      not presented as a measured result.
+    source: 8400d17
+  - id: term-used-before-defined
+    category: pedagogy
+    check: >-
+      A term a table, figure or argument depends on is defined before it is
+      first used, not paragraphs later.
+    source: 149be83  # entity hops used as a table column before being explained
+  - id: cut-left-dangling-reference
+    category: flow
+    check: >-
+      Every "그", "이", "the authors" and similar reference has its antecedent
+      nearby and unambiguous; no sentence depends on a phrase that was cut.
+    source: bc4f2ac
+  - id: translated-korean
+    category: prose
+    check: >-
+      No sentence reads as translated or model-written Korean in the ways
+      docs/writing.md "Natural Korean" lists (noun frames, particle calques,
+      abstract subjects with catch-all verbs, coined metaphors, dash splices).
+    source: 27f79a5  # also 887c4a1, 4ddf7cf
+  - id: repeated-sentence-mould
+    category: prose
+    check: >-
+      No sentence mould repeats across the post (the same lead-in for each
+      figure, the same "X가 아니라 Y" turn paragraph after paragraph).
+    source: 4ddf7cf
+  - id: twin-structure-drift
+    category: translation
+    check: >-
+      An English twin has the Korean post's sections, numbers and links; a
+      change to one post is made to both.
+    source: f4057e6  # the English post kept two sections the Korean one had merged
+  - id: dated-product-facts
+    category: fact
+    check: >-
+      Product features, limits and prices carry the date they were checked,
+      and the post says which version or date they describe.
+    source: dd90f03  # the AgentCore post needed a full refresh for June 2026; dated facts tell a reader how old each one is
