@@ -23,8 +23,8 @@ layout: null
       "date": "{{ post.posted_at | date: site.date_format }}",
       "lang": {{ post.lang | default: site.lang | jsonify }},
       "translation": {{ post.translation_id | jsonify }},
-      "category": {{ post.categories | join: ', ' | replace: '-', ' ' | jsonify }},
-      "tags": {{ post.tags | join: ', ' | replace: '-', ' ' | jsonify }},
+      "category": {{ post.categories | join: ', ' | label | jsonify }},
+      "tags": {{ post.tags | join: ', ' | label | jsonify }},
       "content": {{ post.content | plain_text | jsonify }}
     }{% unless forloop.last %},{% endunless %}
   {% endfor %}

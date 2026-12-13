@@ -128,7 +128,7 @@
 	<meta property="article:published_time" content="{{ page.posted_at | date_to_xmlschema }}" />
 	{% if page.last_modified_at %}<meta property="article:modified_time" content="{{ page.last_modified_at | date_to_xmlschema }}" />
 	{% endif %}	{% for cat in page.categories %}<meta property="article:section" content="{{ cat }}" />
-	{% endfor %}{% for tag in page.tags %}<meta property="article:tag" content="{{ tag | replace: '-', ' ' }}" />
+	{% endfor %}{% for tag in page.tags %}<meta property="article:tag" content="{{ tag | label }}" />
 	{% endfor %}{% endif %}
 
 	<!-- Twitter: card tags -->
@@ -147,7 +147,13 @@
 	<!-- Without JS the phone menu has no toggle: show it open, without the
 	     button, and let it scroll away with the page rather than cover two
 	     thirds of the screen. -->
-	<noscript><style>.navigation { position: absolute; } .navigation ul.navigation-menu { display: block; } .navigation .navigation-menu-button { display: none; }</style></noscript>
+	{%- comment -%}
+	  Without JavaScript the menu button does nothing, so the menu is shown; on
+	  a phone in the page's flow, pushing the page down rather than covering it
+	  (767px: below $tablet; wider, it fits the header bar). The theme toggle,
+	  which needs the script, is hidden.
+	{%- endcomment %}
+	<noscript><style>.navigation { position: absolute; } .navigation ul.navigation-menu { display: block; } .navigation .navigation-menu-button, .navigation ul li.theme-toggle-item { display: none; } @media (max-width: 767px) { .navigation { position: static; } }</style></noscript>
 	{%- comment -%}
 	  A page kept out of the sitemap (search, 404) is one with nothing to rank, and
 	  Google had indexed the empty search shell. noindex says so; a canonical
@@ -187,7 +193,7 @@
 	  {%- if page.paper_doi %}
 	  "about": { "@type": "ScholarlyArticle", "name": {{ page.title | jsonify | replace: '<', '\u003c' }}, "identifier": {{ page.paper_doi | jsonify }}, "sameAs": {{ page.paper_doi | prepend: 'https://doi.org/' | jsonify }} },
 	  {%- endif %}
-	  "keywords": {{ page.tags | join: ', ' | replace: '-', ' ' | jsonify | replace: '<', '\u003c' }}
+	  "keywords": {{ page.tags | join: ', ' | label | jsonify | replace: '<', '\u003c' }}
 	}
 	</script>
 	{% elsif page.url == '/' %}
