@@ -54,8 +54,9 @@ jobs:
             puts patterns.join(",")
           ')"
           echo "Not checked: $ignore"
+          # The wrapper strips `baseurl` (a project site) from internal links.
           check() {
-            bundle exec htmlproofer ./_site \
+            script/htmlproofer.sh ./_site \
               --checks Links,Images \
               --allow-hash-href \
               --ignore-status-codes 403,429,999 \
@@ -71,7 +72,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+        # A repository where no scheduled build has run yet (a new fork, or
+        # one with Actions just turned on) has nothing to check: a notice. A
+        # schedule that ran but stopped succeeding is still an error.
         run: |
+          ran="$(gh run list --workflow jekyll.yml --event schedule --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -z "$ran" ]; then
+            echo "::notice title=Daily build::no scheduled build has run in $GH_REPO yet; not checked"
+            exit 0
+          fi
           last="$(gh run list --workflow jekyll.yml --event schedule --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty')"
           if [ -z "$last" ] || [ $(( $(date +%s) - $(date -d "$last" +%s) )) -gt $(( 3 * 86400 )) ]; then
             echo "::error title=Daily build::no successful scheduled build in three days (last: ${last:-never})"

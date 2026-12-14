@@ -58,7 +58,7 @@ assets/images/       covers (+ -960/-1280 JPEG and WebP copies), figures, diagra
 feed.xml search.json the Atom feed and the search index, as Liquid pages
 script/              lint-posts.rb, validate-site.sh, check-plugin-output.rb,
                      published-urls.txt, cover-variants.sh, render-diagrams.sh,
-                     fetch-citations.rb, report-health.sh,
+                     fetch-citations.rb, report-health.sh, htmlproofer.sh,
                      external-links-ignore.txt
 citations.json       the counts the build printed, published for the next build
 test/                minitest for _plugins/, the scripts and _config.yml (fixtures/
