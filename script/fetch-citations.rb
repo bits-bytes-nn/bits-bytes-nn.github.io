@@ -40,9 +40,6 @@ module CitationFetch
     def clock = @clock ||= -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
   end
 
-  # The batch answer's body, or nil once every try has failed or `stop` (a
-  # clock time; DEADLINE from now by default) is near. Raises KeyRefused when
-  # the API refuses the key.
   # The Semantic Scholar ids to ask for, from posts' `data` (Jekyll's, after
   # _plugins/citations.rb): nil when no post gives a paper_doi, so there is
   # nothing to fetch. Raises when paper posts carry no id, which means the
@@ -56,6 +53,9 @@ module CitationFetch
     ids
   end
 
+  # The batch answer's body, or nil once every try has failed or `stop` (a
+  # clock time; DEADLINE from now by default) is near. Raises KeyRefused when
+  # the API refuses the key.
   def self.fetch(ids, key: "", stop: clock.call + DEADLINE)
     req = Net::HTTP::Post.new(API, "Content-Type" => "application/json")
     req["x-api-key"] = key unless key.empty?

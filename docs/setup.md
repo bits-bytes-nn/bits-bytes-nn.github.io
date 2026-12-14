@@ -47,7 +47,7 @@ the terms in [NOTICE.md](../NOTICE.md). The steps below replace all of them.
 | `privacy_url` | the page that says what analytics collects (`/about/#privacy` here); delete it with `ga_tracking_id`, or the footer links a section your About page may not have |
 | `social` | your own links; an entry without `url` is a share button only |
 | `cover`, `logo`, `protocols.fb_image` | your header image, logo and default social card image |
-| `fonts_css` | your web-font stylesheet, or delete it to use the local fallback faces |
+| `fonts_css` | your web-font stylesheet, or delete it to use the local fallback faces. New families also go in `$base-font-family` / `$heading-font-family` in `_sass/base/_variables.scss` (and their metric-matched fallbacks in `_sass/base/_typography.scss`); the preconnect hints appear only for a Google Fonts URL |
 | `legacy_urls_before` | **delete it.** This site once published posts under `/paper%20reviews/…`; a new site has no old URLs to redirect |
 | `exclude`, `defaults` | drop the `google*.html` / `naver*.html` entries under `defaults` when you delete those files |
 

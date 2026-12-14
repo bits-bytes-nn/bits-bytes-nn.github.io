@@ -89,17 +89,18 @@
 	{% endif %}
 
 	<!-- Google Fonts -->
-	<link rel="preconnect" href="https://fonts.googleapis.com">
+	{%- comment -%} The preconnect hints only help a Google Fonts stylesheet. {%- endcomment -%}
+	{%- assign font_css = site.fonts_css %}
+	{% if font_css contains 'fonts.googleapis.com' %}<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<!-- Only the weights actually used: sans 400 body, 500/600/700 labels (500 is
+	{% endif %}<!-- Only the weights actually used: sans 400 body, 500/600/700 labels (500 is
 	     Noto Sans KR's; Source Sans Pro has none), serif 700 headings.
 	     Loaded without blocking the first paint (media="print" until it arrives):
 	     the text shows at once in the metric-matched fallback faces
 	     (_sass/base/_typography.scss) and swaps when the fonts land, as
 	     display=swap had it do anyway. Blocking, it held a phone's first paint
 	     for the 117 KB stylesheet. -->
-	{%- comment -%} The stylesheet is `fonts_css` in _config.yml; unset, no web fonts load. {%- endcomment -%}
-	{%- assign font_css = site.fonts_css %}
+	{%- comment -%} The stylesheet is `fonts_css` in _config.yml (assigned above); unset, no web fonts load. {%- endcomment %}
 	{% if font_css %}<link rel="stylesheet" href="{{ font_css }}" media="print" onload="this.media='all'">
 	<noscript><link rel="stylesheet" href="{{ font_css }}"></noscript>{% endif %}
 
@@ -267,7 +268,7 @@
 	        // Numbered like js/main.js's tables, so a landmark list tells them apart:
 	        // display equations in order, inline ones on a count of their own.
 	        // The words are the page language's (_data/i18n.yml).
-	        var label = {{ i18n.equation | jsonify }}, inlineLabel = {{ i18n.inline_equation | jsonify }};
+	        var label = {{ i18n.equation | default: "" | jsonify }}, inlineLabel = {{ i18n.inline_equation | default: "" | jsonify }};
 	        var shown = 0, inline = 0;
 	        document.querySelectorAll('.post-content mjx-container').forEach(function (el) {
 	          var display = el.hasAttribute('display');

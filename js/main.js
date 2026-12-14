@@ -194,7 +194,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // the image that opened it, so a screen reader keeps its place.
   // Spoken, never shown, so in the page's language (_data/i18n.yml), the
   // site's for a language it does not list.
-  var i18n = {{ site.data.i18n | jsonify }};
+  var i18n = {{ site.data.i18n | jsonify }} || {};
   var pageLang = document.documentElement.lang;
   var words = i18n[pageLang] || i18n[pageLang.split('-')[0]] || i18n[{{ site.lang | jsonify }}] || {};
   function say(key, n) { return String(words[key] || '').replace('{n}', n); }
