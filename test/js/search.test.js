@@ -96,3 +96,38 @@ test('a multi-word excerpt shows the passage holding every word', () => {
   const text = 'coding ' + 'x '.repeat(200) + 'vibe coding here';
   assert.match(excerpt(text, ['vibe', 'coding']), /<mark>vibe<\/mark> <mark>coding<\/mark>/);
 });
+
+test('a paper post is found, and shown, by its Korean title (subtitle)', () => {
+  const docs = prepare([
+    post('Other', { content: '기술 보고서' }),
+    post('DeepSeek-V3 Technical Report', { subtitle: 'DeepSeek-V3 기술 보고서', content: 'MoE 모델' }),
+  ]);
+  assert.deepEqual(titles(rank(docs, ['deepseek-v3', '기술', '보고서'], 'ko')), ['DeepSeek-V3 Technical Report']);
+  // At title weight, so it beats a newer post that only mentions the words.
+  assert.deepEqual(titles(rank(docs, ['보고서'], 'ko')), ['DeepSeek-V3 Technical Report', 'Other']);
+  const html = resultHtml(docs[1].post, ['보고서']);
+  assert.match(html, /<p class="result-subtitle" lang="ko">DeepSeek-V3 기술 <mark>보고서<\/mark><\/p>/);
+  // A title and subtitle that both hold the word score it once.
+  const both = prepare([post('Llama 2', { subtitle: 'Llama 2: 파운데이션 모델' })]);
+  const titleOnly = prepare([post('Llama 2')]);
+  assert.equal(rank(both, ['llama'], 'ko')[0].score, rank(titleOnly, ['llama'], 'ko')[0].score);
+  // No subtitle (null in search.json): no empty line.
+  assert.ok(!resultHtml(post('A', { subtitle: null }), ['a']).includes('result-subtitle'));
+});
+
+test('a one-character word or short number matches only as a word of its own', () => {
+  const docs = prepare([
+    post('The Llama 3 Herd of Models', { content: 'Llama-3 405B' }),
+    post('Mistral 7B', { content: 'beats Llama 2 13B on every benchmark' }),
+    post('Gemma', { content: '3세대 모델' }),
+  ]);
+  assert.deepEqual(titles(rank(docs, ['llama', '3'], 'ko')), ['The Llama 3 Herd of Models']);
+  assert.deepEqual(titles(rank(docs, ['3'], 'ko')), ['The Llama 3 Herd of Models', 'Gemma']);
+  assert.deepEqual(rank(docs, ['13'], 'ko'), []);
+  assert.deepEqual(titles(rank(prepare([post('A', { content: 'on 13 benchmarks' })]), ['13'], 'ko')), ['A']);
+  assert.equal(mark('Llama 2 13B and Llama 3', ['3']), 'Llama 2 13B and Llama <mark>3</mark>');
+  assert.equal(mark('Llama-3, llama3', ['3']), 'Llama-<mark>3</mark>, llama3');
+  // Longer words still match inside others.
+  assert.deepEqual(titles(rank(docs, ['13b'], 'ko')), ['Mistral 7B']);
+  assert.equal(rank(docs, ['lla'], 'ko').length, 2);
+});

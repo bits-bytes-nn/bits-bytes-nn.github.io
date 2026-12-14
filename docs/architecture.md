@@ -207,8 +207,8 @@ since the repo has none, a `robots.txt` naming it.
 There is no server, so search runs in the browser over an index built with the
 site.
 
-- **`search.json`** lists every post as `{title, url, date, lang, translation,
-  category, tags, content}`, where `content` is the whole post as plain text.
+- **`search.json`** lists every post as `{title, subtitle, url, date, lang,
+  translation, category, tags, content}`, where `content` is the whole post as plain text.
   Matching is substring matching without stemming, so a word missing from the
   index can never be found; indexing whole posts is what makes Korean recall
   work. The cost is size, linear in the number of posts (several MB, about a
@@ -222,9 +222,11 @@ site.
   with the page, and runs any query typed while it downloads. It shows "Loading
   the search index…", and "Search could not load" on failure. It keeps the query
   in the address bar (`?q=`), so a search can be linked, and runs it on load.
-- A post matches when every query word is in its title, tags, category or body
-  (not its date).
-  Matches rank by where the words are (`WEIGHTS`: title, then tags, category,
+- A post matches when every query word is in its title, subtitle (a paper
+  post's Korean title), tags, category or body (not its date). A
+  one-character word or a two-digit number ("3", "13") matches only between
+  non-alphanumerics, so "llama 3" skips "13B"; other words match anywhere.
+  Matches rank by where the words are (`WEIGHTS`: title or subtitle, then tags, category,
   body, with a little for how often the body has them), then newest first. A
   translation pair counts once (`translation`): the post in the site's language
   when both match, at the better score. The results follow every keystroke,
@@ -233,7 +235,7 @@ site.
   when a result is clicked straight after typing. The status gives the real total;
   10 results show, and "Show 10 more" adds the next ones and moves focus to the
   first of them.
-- Each result's title and excerpt carry its post's `lang`; the excerpt is cut
+- Each result's title, subtitle and excerpt carry its post's `lang`; the excerpt is cut
   around the match (choosing the window that holds the most distinct query
   words, snapping to a space within 12 characters). Everything is escaped, and
   the only tags added are `<mark>`s.
