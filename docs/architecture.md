@@ -118,7 +118,7 @@ and safe to delete.
 | `related_posts.rb` | `:pre_render` | ranks related posts by shared tags (weights at the top of the file) and sets the previous/next post in posting order, same language, never the twin |
 | `post_toc.rb` | filter | the post's table of contents: its `h2`s, each with its `h3`s when there are fewer than five `h2`s; empty under three entries. `post.html` renders it, so it is there before any script and without one, open on a wide screen and closed on a phone |
 | `label.rb` | filter | a tag or category as shown: hyphens to spaces. Every page that shows one, and `search.json`, use it |
-| `reading_time.rb` | filter | reading time for mixed Korean and English |
+| `reading_time.rb` | filter | reading time for mixed Korean and English, of the prose only: code blocks (`<pre>`) and math (`search_index.rb`'s delimiters) are not counted |
 | `search_index.rb` | filter | `plain_text` for `search.json` (see [Search](#search)) |
 | `safe_post_html.rb` | `:post_convert` | fails the build when a post's converted body holds an active element (`<script>`, `<style>`, `<form>`, …), an event handler, or a URL scheme other than http(s), mailto and tel |
 | `base_path_links.rb` | `:post_convert` | prefixes `baseurl` to root-relative `href`/`src`/`srcset`/`poster` URLs in a post's or page's own content (a project site); nothing without a base path |
