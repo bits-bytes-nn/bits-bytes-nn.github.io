@@ -68,13 +68,33 @@ layout: default
         </div>
         {% endif %}
       </div>
+      {%- comment -%}
+        On a wide screen the tags are a row like the fields above, and the
+        summary is not shown. On a phone ten tags stack into a screen of pills
+        above the article, so there they start closed behind "Tags (n)", set
+        before the first paint, and open again should the screen widen (the
+        summary that would reopen them is gone there). 767px: below $tablet.
+      {%- endcomment -%}
       {% if page.tags.size > 0 %}
-      <div class="post-tags">
-        <span class="meta-label">Tags</span>
-        {% for tag in page.tags %}
-          <a href="{{ site.baseurl }}/tags/#{{ tag | slugify }}" class="tag">{{ tag | label }}</a>
-        {% endfor %}
-      </div>
+      <details id="post-tags" class="post-tags-disclosure" open>
+        <summary>
+          <span class="meta-label">Tags</span>
+          <span class="post-tags-count">{{ page.tags.size }}</span>
+          <span class="post-tags-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="post-tags">
+          <span class="meta-label">Tags</span>
+          {% for tag in page.tags %}
+            <a href="{{ site.baseurl }}/tags/#{{ tag | slugify }}" class="tag">{{ tag | label }}</a>
+          {% endfor %}
+        </div>
+      </details>
+      <script>(function () {
+        var tags = document.getElementById('post-tags');
+        var narrow = window.matchMedia('(max-width: 767px)');
+        tags.open = !narrow.matches;
+        narrow.addEventListener('change', function (e) { if (!e.matches) tags.open = true; });
+      })();</script>
       {% endif %}
     </section>
 

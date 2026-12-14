@@ -179,11 +179,56 @@
     line-height: 1.5;
   }
 
-  .post-tags {
-    flex-wrap: wrap;
+  .post-tags-disclosure {
     margin-top: 1em;
     padding-top: 1em;
     border-top: 1px solid var(--color-border);
+
+    // A wide screen shows the row as it is; the summary is the phone's.
+    > summary { display: none; }
+
+    @media (max-width: $tablet - 1px) {
+      > summary {
+        display: flex;
+        align-items: center;
+        gap: 0.6em;
+        min-height: 24px;            // minimum target size
+        cursor: pointer;
+        list-style: none;            // hide default disclosure marker
+        user-select: none;
+        &::-webkit-details-marker { display: none; }
+
+        &:hover .meta-label { color: var(--color-link); }
+      }
+
+      // The summary names the row.
+      .post-tags > .meta-label { display: none; }
+      &[open] .post-tags { margin-top: 0.6em; }
+      &[open] .post-tags-chevron { transform: rotate(-135deg); }
+    }
+  }
+
+  .post-tags-count {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--color-fg-muted);
+    &::before { content: "("; }
+    &::after  { content: ")"; }
+  }
+
+  // As the contents' (.post-toc-chevron).
+  .post-tags-chevron {
+    margin-left: auto;
+    width: 0.5em;
+    height: 0.5em;
+    border-right: 2px solid var(--color-fg-muted);
+    border-bottom: 2px solid var(--color-fg-muted);
+    transform: rotate(45deg);
+    transition: transform $transition-normal;
+  }
+
+  .post-tags {
+    flex-wrap: wrap;
     gap: 0.4em 0.5em;
   }
 
@@ -324,7 +369,10 @@
     border: 1px solid rgba(#fff, 0.15);
     border-radius: $base-border-radius;
     cursor: pointer;
-    opacity: 0;
+    // Always shown, quieter until the block is hovered: the band the code
+    // leaves for it (below) is then visibly the button's, not a stray gap.
+    // 0.75 keeps the label at 4.8:1 on the block.
+    opacity: 0.75;
     transition: opacity $transition-normal, background-color $transition-normal;
   }
 
@@ -338,7 +386,7 @@
   // It is opaque, so the code starts below it rather than under it.
   .highlight:has(.code-copy) pre { padding-top: 2.6em; }
 
-  // No hover on touch screens, so the button would never appear.
+  // No hover on touch screens, so it would never brighten: full there.
   @media (hover: none) {
     .code-copy { opacity: 1; }
   }
