@@ -30,7 +30,8 @@ class TestCitations < Minitest::Test
     doi = "10.48550/arXiv.2412.19437"
     assert_equal({ doi => S2 }, Citations.overrides({ doi => S2 }, [doi]))
     assert_equal({}, Citations.overrides(nil, [doi]))
-    assert_raises(ArgumentError) { Citations.overrides({ "10.1/gone" => S2 }, [doi]) }
+    gone = assert_raises(ArgumentError) { Citations.overrides({ "10.1/gone" => S2 }, [doi]) }
+    assert_match(/10.1\/gone is no post.s paper_doi; remove its entry/, gone.message)
     assert_raises(ArgumentError) { Citations.overrides({ doi => "arXiv:2412.19437" }, [doi]) }
     assert_raises(ArgumentError) { Citations.overrides([doi], [doi]) }
   end

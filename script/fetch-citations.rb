@@ -43,6 +43,19 @@ module CitationFetch
   # The batch answer's body, or nil once every try has failed or `stop` (a
   # clock time; DEADLINE from now by default) is near. Raises KeyRefused when
   # the API refuses the key.
+  # The Semantic Scholar ids to ask for, from posts' `data` (Jekyll's, after
+  # _plugins/citations.rb): nil when no post gives a paper_doi, so there is
+  # nothing to fetch. Raises when paper posts carry no id, which means the
+  # plugin did not run.
+  def self.ids(posts)
+    return nil if posts.none? { |post| post.data["paper_doi"] }
+
+    ids = posts.filter_map { |post| post.data["citation_id"] }.uniq
+    raise ArgumentError, "no post has a citation_id; is _plugins/citations.rb loaded?" if ids.empty?
+
+    ids
+  end
+
   def self.fetch(ids, key: "", stop: clock.call + DEADLINE)
     req = Net::HTTP::Post.new(API, "Content-Type" => "application/json")
     req["x-api-key"] = key unless key.empty?
@@ -147,8 +160,16 @@ if $PROGRAM_NAME == __FILE__
   site = Jekyll::Site.new(Jekyll.configuration("source" => root, "quiet" => true))
   site.reset
   site.read
-  ids = site.posts.docs.filter_map { |post| post.data["citation_id"] }.uniq
-  abort "fetch-citations: no post has a citation_id; is _plugins/citations.rb loaded?" if ids.empty?
+  ids = begin
+    CitationFetch.ids(site.posts.docs)
+  rescue ArgumentError => e
+    abort "fetch-citations: #{e.message}"
+  end
+  # A site without paper posts (a fork that writes none) has nothing to ask for.
+  if ids.nil?
+    puts "Notice: no post gives a paper_doi; no citation counts to fetch."
+    exit 0
+  end
 
   url = "#{site.config["url"]}#{ENV.fetch("BASE_PATH", site.baseurl)}/citations.json"
   CitationFetch.run(ids, out: out, published_url: url, key: ENV["SEMANTIC_SCHOLAR_API_KEY"].to_s)

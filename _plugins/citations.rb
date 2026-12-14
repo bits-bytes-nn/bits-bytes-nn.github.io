@@ -35,7 +35,7 @@ module Citations
     data ||= {}
     raise ArgumentError, "_data/citation_ids.yml must map DOIs to paperIds" unless data.is_a?(Hash)
     data.each do |doi, id|
-      raise ArgumentError, "_data/citation_ids.yml: #{doi} is no post's paper_doi" unless dois.include?(doi)
+      raise ArgumentError, "_data/citation_ids.yml: #{doi} is no post's paper_doi; remove its entry (a new fork: all of them)" unless dois.include?(doi)
       raise ArgumentError, "_data/citation_ids.yml: #{doi} maps to #{id.inspect}, not a 40-hex paperId or null" unless id.nil? || (id.is_a?(String) && id.match?(PAPER_ID))
     end
     data
