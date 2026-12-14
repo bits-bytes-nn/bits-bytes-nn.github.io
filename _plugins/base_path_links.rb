@@ -10,20 +10,44 @@
 # converted content, before the layout). With no base path (a user site, like
 # this one) the content is left as it is, byte for byte.
 module BasePathLinks
-  # An href= or src= inside a tag, whose value starts with one `/`. Code is
-  # escaped by then (&lt;a href=…), so an example in a code block is no tag.
-  ATTRIBUTE = %r{(<[a-zA-Z][^<>]*?\s(?:href|src)=)(["'])(/(?!/)[^"']*)\2}
+  # A tag; quoted values may hold ">" (alt="A -> B"). Code is escaped by then
+  # (&lt;a href=…), so an example in a code block is no tag.
+  TAG = /<[a-zA-Z](?:[^<>"']|"[^"]*"|'[^']*')*>/
+  # Every quoted attribute in turn, so text inside one value (alt="src='/x'")
+  # is never read as another attribute. The URL ones, lowercase and quoted as
+  # kramdown writes them, are rewritten.
+  ATTRIBUTE = /(\s([a-zA-Z][\w:-]*)=)(["'])(.*?)\3/m
+  URL_ATTRIBUTES = %w[href src poster].freeze
 
-  # `html` with `baseurl` ("/repo") before each root-relative href and src
-  # that does not already start with it.
+  # `html` with `baseurl` ("/repo") before each root-relative URL in those
+  # attributes that does not already start with it. Tag by tag, so every
+  # attribute of a tag is seen (an <img> with both src and srcset).
   def self.apply(html, baseurl)
     base = baseurl.to_s.chomp("/")
     return html if base.empty? || html.nil?
 
-    html.gsub(ATTRIBUTE) do
-      tag, quote, path = Regexp.last_match.captures
-      path == base || path.start_with?("#{base}/") ? Regexp.last_match(0) : "#{tag}#{quote}#{base}#{path}#{quote}"
+    html.gsub(TAG) do |tag|
+      tag.gsub(ATTRIBUTE) do
+        attr, name, quote, value = Regexp.last_match.captures
+        value = srcset(value, base) if name == "srcset"
+        value = prefix(value, base) if URL_ATTRIBUTES.include?(name)
+        "#{attr}#{quote}#{value}#{quote}"
+      end
     end
+  end
+
+  # One URL: root-relative (one leading `/`) and not already under `base`
+  # (`/repo`, `/repo/…`, `/repo?…`, `/repo#…`).
+  def self.prefix(url, base)
+    return url unless url.start_with?("/") && !url.start_with?("//")
+    return url if url.match?(/\A#{Regexp.escape(base)}(?:[\/?#]|\z)/)
+
+    "#{base}#{url}"
+  end
+
+  # A srcset: comma-separated candidates, each a URL and an optional descriptor.
+  def self.srcset(value, base)
+    value.gsub(/(\A|,)(\s*)([^\s,]+)/) { "#{Regexp.last_match(1)}#{Regexp.last_match(2)}#{prefix(Regexp.last_match(3), base)}" }
   end
 end
 

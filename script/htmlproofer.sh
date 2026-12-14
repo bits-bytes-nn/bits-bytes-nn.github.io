@@ -22,7 +22,11 @@ if [ -n "${BASE_PATH+set}" ]; then
 else
   base="$(cd "$root" && ruby -rdate -ryaml -e 'print YAML.safe_load_file("_config.yml", permitted_classes: [Date], aliases: true)["baseurl"].to_s')"
 fi
+# "/repo", whether written "repo", "/repo" or "/repo/".
 base="${base%/}"
+if [ -n "$base" ] && [ "${base#/}" = "$base" ]; then
+  base="/$base"
+fi
 
 cd "$root"
 if [ -z "$base" ]; then

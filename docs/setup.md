@@ -23,8 +23,9 @@ the terms in [NOTICE.md](../NOTICE.md). The steps below replace all of them.
 3. **A user site** (`<you>.github.io`, served at the root): name the repository
    `<you>.github.io` and set `url: https://<you>.github.io`, `baseurl: ''`.
    **A project site** (served under `/<repo>`): keep any name, set
-   `url: https://<you>.github.io` and `baseurl: /<repo>`. CI passes the base
-   path Pages reports (`configure-pages`) to the build either way.
+   `url: https://<you>.github.io` and `baseurl: /<repo>` (a leading slash,
+   no trailing one). CI passes the base path Pages reports
+   (`configure-pages`) to the build either way.
 4. **Actions:** GitHub turns workflows off in a fork until you enable them
    (Actions tab), and scheduled ones (the daily build, the weekly link check)
    stay off until then.
@@ -39,7 +40,7 @@ the terms in [NOTICE.md](../NOTICE.md). The steps below replace all of them.
 |---|---|
 | `title`, `subtitle`, `description` | your site's name, tagline and one-line description (the feed's subtitle and the footer line) |
 | `email`, `author` | your contact address and name (the footer, the feed's `<author>`, JSON-LD) |
-| `url`, `baseurl` | your site's origin, no trailing slash, and its base path (above) |
+| `url`, `baseurl` | your site's origin, no trailing slash, and its base path (above): `''`, or `/<repo>` with a leading slash and no trailing one |
 | `lang` | the language of your posts, the first of `languages` in the conventions |
 | `ui_lang` | the language of the site's own words (navigation, labels); may differ from `lang`. The pages written in it (the five section pages, `about.md`, `search.md`, `categories.html`, `tags.html`, `404.html`) say `lang: en` in their front matter, which Jekyll cannot fill from config: change them with it |
 | `timezone` | keep `UTC` unless you build your URLs another way: post URLs carry the date |
@@ -185,6 +186,10 @@ push. They work for a project site as written: `script/htmlproofer.sh` checks
 the build under `baseurl`, as Pages serves it, so a link that leaves the base
 path out fails there. In a post, write links and images root-relative as on a
 user site (`/assets/images/x.png`, `/about/`): `_plugins/base_path_links.rb`
-adds `baseurl` to them. In a template, prepend `site.baseurl` yourself. On a
+adds `baseurl` to them (in `href`, `src`, `srcset` and `poster`, written
+lowercase and quoted, as Markdown and plain HTML usually are). To link
+another project on the same host (`/<other-repo>/…`), write its full URL:
+a root-relative one would get your base path. In a template, prepend
+`site.baseurl` yourself. On a
 site with no posts, the lint and `validate-site.sh` print a notice and pass;
 a section page with no posts shows its empty-state line.

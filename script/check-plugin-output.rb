@@ -90,10 +90,11 @@ module SiteChecks
     path = path.delete_prefix(url) if !url.to_s.empty? && path.start_with?("#{url}/")
     return nil unless path.start_with?("/") && !path.start_with?("//")
 
-    unless baseurl.to_s.empty?
-      return nil unless path.start_with?("#{baseurl}/")
+    base = baseurl.to_s.chomp("/") # as _plugins/base_path_links.rb reads it
+    unless base.empty?
+      return nil unless path.start_with?("#{base}/")
 
-      path = path.delete_prefix(baseurl)
+      path = path.delete_prefix(base)
     end
     unescape(path)
   end

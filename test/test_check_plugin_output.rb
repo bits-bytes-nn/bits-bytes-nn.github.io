@@ -184,6 +184,7 @@ class TestCheckPluginOutput < Minitest::Test
     assert_nil SiteChecks.site_path("/p.html", URL, "/blog")
     assert_nil SiteChecks.site_path("#{URL}/p.html", URL, "/blog")
     assert_equal "/p.html", SiteChecks.site_path("/p.html", URL, "")
+    assert_equal "/p.html", SiteChecks.site_path("/blog/p.html", URL, "/blog/")
   end
 
   # --- post hooks -------------------------------------------------------------

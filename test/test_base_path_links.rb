@@ -28,6 +28,24 @@ class TestBasePathLinks < Minitest::Test
     end
   end
 
+  # Already under the base path, in every form a URL can end it in.
+  def test_the_base_path_itself_is_already_prefixed
+    %w[/myblog /myblog/ /myblog?q=1 /myblog#top /myblog/a.html].each do |url|
+      assert_equal %(<a href="#{url}">), BasePathLinks.apply(%(<a href="#{url}">), "/myblog"), url
+    end
+    # A sibling whose name only starts with the base path is not under it.
+    assert_equal %(<a href="/myblog/myblogger/">), BasePathLinks.apply(%(<a href="/myblogger/">), "/myblog")
+  end
+
+  def test_srcset_poster_and_every_attribute_of_a_tag
+    assert_equal %(<img src="/b/x.png" srcset="/b/x-960.png 960w, /b/x.png 1920w,https://o.org/y.png 2x" alt="x">),
+                 BasePathLinks.apply(%(<img src="/x.png" srcset="/x-960.png 960w, /x.png 1920w,https://o.org/y.png 2x" alt="x">), "/b")
+    assert_equal %(<video poster="/b/p.jpg" controls src="/b/v.mp4"></video>),
+                 BasePathLinks.apply(%(<video poster="/p.jpg" controls src="/v.mp4"></video>), "/b")
+    # Text inside another value is not an attribute, and may hold ">".
+    assert_equal %(<img alt="A -> src='/x'" src="/b/y.png">), BasePathLinks.apply(%(<img alt="A -> src='/x'" src="/y.png">), "/b")
+  end
+
   # A tag shown as an example is escaped text by now, not a tag.
   def test_code_is_not_rewritten
     code = %(<pre><code>&lt;a href="/about/"&gt;</code></pre><p>a href="/x" in prose</p>)

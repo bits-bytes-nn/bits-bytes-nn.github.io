@@ -55,7 +55,7 @@ class TestHtmlprooferWrapper < Minitest::Test
   # A project site: the copy sits under the base path, so /myblog/about/ finds
   # its file and an unprefixed /about/ does not. No --swap-urls.
   def test_a_project_site_is_checked_under_its_base_path
-    %w[/myblog /myblog/ /my.blog].each do |base|
+    %w[/myblog /myblog/ myblog myblog/ /my.blog].each do |base|
       run = proof(base)
       assert_equal 0, run.status, run.out
       assert_equal ["--disable-external"], run.args
@@ -67,6 +67,7 @@ class TestHtmlprooferWrapper < Minitest::Test
   # CI passes the Pages base path; it wins over the config, empty included.
   def test_base_path_overrides_the_config
     assert_equal ["./repo/about/index.html"], proof("", "BASE_PATH" => "/repo").files
+    assert_equal ["./repo/about/index.html"], proof("", "BASE_PATH" => "repo/").files
     assert_equal ["./about/index.html"], proof("/myblog", "BASE_PATH" => "").files
   end
 

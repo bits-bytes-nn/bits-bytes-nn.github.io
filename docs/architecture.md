@@ -121,7 +121,7 @@ and safe to delete.
 | `reading_time.rb` | filter | reading time for mixed Korean and English |
 | `search_index.rb` | filter | `plain_text` for `search.json` (see [Search](#search)) |
 | `safe_post_html.rb` | `:post_convert` | fails the build when a post's converted body holds an active element (`<script>`, `<style>`, `<form>`, …), an event handler, or a URL scheme other than http(s), mailto and tel |
-| `base_path_links.rb` | `:post_convert` | prefixes `baseurl` to root-relative `href`/`src` in a post's or page's own content (a project site); nothing without a base path |
+| `base_path_links.rb` | `:post_convert` | prefixes `baseurl` to root-relative `href`/`src`/`srcset`/`poster` URLs in a post's or page's own content (a project site); nothing without a base path |
 | `lazy_images.rb` | `:post_render` | `loading="lazy"` and `decoding="async"` on images without a `loading` |
 | `image_dimensions.rb` | `:post_render` | `width`/`height` on local PNG, JPEG and SVG images |
 | `scrollable_tables.rb` | `:post_render` | wraps each table in a scroll container |
