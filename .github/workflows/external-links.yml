@@ -46,7 +46,7 @@ jobs:
         run: |
           ignore="$(ruby -rdate -ryaml -e '
             slash = ->(s) { s.gsub("/", "\\/") }
-            url = YAML.safe_load_file("_config.yml", permitted_classes: [Date])["url"].to_s
+            url = YAML.safe_load_file("_config.yml", permitted_classes: [Date], aliases: true)["url"].to_s
             hosts = File.readlines("script/external-links-ignore.txt", chomp: true).map(&:strip).reject { |l| l.empty? || l.start_with?("#") }
             patterns = ["/^https:\\/\\/fonts\\.(googleapis|gstatic)\\.com\\/?$/"]
             patterns << "/^#{slash.call(Regexp.escape("#{url}/"))}/" unless url.empty?
@@ -54,7 +54,7 @@ jobs:
             puts patterns.join(",")
           ')"
           echo "Not checked: $ignore"
-          # The wrapper strips `baseurl` (a project site) from internal links.
+          # The wrapper checks the build under `baseurl` (a project site), as Pages serves it.
           check() {
             script/htmlproofer.sh ./_site \
               --checks Links,Images \
@@ -78,7 +78,7 @@ jobs:
         run: |
           ran="$(gh run list --workflow jekyll.yml --event schedule --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
           if [ -z "$ran" ]; then
-            echo "::notice title=Daily build::no scheduled build has run in $GH_REPO yet; not checked"
+            echo "::notice title=Daily build::no scheduled build has run in $GH_REPO yet, so it is not checked; turn on Actions and the schedule (docs/setup.md, \"GitHub Pages\" step 4)"
             exit 0
           fi
           last="$(gh run list --workflow jekyll.yml --event schedule --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty')"

@@ -121,7 +121,7 @@ module PostLint
       next unless hit
       # Wrapped in raw, a post_url ships as a literal href; the fix is a URL.
       if line.match?(/\{%-?\s*(post_url|link)\b/)
-        "#{post.body_line + i}: Liquid #{line[/\{%-?\s*(post_url|link)/, 1]} in the body; link the post by its root-relative URL (/paper-reviews/.../slug.html, from the built site)"
+        "#{post.body_line + i}: Liquid #{line[/\{%-?\s*(post_url|link)/, 1]} in the body; link the post by its root-relative URL (/<section>/<topic>/YYYY/MM/DD/<slug>.html, from the built site)"
       else
         "#{post.body_line + i}: Liquid tag in the body; posts do not use Liquid, so wrap it in {% raw %} ... {% endraw %}"
       end
