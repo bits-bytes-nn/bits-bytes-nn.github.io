@@ -93,7 +93,9 @@ layout: default
         var tags = document.getElementById('post-tags');
         var narrow = window.matchMedia('(max-width: 767px)');
         tags.open = !narrow.matches;
-        narrow.addEventListener('change', function (e) { if (!e.matches) tags.open = true; });
+        // addListener: Safari before 14 has no addEventListener on a MediaQueryList.
+        var widened = function (e) { if (!e.matches) tags.open = true; };
+        if (narrow.addEventListener) narrow.addEventListener('change', widened); else narrow.addListener(widened);
         // Printed open: a closed <details> prints its summary alone.
         var before;
         window.addEventListener('beforeprint', function () { before = tags.open; tags.open = true; });
@@ -110,8 +112,9 @@ layout: default
       OPEN_MAX links in post_toc.rb) is open on a wide screen; a long one starts
       closed on every width, as it would push the article a screen down. On a
       phone even a short one would, so there it starts closed, set before the
-      first paint, and opens again should the screen widen (767px: below
-      $tablet). data-wide-open marks the list that is open wide.
+      first paint, and opens again should the screen widen, unless the reader
+      has opened or closed it (767px: below $tablet). data-wide-open marks
+      the list that is open wide.
     {%- endcomment -%}
     {%- assign toc = content | post_toc -%}
     {% if toc.size > 0 %}
@@ -141,8 +144,14 @@ layout: default
       var toc = document.getElementById('post-toc');
       if (!toc.hasAttribute('data-wide-open')) return;
       var narrow = window.matchMedia('(max-width: 767px)');
-      if (narrow.matches) toc.open = false;
-      narrow.addEventListener('change', function (e) { if (!e.matches) toc.open = true; });
+      if (!narrow.matches) return;
+      toc.open = false;
+      // Reopened on widening only while it is as this script left it: a list
+      // the reader opened or closed stays as they set it.
+      var touched = false;
+      toc.querySelector('summary').addEventListener('click', function () { touched = true; });
+      var widened = function (e) { if (!e.matches && !touched) toc.open = true; };
+      if (narrow.addEventListener) narrow.addEventListener('change', widened); else narrow.addListener(widened);
     })();</script>
     {% endif %}
 

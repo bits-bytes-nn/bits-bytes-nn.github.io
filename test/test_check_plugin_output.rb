@@ -212,13 +212,18 @@ class TestCheckPluginOutput < Minitest::Test
 
   # post.html opens the contents only when short (post_toc.rb's OPEN_MAX).
   def test_contents_start_open_only_when_short
-    list = ->(n, open) { %(<details id="post-toc" class="post-toc"#{" open" if open}><summary>Contents</summary><ul>#{%(<li><a href="#s">S</a></li>) * n}</ul></details>) }
+    list = lambda do |n, open, mark = open|
+      %(<details id="post-toc" class="post-toc"#{" open" if open}#{" data-wide-open" if mark}><summary>Contents</summary><ul>#{%(<li><a href="#s">S</a></li>) * n}</ul></details>)
+    end
     with = ->(details) { post_with('<article class="post-content">', "#{details}<article class=\"post-content\">") }
     max = PostTocFilter::OPEN_MAX
     assert_empty post_problems(with.call(list.call(max, true)))
     assert_empty post_problems(with.call(list.call(max + 1, false)))
     assert_match(/contents \(#{max + 1} links\) start open/, post_problems(with.call(list.call(max + 1, true))).join)
     assert_match(/contents \(3 links\) start closed/, post_problems(with.call(list.call(3, false))).join)
+    # data-wide-open exactly when open: the phone script acts on that mark.
+    assert_match(/contents open without data-wide-open/, post_problems(with.call(list.call(3, true, false))).join)
+    assert_match(/contents closed with data-wide-open/, post_problems(with.call(list.call(max + 1, false, true))).join)
   end
 
   # head.html falls back to the site's description, so a post_description.rb

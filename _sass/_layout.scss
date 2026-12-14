@@ -998,6 +998,7 @@ blockquote {
 	// The contents are not printed (above), open or closed.
 	.post-tags-disclosure > summary { display: none !important; }
 	.post-tags > .meta-label { display: inline-block !important; }
+	.post-tags { margin-top: 0 !important; } // the phone's gap under its summary
 
 	// Paper has no horizontal scroll: wrap code and shrink wide tables to fit, and
 	// shrink display math (a very wide equation can still clip). The cover's

@@ -509,8 +509,18 @@ class TestLintPosts < Minitest::Test
   # passed, its pair "complete" in the one language, with no twin to switch to.
   def test_a_one_language_site_has_no_translations
     spec = SPEC.merge("languages" => ["ko"])
-    assert_finding(/this site lists one language \(ko\), so no post may be a translation/, lint(front: "#{FRONT}translation_id: x\nlang: ko\n", spec: spec))
     assert_equal [], lint(front: "#{FRONT}lang: ko\n", spec: spec)
+    # One finding per post, across posts too: two posts sharing the id are not
+    # also told they are half a pair.
+    Dir.mktmpdir do |dir|
+      paths = %w[x y].map do |slug|
+        File.join(dir, "2026-01-01-#{slug}.md").tap { |p| File.write(p, "---\n#{FRONT}translation_id: x\nlang: ko\n---\nText.\n") }
+      end
+      found = PostLint.run(paths, spec, whole: true)
+      paths.each do |p|
+        assert_equal ["1: this site lists one language (ko), so no post may be a translation"], found[p]
+      end
+    end
   end
 
   # The site's language and at most one translation language: a third gets a

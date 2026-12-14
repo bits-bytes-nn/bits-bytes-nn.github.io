@@ -166,8 +166,9 @@ The live-sitemap check takes a sitemap URL ending in `.html` to be a post's
 A deployed post cannot simply be deleted: its URL is in the list and in the
 live sitemap, so every CI run fails, and the deploy that would drop it from
 the sitemap never happens. Redirect it instead. Delete the post and add its URL
-(and any `redirect_from` it had) to `redirect_from` on the post or page that
-replaces it, a newer post on the topic or its section page:
+(and any `redirect_from` it had) to `redirect_from` on the page that replaces
+it. Prefer a hand-written page, such as its section page
+(`paper-reviews.md`), to another post:
 
 ```yaml
 redirect_from:
@@ -175,7 +176,10 @@ redirect_from:
 ```
 
 The stub keeps the URL built, so its entry stays in the list, and inbound links
-and search results land on the replacement rather than a 404.
+and search results land on the replacement rather than a 404. A
+scholar-lens post is a poor target: regenerating it rewrites its front matter
+and can drop the `redirect_from`, and the check then fails on the retired URL.
+If you do point it at one, check `redirect_from` after every regeneration.
 
 ## scholar-lens
 

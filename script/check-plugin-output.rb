@@ -11,11 +11,11 @@
 #               no repeated id, JSON-LD that parses, no translation twin listed
 #   posts       what each _plugins/ hook adds: a description not the site's,
 #               published and modified times, citation field, previous/next
-#               and Related reading (the links
-#               the plugin ranks, not just the block), image sizes and loading,
-#               table wrappers; one BlogPosting JSON-LD block with its fields,
-#               the cover credit, block HTML kramdown parsed, no noindex,
-#               the contents open only when short
+#               and Related reading (the links the plugin ranks, not just the
+#               block), image sizes and loading, table wrappers; one
+#               BlogPosting JSON-LD block with its fields, the cover credit,
+#               block HTML kramdown parsed, no noindex, the contents open (and
+#               marked data-wide-open) only when short
 #   listings    the home pages, category, tag and topic pages each link posts,
 #               the home pages and the feed in posted order, search.json holds
 #               every post, every published URL is still built, and each
@@ -218,6 +218,12 @@ module SiteChecks
       if toc.key?("open") != want
         problems << "#{name}: contents (#{links} links) start #{want ? "closed" : "open"}; " \
                     "post_toc.rb opens them up to #{PostTocFilter::OPEN_MAX}"
+      end
+      # The phone script closes, and on widening reopens, only a list marked
+      # data-wide-open; on any other it would leave a short list open on a
+      # phone or reopen a long one.
+      if toc.key?("data-wide-open") != toc.key?("open")
+        problems << "#{name}: contents #{toc.key?("open") ? "open without" : "closed with"} data-wide-open"
       end
     end
 

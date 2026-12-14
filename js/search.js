@@ -35,11 +35,13 @@
   }
 
   // A one-character word ("3", "c") or a two-digit number ("13") is part of
-  // almost every post's other words ("13B", "llama", "2023"): "llama 3" found 31
-  // of 43 posts and marked the 3 in "13B". Such a word matches only where it is
-  // not between two letters or digits, so "Llama-3" and "3세대" still hold it.
-  // Longer words, and a single Korean syllable (particles attach to it), match
-  // anywhere.
+  // almost every post's other words ("13B", "llama", "2023"). Such a word
+  // matches only where it is not between two letters or digits, so "Llama-3"
+  // and "3세대" still hold it. That fixes the scoring and the marks, not the
+  // count: "llama 3" still matches 31 of 43 posts, which have a standalone 3
+  // somewhere ("3개"), but no longer scores "13B" as a 3 or marks the 3 in it,
+  // so the posts about Llama 3 rank first. Longer words, and a single Korean
+  // syllable (particles attach to it), match anywhere.
   var SHORT_WORD = /^(?:[a-z0-9]|[0-9]{2})$/;
   var ALNUM = /[a-z0-9]/;
 
@@ -185,8 +187,9 @@
   }
 
   // 0 when a word is missing from the post, else the sum of WEIGHTS for where
-  // each word was found. The subtitle is the title in another wording (a paper
-  // post's Korean title), so it scores as the title, once for the two.
+  // each word was found. The subtitle, the line under the title (a paper
+  // post's title in Korean, a one-line pitch on others), says what the post is
+  // about as the title does, so it scores as the title, once for the two.
   function score(doc, words) {
     var total = 0;
     for (var i = 0; i < words.length; i++) {

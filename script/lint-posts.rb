@@ -147,6 +147,10 @@ module PostLint
   def self.pairs(posts, spec)
     langs = languages(spec)
     found = Hash.new { |h, k| h[k] = [] }
+    # With under two languages there are no pairs: translation() already
+    # says, once per post, that none may be a translation.
+    return found if langs.size < 2
+
     posts.each do |post|
       suffix = langs.drop(1).find { |l| slug(post).end_with?("-#{l}") }
       found[post.path] << "1: an -#{suffix} post must set translation_id" if suffix && !post.data["translation_id"]

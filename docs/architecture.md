@@ -224,10 +224,12 @@ site.
   with the page, and runs any query typed while it downloads. It shows "Loading
   the search index…", and "Search could not load" on failure. It keeps the query
   in the address bar (`?q=`), so a search can be linked, and runs it on load.
-- A post matches when every query word is in its title, subtitle (a paper
-  post's Korean title), tags, category or body (not its date). A
-  one-character word or a two-digit number ("3", "13") matches only between
-  non-alphanumerics, so "llama 3" skips "13B"; other words match anywhere.
+- A post matches when every query word is in its title, subtitle (the line
+  under the title: a paper post's title in Korean, a one-line pitch on
+  others), tags, category or body (not its date). A one-character word or a
+  two-digit number ("3", "13") matches only between non-alphanumerics, so
+  "llama 3" no longer scores or marks the 3 in "13B"; it still matches every
+  post with a standalone 3 ("3개"). Other words match anywhere.
   A form with the short word glued on is found by its whole token: "qwen3",
   "12b", not "qwen 3" or "12 b".
   Matches rank by where the words are (`WEIGHTS`: title or subtitle, then tags, category,
