@@ -53,12 +53,15 @@ ruby .claude/skills/write-post/scripts/precheck.rb _posts/<date>-<slug>.md
 
 ## 4. 판정
 
-판정 기준은 scholar-lens의 평가 기준을 그대로 씁니다. 그래야 두 저장소의 글을 같은 기준으로 비교할 수 있습니다.
+판정 기준은 scholar-lens의 평가 기준을 그대로 씁니다. 그래야 두 저장소의 글을 같은 기준으로 비교할 수 있습니다. scholar-lens 체크아웃은 선택입니다. 경로는 `SCHOLAR_LENS`로 정하고, 정하지 않으면 이 저장소 옆의 `../scholar-lens`를 봅니다.
 
 ```bash
-git -C ~/Projects/scholar-lens fetch -q origin main
-git -C ~/Projects/scholar-lens show origin/main:eval/ARTIFACT_RUBRIC.md
+sl="${SCHOLAR_LENS:-../scholar-lens}"
+git -C "$sl" fetch -q origin main
+git -C "$sl" show origin/main:eval/ARTIFACT_RUBRIC.md
 ```
+
+체크아웃이 없으면 아래 기준 이름(A~F, T1~T3, I1)의 뜻대로 채점하고, 판정 결과에 기준 파일 없이 채점했다고 적습니다.
 
 - 공통 기준 A~F(구조, 표현, 연결, 적재적소의 친절함, 시각 요소, 환각 없음)로 채점합니다. 기준 G는 scholar-lens가 만드는 글의 마크업 규칙이라 제외합니다. 이 블로그의 마크업은 빌드 게이트가 확인합니다.
 - Tech Guides는 같은 파일의 T1~T3을 더합니다.

@@ -36,18 +36,27 @@ merge deploys.
 4. **Check a change the way CI does:** the commands are in
    [docs/operations.md](docs/operations.md#checks-before-pushing).
 
+## Run your own blog
+
+The engine (layouts, plugins, checks, workflows) is MIT and meant to be
+forked; the posts and images are this site's. [docs/setup.md](docs/setup.md)
+walks through it: the Pages settings, the `_config.yml` keys to change, the
+files to empty, and the optional features to keep or turn off. Issues and pull
+requests for the engine are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Documentation
 
 | Read | For |
 |---|---|
+| [docs/setup.md](docs/setup.md) | making a fork your own blog: settings, files to replace, optional features |
 | [docs/writing.md](docs/writing.md) | writing a post: front matter, dates, categories and covers, tags, translations, math, images, the lint |
 | [docs/operations.md](docs/operations.md) | the checks, CI and deploy, recovering a failed deploy, recording published URLs, scholar-lens, Search Console, troubleshooting |
 | [docs/architecture.md](docs/architecture.md) | how the build works: pipeline, plugins, URLs and listings, head and feed, search, styles, math, validation, known limits |
 
 ## License
 
-Code is MIT; the writing (posts and their diagrams) is CC BY 4.0. Figures and
-images by others keep their own terms, credited where they appear. Details,
-including the James Webb cover credits (ESA/Webb, CC BY 4.0), are in
-[LICENSE](LICENSE). Built on the
+Code is MIT ([LICENSE](LICENSE)); the writing (posts and their diagrams) is
+CC BY 4.0. Figures and images by others keep their own terms, credited where
+they appear. Details, including the James Webb cover credits (ESA/Webb, CC BY
+4.0) and what a fork may not reuse, are in [NOTICE.md](NOTICE.md). Built on the
 [Centrarium](https://github.com/bencentra/centrarium) Jekyll theme.

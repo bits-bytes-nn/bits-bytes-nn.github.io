@@ -27,7 +27,7 @@ bundle exec jekyll build --strict-front-matter \
 bundle exec htmlproofer /tmp/site-verify --disable-external \
   --allow-hash-href --no-ignore-empty-alt                   # internal links, images, anchors, https, alt text
 script/validate-site.sh /tmp/site-verify                    # sitemap, feed, metadata, JSON-LD, plugin output
-shellcheck script/*.sh assets/images/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.yml
+shellcheck script/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.yml
 ```
 
 - `test/` covers the pure logic in `_plugins/` (one file per plugin) and
@@ -61,9 +61,10 @@ shellcheck script/*.sh assets/images/*.sh && actionlint .github/workflows/*.yml 
 - `jekyll.yml` runs are grouped per ref: a new commit cancels the PR's previous
   run, and a started `main` run always finishes. `workflow-lint.yml` cancels
   any superseded run.
-- `external-links.yml` ignores 403/429/999 (bot walls and rate limits) and two
-  hosts that fail any scripted request while working in a browser; its comment
-  says which.
+- `external-links.yml` ignores 403/429/999 (bot walls and rate limits), the
+  site's own origin (`url` in `_config.yml`), and the hosts listed in
+  `script/external-links-ignore.txt`, which fail any scripted request while
+  working in a browser; the file says why for each.
 
 ## Citation counts
 
@@ -104,7 +105,8 @@ is wrong: "Site health: daily build" when the build or deploy failed or the
 citation fetch reported an error, and "Site health: weekly checks" when a link
 is dead or the daily build has not succeeded in three days. A repeat adds a
 comment with the run's link; the next healthy run closes the issue. Push and PR
-runs never open one; they fail where someone sees them.
+runs never open one; they fail where someone sees them. In a repository with
+issues turned off (a fork, by default) the job skips with a notice in the run.
 
 An update `dependabot-auto-merge.yml` merges starts no push run (GitHub starts
 no workflow for its own token's events), so it deploys with the next daily
@@ -135,6 +137,10 @@ the live `sitemap.xml` (`CHECK_LIVE_SITEMAP` in `jekyll.yml`), so a post is
 protected from its first deploy even if nobody records it; when the live
 sitemap cannot be fetched, that part is skipped with a warning.
 
+A new fork starts with this site's list: empty it down to its header (the
+lines before the first URL) and set `url` in `_config.yml` to the fork's own
+site, or the check fails on every one of this site's posts and says so.
+
 Record new URLs to the list after a post merges, and again after a move (the
 new URL alongside the old one in `redirect_from`). `--record` reads the posts
 through Jekyll, so no build is needed (the site directory argument is required
@@ -145,6 +151,9 @@ bundle exec ruby script/check-plugin-output.rb _site --record
 ```
 
 ## scholar-lens
+
+*This site's operations: a fork without scholar-lens skips this section (see
+[setup.md](setup.md#optional-features)).*
 
 scholar-lens generates paper reviews, summaries, surveys and tech guides as PRs
 here, and keeps a copy of `_data/post_conventions.yml`; its CI fails when the
@@ -159,6 +168,9 @@ parsed data of the two differs (a comment-only change does not trip it).
 - A hand fix to a generated post: see [writing.md](writing.md#where-posts-come-from).
 
 ## Search Console
+
+*This site's operations. A fork verifies its own property and deletes this
+site's verification files (see [setup.md](setup.md#files-to-delete-or-empty)).*
 
 The property is the URL prefix `https://bits-bytes-nn.github.io/`, verified by
 the `google*.html` file at the site root (`naver*.html` does the same for

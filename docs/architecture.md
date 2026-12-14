@@ -42,22 +42,24 @@ the citation counts the build printed) runs in the reader's browser.
 ## Repository layout
 
 ```
-_posts/              posts: YYYY-MM-DD-slug.md, English twins as -en.md
+_posts/              posts: YYYY-MM-DD-slug.md, translations as -<lang>.md (-en)
 _layouts/            default → post / page; redirect (old-URL stubs)
 _includes/           head, header, footer, nav_links, cover, category-posts,
                      language_switcher, related_posts, page_divider, icon (inline SVG)
 _plugins/            build-time Ruby, one concern per file (see Plugins)
 _sass/               _layout, _post, _tags, _search, _syntax, _dark, base/ (tokens, mixins)
 _data/               post_conventions.yml (the conventions, shared with
-                     scholar-lens), covers.yml (cover credits),
+                     scholar-lens), covers.yml (cover credits and licenses),
+                     i18n.yml (the words that follow a post's language),
                      citation_ids.yml (Semantic Scholar records); citations.json
                      is fetched before the build, not in Git
 css/ js/             main.scss; main.js, search.js, citations.js
 assets/images/       covers (+ -960/-1280 JPEG and WebP copies), figures, diagrams
 feed.xml search.json the Atom feed and the search index, as Liquid pages
 script/              lint-posts.rb, validate-site.sh, check-plugin-output.rb,
-                     published-urls.txt, cover-variants.sh, fetch-citations.rb,
-                     report-health.sh
+                     published-urls.txt, cover-variants.sh, render-diagrams.sh,
+                     fetch-citations.rb, report-health.sh,
+                     external-links-ignore.txt
 citations.json       the counts the build printed, published for the next build
 test/                minitest for _plugins/, the scripts and _config.yml (fixtures/
                      a minimal built site); js/ node tests for the browser scripts
@@ -69,8 +71,8 @@ docs/                these documents and their diagrams
 
 Top-level pages: `index.html` (home), the five section pages
 (`paper-reviews.md` and so on), `categories.html`, `tags.html`, `search.md`,
-`about.md` and `404.html`. `README*`, `docs/`, `script/` and `test/` are
-excluded from the site.
+`about.md` and `404.html`. `README*`, `LICENSE`, `NOTICE.md`,
+`CONTRIBUTING.md`, `docs/`, `script/` and `test/` are excluded from the site.
 
 ## Build pipeline
 
@@ -109,7 +111,7 @@ and safe to delete.
 | Plugin | Kind | Does |
 |---|---|---|
 | `posted_date.rb` | `:post_read`, and a `Document#<=>` override | `posted_at` = the file-name day when later than `date:`, else `date:`. Posts compare by it, so `site.posts`, `site.tags`, `site.categories`, pagination and everything iterating them are in posting order. Sets `last_modified_at` to a later file-name day, or a later `modified:` |
-| `legacy_urls.rb` | `:post_read` | adds the pre-2026-10-11 URL (`/paper%20reviews/…`) of each older post to `redirect_from` |
+| `legacy_urls.rb` | `:post_read` | adds the old URL (`/paper%20reviews/…`) of each post dated before `legacy_urls_before` in `_config.yml` (2026-10-11 here) to `redirect_from`; off when that key is unset |
 | `citations.rb` | `:post_read` | sets `citation_id` (the Semantic Scholar id) on each post with a `paper_doi`, unless `_data/citation_ids.yml` maps it to `null`, and `citation` from `_data/citations.json`; fails the build on a bad `citation_ids.yml` entry (see [Citation counts](#search)) |
 | `translations.rb` | `:post_read`, `listed` filter | sets `page.translation` (the other post of a pair, for the language switcher and `hreflang`) and hides the twin from every listing; `listed` drops hidden posts |
 | `post_description.rb` | `:pre_render`, filter | derives `description` from the first prose paragraph |
@@ -156,14 +158,19 @@ filters behind `defined?(Jekyll::Hooks)` or `defined?(Liquid::Template)`, so
   `site.ui_lang`. The layouts put `lang="{{ site.ui_lang }}"` on the containers
   of that text (header, footer, post meta, TOC heading, previous/next, share),
   and a post title inside one carries its own `lang`, so a screen reader
-  switches voice for each.
-- **Listings.** Every type page starts from `site.categories['<Type>']`; the
-  Paper Reviews page then groups by topic (filtering by type first: grouping by
-  topic across types would pull in, say, an Insights post on the same topic).
-  `/categories/` lists every post under its type and its topic, in the order
-  `_data/post_conventions.yml` gives them.
-  The other four list flat through `_includes/category-posts.html`, with an
-  empty-state line. Every listing goes through `| listed`, which drops the
+  switches voice for each. What follows a post's language instead (the
+  language switcher's label, `og:locale`, and the labels a screen reader says
+  for the image viewer and for tables, code and formulas that scroll) is in
+  `_data/i18n.yml`, keyed by language code. `js/main.js` has front matter so
+  that Jekyll writes those strings into it; `head.html` writes the formula
+  labels into the MathJax setup.
+- **Listings.** Every type page lists through `_includes/category-posts.html`,
+  which starts from `site.categories['<Type>']` and shows an empty-state line
+  when there is none. The Paper Reviews page passes `by_topic=true` and is
+  grouped by topic (filtering by type first: grouping by topic across types
+  would pull in, say, an Insights post on the same topic); the other four list
+  flat. `/categories/` lists every post under its type and its topic, in the order
+  `_data/post_conventions.yml` gives them. Every listing goes through `| listed`, which drops the
   hidden twin of a pair; jekyll-paginate skips `hidden` itself. Anchors on both
   sides use `slugify`.
 
@@ -178,11 +185,12 @@ filters behind `defined?(Jekyll::Hooks)` or `defined?(Liquid::Template)`, so
   the home page. Values taken from post content are written with `<` escaped,
   so a `</script>` in text cannot end the block.
 - `hreflang` for translation pairs; on both posts, `x-default` points at the
-  English twin.
+  post in `x_default`'s language (`_data/i18n.yml`; English here).
+- `og:locale` from the page language's `locale` in `_data/i18n.yml`.
 - The saved theme, applied before first paint by an inline script.
-- Google Fonts, loaded without blocking the first paint
-  (`media="print" onload`), with metric-matched local fallbacks
-  ([Styles](#styles)).
+- The web fonts (`fonts_css` in `_config.yml`, Google Fonts here), loaded
+  without blocking the first paint (`media="print" onload`), with
+  metric-matched local fallbacks ([Styles](#styles)).
 
 `feed.xml` is the site's Atom feed: jekyll-feed 0.18's template cut to what the
 site uses, iterating `site.posts`, so entries are in posting order and dated by
@@ -334,7 +342,9 @@ Five layers, each catching what the others cannot:
    previous/next links the plugins chose; cover credits; unique ids; no
    authoring files shipped; and every recorded URL, and every post URL in the
    live sitemap, still built. A check must find what it checks, so markup it
-   no longer recognises fails instead of passing.
+   no longer recognises fails instead of passing. A site with no posts yet (a
+   new fork) passes the lint and this check with a notice, and a category page
+   with no post yet may list none.
 
 `_config.yml` sets `future: true`, so a post dated later in the day still builds
 in a morning merge, and `strict_filters`, so an unknown Liquid filter fails the
