@@ -116,7 +116,7 @@ and safe to delete.
 | `translations.rb` | `:post_read`, `listed` filter | sets `page.translation` (the other post of a pair, for the language switcher and `hreflang`) and hides the twin from every listing; `listed` drops hidden posts |
 | `post_description.rb` | `:pre_render`, filter | derives `description` from the first prose paragraph |
 | `related_posts.rb` | `:pre_render` | ranks related posts by shared tags (weights at the top of the file) and sets the previous/next post in posting order, same language, never the twin |
-| `post_toc.rb` | filter | the post's table of contents: its `h2`s, each with its `h3`s when there are few `h2`s; empty under three entries. `post.html` renders it, so it is there before any script and without one, open on a wide screen and closed on a phone |
+| `post_toc.rb` | filter | the post's table of contents: its `h2`s, each with its `h3`s when there are fewer than five `h2`s; empty under three entries. `post.html` renders it, so it is there before any script and without one, open on a wide screen and closed on a phone |
 | `label.rb` | filter | a tag or category as shown: hyphens to spaces. Every page that shows one, and `search.json`, use it |
 | `reading_time.rb` | filter | reading time for mixed Korean and English |
 | `search_index.rb` | filter | `plain_text` for `search.json` (see [Search](#search)) |

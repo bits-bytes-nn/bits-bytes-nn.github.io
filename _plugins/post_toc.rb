@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 #
 # Liquid filter: {{ content | post_toc }} → the post's table of contents, one
-# { "id", "text", "num", "children" } per <h2 id> in the rendered body. A post
-# with fewer than MIN h2s but sections inside them gets its h3s too, as each
-# h2's `children`, so a long post split into two parts still has a contents
-# list. Empty when there are fewer than MIN entries in all: too short to need
-# one, and _layouts/post.html shows none.
+# { "id", "text", "num", "children" } per <h2 id> in the rendered body. When
+# the h2s alone list fewer than SHORT entries, the h3s come too, as each h2's
+# `children`: a long post in two to four parts (RAPTOR's two, Llama 2's three
+# over 47 h3s) still gets a contents list worth opening. Empty when there are
+# fewer than MIN entries in all: too short to need one, and _layouts/post.html
+# shows none.
 #
 # Built at build time, so the list is in the first paint (filled by a script it
 # would push the article down) and there without JavaScript.
@@ -18,11 +19,12 @@ module PostTocFilter
   HEADING = %r{<h([23])\b[^>]*\sid="([^"]+)"[^>]*>(.*?)</h\1>}m.freeze
   SELF_NUMBERED = /\A\s*\d+[.)]\s/.freeze
   MIN = 3
+  SHORT = 5
 
   def post_toc(html)
     heads = html.to_s.scan(HEADING).map { |level, id, inner| [level.to_i, id, inner.gsub(/<[^>]+>/, "").strip] }
     top = heads.select { |level, _, _| level == 2 }
-    heads = top if top.size >= MIN
+    heads = top if top.size >= SHORT
     # An h3 before the first h2 has no section to sit under: list it as one.
     first_h2 = heads.index { |level, _, _| level == 2 } || heads.size
     heads = heads.each_with_index.map { |(level, id, text), i| [i < first_h2 ? 2 : level, id, text] }
