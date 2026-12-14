@@ -92,9 +92,9 @@ jobs:
         # External links are skipped (slow, flaky) but must be https; hash-only
         # hrefs are allowed. An empty alt fails: `![](…)` renders one, which a
         # screen reader skips and the lightbox has no caption for.
-        # script/htmlproofer.sh strips the Pages base_path (--swap-urls) so
-        # absolute /baseurl/... links resolve against _site/ regardless of what
-        # base_path the build used.
+        # script/htmlproofer.sh checks the build under the Pages base_path, as
+        # Pages serves it, so a /base_path/... link resolves and one without
+        # the base path fails.
         run: |
           script/htmlproofer.sh ./_site \
             --disable-external \

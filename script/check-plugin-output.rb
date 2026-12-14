@@ -82,13 +82,19 @@ module SiteChecks
   end
 
   # A link's target as an unescaped site path ("/a/b.html"), or nil when it
-  # leads off the site. `url` and `baseurl` are the site's.
+  # leads off the site. `url` and `baseurl` are the site's. Under a base path
+  # (a project site), a root-relative link without it leads off the site too:
+  # Pages answers it with a 404.
   def site_path(href, url, baseurl)
     path = href.to_s.strip.sub(/[?#].*\z/m, "")
     path = path.delete_prefix(url) if !url.to_s.empty? && path.start_with?("#{url}/")
     return nil unless path.start_with?("/") && !path.start_with?("//")
 
-    path = path.delete_prefix(baseurl) if !baseurl.to_s.empty? && path.start_with?("#{baseurl}/")
+    unless baseurl.to_s.empty?
+      return nil unless path.start_with?("#{baseurl}/")
+
+      path = path.delete_prefix(baseurl)
+    end
     unescape(path)
   end
 

@@ -180,6 +180,10 @@ class TestCheckPluginOutput < Minitest::Test
     assert_equal "/paper reviews/p.html", SiteChecks.site_path("/paper%20reviews/p.html", URL, "")
     assert_nil SiteChecks.site_path("https://other.org/p.html", URL, "")
     assert_nil SiteChecks.site_path("//cdn.org/p.html", URL, "")
+    # Under a base path, a link without it 404s on Pages.
+    assert_nil SiteChecks.site_path("/p.html", URL, "/blog")
+    assert_nil SiteChecks.site_path("#{URL}/p.html", URL, "/blog")
+    assert_equal "/p.html", SiteChecks.site_path("/p.html", URL, "")
   end
 
   # --- post hooks -------------------------------------------------------------

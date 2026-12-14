@@ -33,11 +33,13 @@ shellcheck script/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.y
 - `test/` covers the pure logic in `_plugins/` (one file per plugin) and
   `script/lint-posts.rb`; the plugins guard their Jekyll registrations behind
   `defined?`, so the tests load them without a site. **A change in `_plugins/` changes every page**, so add a test case first.
-- `script/htmlproofer.sh` runs htmlproofer with `--swap-urls "^<base path>:"`
-  added for a site built under a base path (a project site): `BASE_PATH` when
-  set, else `baseurl` in `_config.yml`. For a user site like this one it adds
-  nothing. Build with a `--baseurl` other than the config's? Pass the same
-  value as `BASE_PATH` to it and to `validate-site.sh`.
+- `script/htmlproofer.sh` checks the site the way Pages serves it. For a site
+  built under a base path (a project site; `BASE_PATH` when set, else
+  `baseurl` in `_config.yml`) it copies the build to `<tmp>/<base path>/` and
+  checks that, so a link without the base path fails as it would 404 live. For
+  a user site like this one it checks the build in place. Build with a
+  `--baseurl` other than the config's? Pass the same value as `BASE_PATH` to
+  it and to `validate-site.sh`.
 - CI also fetches the citation counts before the build (see
   [Citation counts](#citation-counts)), passes the Pages base path as
   `BASE_PATH`, and sets `CHECK_LIVE_SITEMAP=1` (see

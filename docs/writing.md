@@ -227,8 +227,11 @@ Write `$$…$$` for inline and display math alike, and set `use_math: true`.
 
 ## Images and diagrams
 
-- Images and diagrams go flat in `assets/images/`, referenced by absolute path
-  (`/assets/images/<name>.png`). Some older posts use `assets/<slug>/`.
+- Images and diagrams go flat in `assets/images/`, referenced by a
+  root-relative path (`/assets/images/<name>.png`); link another page the same
+  way (`/about/`). On a site with a base path (a project site),
+  `_plugins/base_path_links.rb` prefixes `baseurl` to those links in the
+  built page; here it has none. Some older posts use `assets/<slug>/`.
 - Every image needs real alt text; the build rejects an empty one. The alt also
   becomes the lightbox caption.
 - A figure from someone else needs a visible credit line under it, with the

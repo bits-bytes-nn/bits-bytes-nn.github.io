@@ -181,6 +181,10 @@ credits; their entries already carry the license.
 ## Check it
 
 Run the gates in [operations.md](operations.md#checks-before-pushing) before you
-push. They work for a project site as written: `script/htmlproofer.sh` strips
-`baseurl` from the links it checks. On a site with no posts, the lint and `validate-site.sh` print a notice
-and pass; a section page with no posts shows its empty-state line.
+push. They work for a project site as written: `script/htmlproofer.sh` checks
+the build under `baseurl`, as Pages serves it, so a link that leaves the base
+path out fails there. In a post, write links and images root-relative as on a
+user site (`/assets/images/x.png`, `/about/`): `_plugins/base_path_links.rb`
+adds `baseurl` to them. In a template, prepend `site.baseurl` yourself. On a
+site with no posts, the lint and `validate-site.sh` print a notice and pass;
+a section page with no posts shows its empty-state line.
