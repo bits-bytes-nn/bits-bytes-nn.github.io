@@ -18,11 +18,12 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - LICENSE
-  # Diagram sources and their render script are authoring inputs, not site
-  # assets. Without these they get copied into _site and served publicly.
+  - NOTICE.md
+  - CONTRIBUTING.md
+  # Diagram sources are authoring inputs, not site assets (their render script
+  # is in script/). Without these they get copied into _site and served publicly.
   - "**/*.excalidraw"
   - "**/*.drawio"
-  - assets/images/render-diagrams.sh
   # The READMEs' banner; the site itself uses my_header_image.jpg.
   - assets/my_header_image_full.jpg
   - script/
@@ -53,22 +54,31 @@ baseurl: ''
 url: https://bits-bytes-nn.github.io
 # Post URLs embed :year/:month/:day, and front-matter dates carry no offset, so
 # without this Jekyll resolves them in the *build machine's* timezone. CI runs in
-# UTC while local machines here run in KST (+9), so a local build would move
-# afternoon-dated posts onto the next day and 404 their live URLs. Pinned to UTC
-# because every published URL was built that way.
+# UTC, so a local build in another timezone (this site's author writes in UTC+9)
+# would move afternoon-dated posts onto the next day and 404 their live URLs.
+# Pinned to UTC because every published URL was built that way.
 timezone: UTC
-# Build posts dated later than the build. Insights posts are dated 12:00 on their
-# day (21:00 KST), so a same-day merge in the Korean morning would otherwise
-# deploy without the post until the next daily build.
+# Build posts dated later than the build. Insights posts are dated 12:00 UTC on
+# their day, so a same-day merge earlier than that would otherwise deploy
+# without the post until the next daily build.
 future: true
 # Slugified, so "Paper Reviews" becomes paper-reviews/ rather than the
 # space-escaped paper%20reviews/ that plain `:categories` produces. Posts first
 # published under the old form redirect from it — see _plugins/legacy_urls.rb.
 permalink: /:slugified_categories/:year/:month/:day/:title:output_ext
+# The day the permalink above replaced plain `:categories`: a post whose file
+# name dates before it gets a redirect stub at its old URL. A new site, which
+# never had the old URLs, leaves it unset.
+legacy_urls_before: "2026-10-11"
 redirect_from:
   json: false  # no consumer for the redirects.json index
 cover: /assets/my_header_image.jpg
 logo: /assets/my_logo.png
+# The web-font stylesheet (_includes/head.html). Only the weights actually
+# used: sans 400 body, 500/600/700 labels (500 is Noto Sans KR's; Source Sans
+# Pro has none), serif 700 headings. Unset, the fallback faces in
+# _sass/base/_typography.scss show and no font loads.
+fonts_css: https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&family=Source+Sans+Pro:wght@400;600;700&family=Source+Serif+Pro:wght@700&display=swap
 
 # No css/main.css.map in the published site; it only maps to the Sass sources,
 # which are not published either.
@@ -102,6 +112,9 @@ paginate: 5
 paginate_path: /page/:num/
 
 ga_tracking_id: G-MRH9Z5ETSQ
+# The footer's "Privacy" link, to the notice that says what Analytics collects
+# (about.md, "Privacy"). Unset, the footer shows none.
+privacy_url: /about/#privacy
 
 social:
   # Contact: GitHub - LinkedIn - Threads (in order)

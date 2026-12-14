@@ -22,7 +22,7 @@
 # Paths are derived from this script's location so it runs on any machine
 # (macOS laptop, Linux dev box) without editing.
 set -e
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo"
 # @resvg/resvg-js lives in the excalidraw-to-png install, wherever that is.
 e2p="$(readlink -f "$(command -v excalidraw-to-png)")"

@@ -1,3 +1,6 @@
+---
+# Front matter, so Jekyll fills in the spoken strings from _data/i18n.yml.
+---
 // Site behaviors: theme toggle, code-copy, mobile menu, nav highlight,
 // sticky-nav class and image zoom (GLightbox). The table of contents is built
 // at build time (_plugins/post_toc.rb).
@@ -189,7 +192,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Image zoom (GLightbox reads .glightbox elements). On close, focus returns to
   // the image that opened it, so a screen reader keeps its place.
-  var english = document.documentElement.lang.indexOf('en') === 0;
+  // Spoken, never shown, so in the page's language (_data/i18n.yml), the
+  // site's for a language it does not list.
+  var i18n = {{ site.data.i18n | jsonify }};
+  var pageLang = document.documentElement.lang;
+  var words = i18n[pageLang] || i18n[pageLang.split('-')[0]] || i18n[{{ site.lang | jsonify }}] || {};
+  function say(key, n) { return String(words[key] || '').replace('{n}', n); }
 
   // GLightbox's script and stylesheet load async (_includes/footer.html), so
   // either may arrive after this. Set up once both have: opened before its CSS
@@ -241,7 +249,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var box = document.querySelector('.glightbox-container');
       if (box) {
         box.setAttribute('aria-modal', 'true');
-        box.setAttribute('aria-label', english ? 'Image viewer' : '이미지 보기');
+        box.setAttribute('aria-label', say('image_viewer'));
       }
       focusClose();
       syncArrows();
@@ -253,14 +261,13 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Spoken, never shown, so in the page's language: a Korean voice reading
-  // "Table, scrollable" is unintelligible. (The visible chrome stays English.)
+  // In the page's language (`words`): a Korean voice reading "Table,
+  // scrollable" is unintelligible. (The visible chrome stays in ui_lang.)
   // Numbered, so a reader's landmark list tells one table from the next.
   function scrollerLabel(el) {
     var code = el.tagName === 'PRE';
     var n = Array.prototype.indexOf.call(document.querySelectorAll(code ? '.post-content pre' : '.post-content .table-container'), el) + 1;
-    if (code) return english ? 'Code block ' + n + ', scrollable' : '코드 블록 ' + n + ', 가로 스크롤';
-    return english ? 'Table ' + n + ', scrollable' : '표 ' + n + ', 가로 스크롤';
+    return say(code ? 'code_block' : 'table', n);
   }
 
   // A horizontally scrolling box can only be scrolled by keyboard if it is

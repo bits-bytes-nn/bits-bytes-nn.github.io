@@ -10,7 +10,7 @@ class TestConfig < Minitest::Test
 
   # Post permalinks embed :year/:month/:day and front-matter dates carry no
   # offset, so an unset `timezone` resolves them in the build machine's
-  # timezone: a build from KST instead of CI's UTC moves afternoon-dated posts
+  # timezone: a build in UTC+9 instead of CI's UTC moves afternoon-dated posts
   # a day.
   def test_pins_a_timezone
     refute_empty CONFIG["timezone"].to_s.strip, "_config.yml sets no timezone; post URLs depend on the build machine"
