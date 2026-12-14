@@ -54,7 +54,7 @@ shellcheck script/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.y
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `jekyll.yml` | PRs to `main`, pushes to `main`, daily 20:41 UTC, manual | tests → lint → citation counts → production build → htmlproofer → validate-site; on `main` only, deploys to GitHub Pages (the daily run refreshes the citation counts). A scheduled run reports to a [health issue](#site-health-issues) |
+| `jekyll.yml` | PRs to `main`, pushes to `main`, daily 20:41 UTC, manual | tests → node tests → lint → citation counts → production build → htmlproofer → validate-site; on `main` only, deploys to GitHub Pages (the daily run refreshes the citation counts). A scheduled run reports to a [health issue](#site-health-issues) |
 | `workflow-lint.yml` | PRs and pushes to `main`, manual | actionlint and shellcheck |
 | `external-links.yml` | Mondays, manual | htmlproofer with external links on (a failing check runs once more a minute later), and that the daily build succeeded in the last three days; reports to a health issue, blocks nothing |
 | Dependabot | weekly, a release at least 3 days old | PRs for GitHub Actions and gems |
@@ -151,11 +151,35 @@ site, or the check fails on every one of this site's posts and says so.
 Record new URLs to the list after a post merges, and again after a move (the
 new URL alongside the old one in `redirect_from`). `--record` reads the posts
 through Jekyll, so no build is needed (the site directory argument is required
-but unused), and prints what it added:
+but unused, and need not exist), and prints what it added:
 
 ```bash
 bundle exec ruby script/check-plugin-output.rb _site --record
 ```
+
+The live-sitemap check takes a sitemap URL ending in `.html` to be a post's
+(`permalink` ends in `:output_ext` in `_config.yml`), so a listing page such as
+`/page/7/`, which goes when posts do, is not held to it.
+
+### Retiring a post
+
+A deployed post cannot simply be deleted: its URL is in the list and in the
+live sitemap, so every CI run fails, and the deploy that would drop it from
+the sitemap never happens. Redirect it instead. Delete the post and add its URL
+(and any `redirect_from` it had) to `redirect_from` on the page that replaces
+it. Prefer a hand-written page, such as its section page
+(`paper-reviews.md`), to another post:
+
+```yaml
+redirect_from:
+  - /paper-reviews/language-models/2024/01/05/old-post.html
+```
+
+The stub keeps the URL built, so its entry stays in the list, and inbound links
+and search results land on the replacement rather than a 404. A
+scholar-lens post is a poor target: regenerating it rewrites its front matter
+and can drop the `redirect_from`, and the check then fails on the retired URL.
+If you do point it at one, check `redirect_from` after every regeneration.
 
 ## scholar-lens
 

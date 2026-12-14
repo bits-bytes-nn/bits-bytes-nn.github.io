@@ -41,11 +41,12 @@ module CitationFetch
   end
 
   # The Semantic Scholar ids to ask for, from posts' `data` (Jekyll's, after
-  # _plugins/citations.rb): nil when no post gives a paper_doi, so there is
-  # nothing to fetch. Raises when paper posts carry no id, which means the
-  # plugin did not run.
-  def self.ids(posts)
-    return nil if posts.none? { |post| post.data["paper_doi"] }
+  # _plugins/citations.rb): nil when there is nothing to fetch, because no post
+  # gives a paper_doi or each one's is in `no_record` (mapped to null in
+  # _data/citation_ids.yml: not asked for). Raises when the other paper posts
+  # carry no id, which means the plugin did not run.
+  def self.ids(posts, no_record = [])
+    return nil if posts.none? { |post| post.data["paper_doi"] && !no_record.include?(post.data["paper_doi"]) }
 
     ids = posts.filter_map { |post| post.data["citation_id"] }.uniq
     raise ArgumentError, "no post has a citation_id; is _plugins/citations.rb loaded?" if ids.empty?
@@ -161,13 +162,15 @@ if $PROGRAM_NAME == __FILE__
   site.reset
   site.read
   ids = begin
-    CitationFetch.ids(site.posts.docs)
+    no_record = (site.data["citation_ids"] || {}).select { |_, id| id.nil? }.keys
+    CitationFetch.ids(site.posts.docs, no_record)
   rescue ArgumentError => e
     abort "fetch-citations: #{e.message}"
   end
-  # A site without paper posts (a fork that writes none) has nothing to ask for.
+  # A site without paper posts (a fork that writes none), or whose papers
+  # Semantic Scholar has none of, has nothing to ask for.
   if ids.nil?
-    puts "Notice: no post gives a paper_doi; no citation counts to fetch."
+    puts "Notice: no post gives a paper_doi Semantic Scholar has (_data/citation_ids.yml); no citation counts to fetch."
     exit 0
   end
 

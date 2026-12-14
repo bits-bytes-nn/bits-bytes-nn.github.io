@@ -94,13 +94,15 @@ Top-level pages: `index.html` (home), the five section pages
    `description`; `related_posts.rb` picks "Related reading" and the
    previous/next posts.
 5. **Render.** kramdown turns Markdown into HTML (Rouge highlights code);
-   `safe_post_html.rb` (`:post_convert`) fails the build if that HTML holds
-   markup that runs code; then Liquid wraps it: `_layouts/default.html` (head, header, footer) around
+   the `:post_convert` hooks, by file name, rewrite and check it:
+   `base_path_links.rb` prefixes the base path to root-relative URLs, and
+   `safe_post_html.rb` fails the build if the HTML holds markup that runs
+   code; then Liquid wraps it: `_layouts/default.html` (head, header, footer) around
    `post.html` or `page.html`, with fragments from `_includes/`.
-6. **`:post_render` hooks** rewrite the finished HTML of every page:
-   `lazy_images.rb` (`loading="lazy"`), `image_dimensions.rb` (`width` and
-   `height` from the image files) and `scrollable_tables.rb` (a scroll box per
-   table).
+6. **`:post_render` hooks** rewrite the finished HTML of every page, in the
+   order the files load: `image_dimensions.rb` (`width` and `height` from the
+   image files), `lazy_images.rb` (`loading="lazy"`) and
+   `scrollable_tables.rb` (a scroll box per table).
 7. **Write** to `_site/<category>/<topic>/YYYY/MM/DD/<slug>.html`.
 
 `_site/`, `.jekyll-cache/` and `.sass-cache/` are build output, ignored by git
@@ -116,9 +118,9 @@ and safe to delete.
 | `translations.rb` | `:post_read`, `listed` filter | sets `page.translation` (the other post of a pair, for the language switcher and `hreflang`) and hides the twin from every listing; `listed` drops hidden posts |
 | `post_description.rb` | `:pre_render`, filter | derives `description` from the first prose paragraph |
 | `related_posts.rb` | `:pre_render` | ranks related posts by shared tags (weights at the top of the file) and sets the previous/next post in posting order, same language, never the twin |
-| `post_toc.rb` | filter | the post's table of contents: its `h2`s, each with its `h3`s when there are few `h2`s; empty under three entries. `post.html` renders it, so it is there before any script and without one, open on a wide screen and closed on a phone |
+| `post_toc.rb` | filter | the post's table of contents: its `h2`s, each with its `h3`s when there are fewer than five `h2`s; empty under three entries. `post.html` renders it, so it is there before any script and without one. Up to `OPEN_MAX` links (20) it is open on a wide screen and closed on a phone; a longer list starts closed on every width (`toc_links`, `toc_open`) |
 | `label.rb` | filter | a tag or category as shown: hyphens to spaces. Every page that shows one, and `search.json`, use it |
-| `reading_time.rb` | filter | reading time for mixed Korean and English |
+| `reading_time.rb` | filter | reading time for mixed Korean and English, of the prose only: code blocks (`<pre>`) and math (`search_index.rb`'s delimiters) are not counted |
 | `search_index.rb` | filter | `plain_text` for `search.json` (see [Search](#search)) |
 | `safe_post_html.rb` | `:post_convert` | fails the build when a post's converted body holds an active element (`<script>`, `<style>`, `<form>`, …), an event handler, or a URL scheme other than http(s), mailto and tel |
 | `base_path_links.rb` | `:post_convert` | prefixes `baseurl` to root-relative `href`/`src`/`srcset`/`poster` URLs in a post's or page's own content (a project site); nothing without a base path |
@@ -207,8 +209,8 @@ since the repo has none, a `robots.txt` naming it.
 There is no server, so search runs in the browser over an index built with the
 site.
 
-- **`search.json`** lists every post as `{title, url, date, lang, translation,
-  category, tags, content}`, where `content` is the whole post as plain text.
+- **`search.json`** lists every post as `{title, subtitle, url, date, lang,
+  translation, category, tags, content}`, where `content` is the whole post as plain text.
   Matching is substring matching without stemming, so a word missing from the
   index can never be found; indexing whole posts is what makes Korean recall
   work. The cost is size, linear in the number of posts (several MB, about a
@@ -222,9 +224,15 @@ site.
   with the page, and runs any query typed while it downloads. It shows "Loading
   the search index…", and "Search could not load" on failure. It keeps the query
   in the address bar (`?q=`), so a search can be linked, and runs it on load.
-- A post matches when every query word is in its title, tags, category or body
-  (not its date).
-  Matches rank by where the words are (`WEIGHTS`: title, then tags, category,
+- A post matches when every query word is in its title, subtitle (the line
+  under the title: a paper post's title in Korean, a one-line pitch on
+  others), tags, category or body (not its date). A one-character word or a
+  two-digit number ("3", "13") matches only between non-alphanumerics, so
+  "llama 3" no longer scores or marks the 3 in "13B"; it still matches every
+  post with a standalone 3 ("3개"). Other words match anywhere.
+  A form with the short word glued on is found by its whole token: "qwen3",
+  "12b", not "qwen 3" or "12 b".
+  Matches rank by where the words are (`WEIGHTS`: title or subtitle, then tags, category,
   body, with a little for how often the body has them), then newest first. A
   translation pair counts once (`translation`): the post in the site's language
   when both match, at the better score. The results follow every keystroke,
@@ -233,7 +241,7 @@ site.
   when a result is clicked straight after typing. The status gives the real total;
   10 results show, and "Show 10 more" adds the next ones and moves focus to the
   first of them.
-- Each result's title and excerpt carry its post's `lang`; the excerpt is cut
+- Each result's title, subtitle and excerpt carry its post's `lang`; the excerpt is cut
   around the match (choosing the window that holds the most distinct query
   words, snapping to a space within 12 characters). Everything is escaped, and
   the only tags added are `<mark>`s.

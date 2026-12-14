@@ -7,9 +7,11 @@
  * match and make correct results look wrong; the excerpt is cut around the
  * match instead.
  *
- * A post matches when every query word is in it (title, tags, category or
- * body). Matches are ranked by where the words are (WEIGHTS: a title hit beats
- * a passing mention), then newest first, and a translation pair counts once.
+ * A post matches when every query word is in it (title or subtitle, tags,
+ * category or body). Matches are ranked by where the words are (WEIGHTS: a
+ * title hit beats a passing mention), then newest first, and a translation
+ * pair counts once. A one-character word or a short number matches only as a
+ * word of its own (see find).
  *
  * Results are built as HTML here, so all text is escaped and the only tags
  * introduced are the <mark>s.
@@ -32,6 +34,27 @@
     return text.replace(/[&<>"]/g, function (c) { return ESCAPES[c]; });
   }
 
+  // A one-character word ("3", "c") or a two-digit number ("13") is part of
+  // almost every post's other words ("13B", "llama", "2023"). Such a word
+  // matches only where it is not between two letters or digits, so "Llama-3"
+  // and "3세대" still hold it. That fixes the scoring and the marks, not the
+  // count: "llama 3" still matches 31 of 43 posts, which have a standalone 3
+  // somewhere ("3개"), but no longer scores "13B" as a 3 or marks the 3 in it,
+  // so the posts about Llama 3 rank first. Longer words, and a single Korean
+  // syllable (particles attach to it), match anywhere.
+  var SHORT_WORD = /^(?:[a-z0-9]|[0-9]{2})$/;
+  var ALNUM = /[a-z0-9]/;
+
+  // Where `word` next occurs in `text` (both lowercase) from `from`, or -1.
+  function find(text, word, from) {
+    var at = text.indexOf(word, from);
+    if (!SHORT_WORD.test(word)) return at;
+    while (at !== -1 && (ALNUM.test(text.charAt(at - 1)) || ALNUM.test(text.charAt(at + word.length)))) {
+      at = text.indexOf(word, at + 1);
+    }
+    return at;
+  }
+
   // Every occurrence of every query word, as non-overlapping [start, end) ranges.
   // Overlaps are merged so a query like "gpt gpt-4" cannot nest one <mark> in
   // another.
@@ -40,11 +63,11 @@
     var found = [];
     words.forEach(function (word) {
       var from = 0;
-      var at = lower.indexOf(word, from);
+      var at = find(lower, word, from);
       while (at !== -1) {
         found.push([at, at + word.length]);
         from = at + word.length;
-        at = lower.indexOf(word, from);
+        at = find(lower, word, from);
       }
     });
     found.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
@@ -119,7 +142,7 @@
       var slice = text.slice(bounds.start, bounds.end).toLowerCase();
       var covered = 0;
       for (var w = 0; w < words.length; w++) {
-        if (slice.indexOf(words[w]) !== -1) covered++;
+        if (find(slice, words[w], 0) !== -1) covered++;
       }
       // Strictly greater, so ties keep the earliest window — the opening of a
       // post is likelier to be orienting prose than a passage deep inside it.
@@ -144,10 +167,10 @@
   // Up to BODY_CAP occurrences of `word` in `text` (both lowercase).
   function occurrences(text, word) {
     var n = 0;
-    var at = text.indexOf(word);
+    var at = find(text, word, 0);
     while (at !== -1 && n < BODY_CAP) {
       n++;
-      at = text.indexOf(word, at + word.length);
+      at = find(text, word, at + word.length);
     }
     return n;
   }
@@ -160,17 +183,20 @@
     return words.concat(words.map(labelForm).filter(function (w, i) { return w !== words[i]; }));
   }
   function inLabel(label, word) {
-    return label.indexOf(word) !== -1 || label.indexOf(labelForm(word)) !== -1;
+    return find(label, word, 0) !== -1 || find(label, labelForm(word), 0) !== -1;
   }
 
   // 0 when a word is missing from the post, else the sum of WEIGHTS for where
-  // each word was found.
+  // each word was found. The subtitle, the line under the title (a paper
+  // post's title in Korean, a one-line pitch on others), says what the post is
+  // about as the title does, so it scores as the title, once for the two.
   function score(doc, words) {
     var total = 0;
     for (var i = 0; i < words.length; i++) {
       var w = words[i];
       var body = occurrences(doc.content, w);
-      var s = (doc.title.indexOf(w) !== -1 ? WEIGHTS.title : 0) +
+      var titled = find(doc.title, w, 0) !== -1 || find(doc.subtitle, w, 0) !== -1;
+      var s = (titled ? WEIGHTS.title : 0) +
               (inLabel(doc.tags, w) ? WEIGHTS.tags : 0) +
               (inLabel(doc.category, w) ? WEIGHTS.category : 0) +
               (body ? WEIGHTS.body * (1 + body / BODY_CAP) : 0);
@@ -184,8 +210,8 @@
   function prepare(index) {
     return index.map(function (post, order) {
       var lower = function (v) { return String(v == null ? '' : v).toLowerCase(); };
-      return { post: post, order: order, title: lower(post.title), tags: lower(post.tags),
-               category: lower(post.category), content: lower(post.content) };
+      return { post: post, order: order, title: lower(post.title), subtitle: lower(post.subtitle),
+               tags: lower(post.tags), category: lower(post.category), content: lower(post.content) };
     });
   }
 
@@ -218,6 +244,7 @@
     var lang = escapeHtml(text(post.lang));
     return '<div class="search-result">' +
         '<h2 lang="' + lang + '"><a href="' + escapeHtml(text(post.url)) + '">' + mark(text(post.title), words) + '</a></h2>' +
+        (post.subtitle ? '<p class="result-subtitle" lang="' + lang + '">' + mark(text(post.subtitle), words) + '</p>' : '') +
         '<p class="result-meta"><span class="post-date">' + escapeHtml(text(post.date)) + '</span>' +
         '<span class="post-category">' + mark(text(post.category), labelWords(words)) + '</span></p>' +
         '<p class="result-snippet" lang="' + lang + '">' + excerpt(text(post.content), words) + '</p>' +

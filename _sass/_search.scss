@@ -37,6 +37,13 @@
     p { margin: 0.5em 0; }
   }
 
+  // A paper post's Korean title, under the title as on the post (.subtitle).
+  // Its margin overrides `.search-result p`'s, pulling it up to the title.
+  .search-result .result-subtitle {
+    margin: -0.25em 0 0.5em;
+    color: var(--color-fg-muted);
+  }
+
   .result-meta {
     display: flex;
     gap: 0.75em;

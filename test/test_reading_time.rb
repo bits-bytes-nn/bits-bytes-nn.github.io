@@ -60,6 +60,17 @@ class TestReadingTime < Minitest::Test
     assert_equal 2, @filter.reading_time("カ" * 800)      # Katakana
   end
 
+  # DPO read as 70 minutes for about 57 of prose: TeX (`\mathbb{E}_{x \sim D}`
+  # is six "words") and code are not read at prose speed, so neither counts.
+  def test_math_and_code_blocks_are_not_counted
+    prose = "가" * 500
+    math = " \\(\\pi_\\theta(y \\mid x)\\) " * 100 + " \\[ \\mathcal{L} = -\\mathbb{E}_{(x, y_w, y_l) \\sim D} \\] " * 50
+    code = %(<div class="highlight"><pre class="highlight"><code>#{"def f(x): return x\n" * 200}</code></pre></div>)
+    assert_equal 1, @filter.reading_time("<p>#{prose}#{math}</p>#{code}")
+    # Inline code in a sentence is read with it.
+    assert_equal 2, @filter.reading_time("<p>#{prose} #{"<code>word</code> " * 220}</p>")
+  end
+
   def test_never_reports_less_than_one_minute
     assert_equal 1, @filter.reading_time("")
     assert_equal 1, @filter.reading_time(nil)

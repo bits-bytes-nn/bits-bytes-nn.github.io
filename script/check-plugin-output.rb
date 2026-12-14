@@ -9,11 +9,13 @@
 #   every page  one h1, no skipped heading level, a description longer than
 #               the title and unique, a unique title, a canonical or noindex,
 #               no repeated id, JSON-LD that parses, no translation twin listed
-#   posts       what each _plugins/ hook adds: published and modified times,
-#               citation field, previous/next and Related reading (the links
-#               the plugin ranks, not just the block), image sizes and loading,
-#               table wrappers; one BlogPosting JSON-LD block with its fields,
-#               the cover credit, block HTML kramdown parsed, no noindex
+#   posts       what each _plugins/ hook adds: a description not the site's,
+#               published and modified times, citation field, previous/next
+#               and Related reading (the links the plugin ranks, not just the
+#               block), image sizes and loading, table wrappers; one
+#               BlogPosting JSON-LD block with its fields, the cover credit,
+#               block HTML kramdown parsed, no noindex, the contents open (and
+#               marked data-wide-open) only when short
 #   listings    the home pages, category, tag and topic pages each link posts,
 #               the home pages and the feed in posted order, search.json holds
 #               every post, every published URL is still built, and each
@@ -54,10 +56,11 @@ module SiteChecks
   # related: paths; cover: the _data/covers.yml entry or :uncredited;
   # sized: ->(src) { a local image whose size the build could read };
   # x_default: the url of the pair's post in _data/i18n.yml's x_default
-  # language, or nil for no x-default.
+  # language, or nil for no x-default; site_description: the site's
+  # description as head.html prints it for a page with none of its own.
   Post = Struct.new(:name, :url, :posted, :modified, :citation_id, :citation, :paper_doi,
                     :no_record, :adjacent, :related, :cover_name, :cover, :source, :sized,
-                    :title, :lang, :twin, :x_default, keyword_init: true)
+                    :title, :lang, :twin, :x_default, :site_description, keyword_init: true)
 
   def parse(html)
     Nokogiri::HTML5(html, max_errors: 0)
@@ -206,6 +209,31 @@ module SiteChecks
     shown = doc.at_css("head title")&.text.to_s
     problems << "#{name}: <title> #{shown.inspect}, expected #{post.title.inspect}" if post.title && shown != post.title
 
+    # post.html: the contents start open on a wide screen only when short
+    # (post_toc.rb's OPEN_MAX links); open, a long list pushes the article a
+    # screen down.
+    if (toc = doc.at_css("details#post-toc")) && defined?(PostTocFilter)
+      links = toc.css("a").size
+      want = links <= PostTocFilter::OPEN_MAX
+      if toc.key?("open") != want
+        problems << "#{name}: contents (#{links} links) start #{want ? "closed" : "open"}; " \
+                    "post_toc.rb opens them up to #{PostTocFilter::OPEN_MAX}"
+      end
+      # The phone script closes, and on widening reopens, only a list marked
+      # data-wide-open; on any other it would leave a short list open on a
+      # phone or reopen a long one.
+      if toc.key?("data-wide-open") != toc.key?("open")
+        problems << "#{name}: contents #{toc.key?("open") ? "open without" : "closed with"} data-wide-open"
+      end
+    end
+
+    # post_description.rb gives every post its own; the site's in its place
+    # means the hook did not run (the uniqueness check names only the pairs).
+    desc = doc.at_css('meta[name="description"]')&.[]("content").to_s.strip
+    if !post.site_description.to_s.empty? && desc == post.site_description
+      problems << "#{name}: meta description is the site's; did _plugins/post_description.rb run?"
+    end
+
     # Social cards need absolute image URLs; a relative one shows no image.
     %w[property="og:image" name="twitter:image"].each do |attr|
       image = doc.at_css("meta[#{attr}]")&.[]("content").to_s
@@ -342,7 +370,8 @@ module SiteChecks
     problems
   end
 
-  # The post URLs (.html, without the base path) a live sitemap lists, and its
+  # The post URLs (.html, without the base path: `permalink` ends in
+  # :output_ext, docs/setup.md) a live sitemap lists, and its
   # problem: none listed although the site has published posts before
   # (`recorded`, script/published-urls.txt), which means the sitemap or this
   # reading of it broke. A site that never published a post (a new fork) has
@@ -406,7 +435,6 @@ module SiteChecks
     require_relative "lint-posts" # PostLint.title_suffix, the <title> rule
     site_dir = File.expand_path(argv.fetch(0))
     root = File.expand_path("..", __dir__)
-    abort "no such directory: #{site_dir}" unless File.directory?(site_dir)
     # The base path the site was built with (CI passes the Pages one), or its
     # links and image paths would match nothing here.
     overrides = { "source" => root, "destination" => site_dir, "quiet" => true }
@@ -442,6 +470,8 @@ module SiteChecks
       puts((urls - listed).sort.map { |u| "recorded #{u}" })
       return 0
     end
+    # Only the checks read the build; --record above does not need one.
+    abort "no such directory: #{site_dir}" unless File.directory?(site_dir)
     # The live sitemap too, in CI (CHECK_LIVE_SITEMAP): a post merged without
     # --record is protected from its first deploy on. A network failure skips
     # it with a warning (a GitHub annotation in CI), so a blip cannot block a
@@ -465,7 +495,10 @@ module SiteChecks
       end
     end
     gone = listed.reject { |u| File.file?(built.call(u)) }
-    gone.each { |u| problems << "#{u}: published but no longer built; add it to the post's redirect_from" }
+    gone.each do |u|
+      problems << "#{u}: published but no longer built; add it to redirect_from on the post that moved, or on " \
+                  "the post or page replacing a retired one (docs/operations.md, \"Published URLs\")"
+    end
     if gone.any?
       problems << "If these are another site's posts (a new fork): set url in _config.yml to your own site and " \
                   "empty script/published-urls.txt down to its header (docs/setup.md)."
@@ -483,6 +516,8 @@ module SiteChecks
     spec = site.data["post_conventions"]
     x_default = site.data.dig("i18n", "x_default")
     by_pair = posts.select { |p| p.data["translation_id"] }.group_by { |p| p.data["translation_id"] }
+    # head.html's fallback: `page.description | default: site.description | shorten_meta`.
+    site_description = PostDescription.truncate(site.config["description"].to_s.strip, PostDescription::META_LIMIT)
     expected = posts.to_h do |post|
       name = File.basename(post.path)
       older, newer = RelatedPosts.adjacent(RelatedPosts.meta(post, site_lang), ordered)
@@ -503,6 +538,7 @@ module SiteChecks
         lang: lang.call(post),
         twin: twin && { lang: lang.call(twin), url: "#{url}#{baseurl}#{twin.url}", path: rel_of.call(twin) },
         x_default: x_post && "#{url}#{baseurl}#{x_post.url}",
+        site_description: site_description,
         sized: lambda do |src|
           file = ImageDimensions.source_file(src, root, baseurl)
           File.file?(file) && !ImageDimensions.read(File.binread(file)).nil?

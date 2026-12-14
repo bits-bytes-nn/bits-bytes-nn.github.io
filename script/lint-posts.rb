@@ -147,6 +147,10 @@ module PostLint
   def self.pairs(posts, spec)
     langs = languages(spec)
     found = Hash.new { |h, k| h[k] = [] }
+    # With under two languages there are no pairs: translation() already
+    # says, once per post, that none may be a translation.
+    return found if langs.size < 2
+
     posts.each do |post|
       suffix = langs.drop(1).find { |l| slug(post).end_with?("-#{l}") }
       found[post.path] << "1: an -#{suffix} post must set translation_id" if suffix && !post.data["translation_id"]
@@ -300,6 +304,7 @@ module PostLint
     # only these (_data/i18n.yml); without it a Korean post links to itself as "English".
     langs = languages(spec)
     return ["1: this site lists no `languages`, so no post may be a translation"] if langs.empty?
+    return ["1: this site lists one language (#{langs.first}), so no post may be a translation"] if langs.size == 1
     return ["1: a post with translation_id must set lang (#{langs.join(" or ")})"] unless langs.include?(post.data["lang"].to_s)
 
     suffix = lang_suffix(post.data["lang"], spec)

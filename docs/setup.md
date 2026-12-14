@@ -44,6 +44,7 @@ the terms in [NOTICE.md](../NOTICE.md). The steps below replace all of them.
 | `lang` | the language of your posts, the first of `languages` in the conventions |
 | `ui_lang` | the language of the site's own words (navigation, labels); may differ from `lang`. The pages written in it (the five section pages, `about.md`, `search.md`, `categories.html`, `tags.html`, `404.html`) say `lang: en` in their front matter, which Jekyll cannot fill from config: change them with it |
 | `timezone` | keep `UTC` unless you build your URLs another way: post URLs carry the date |
+| `permalink` | keep it ending in `:output_ext`: CI's live-sitemap check takes the sitemap's URLs that end in `.html` to be posts ([operations.md](operations.md#published-urls)), so post URLs without it are not checked there (and, once any is recorded, the check fails finding none) |
 | `ga_tracking_id` | your Google Analytics id, or delete the key for no analytics |
 | `privacy_url` | the page that says what analytics collects, as a site path (`/about/#privacy` here; the base path is added for you, so no full URL); delete it with `ga_tracking_id`, or the footer links a section your About page may not have |
 | `social` | your own links; an entry without `url` is a share button only |
@@ -149,8 +150,9 @@ credits; their entries already carry the license.
 - **Paper posts and citation counts.** A post of a `paper: true` type with a
   `paper_doi` gets its Semantic Scholar citation count, fetched before every
   build (`script/fetch-citations.rb`) and refreshed by the daily scheduled run
-  of `jekyll.yml`. Without paper posts the fetch step prints a notice and does
-  nothing. To stop the daily build, delete the `schedule:` trigger in
+  of `jekyll.yml`. Without paper posts, or with only ones that
+  `_data/citation_ids.yml` maps to `null`, the fetch step prints a notice and
+  does nothing. To stop the daily build, delete the `schedule:` trigger in
   `jekyll.yml` (and the "daily build" check in `external-links.yml`, which
   expects one). An API key is optional (docs/operations.md, "Citation counts").
 - **Translations.** Leave `languages` at one entry and post no translations;

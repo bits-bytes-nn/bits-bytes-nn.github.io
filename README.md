@@ -34,7 +34,9 @@ merge deploys.
 3. **Serve with live reload** at `http://localhost:4000`:
    `bundle exec jekyll serve`. Restart it after changing `_config.yml`.
 4. **Check a change the way CI does:** the commands are in
-   [docs/operations.md](docs/operations.md#checks-before-pushing).
+   [docs/operations.md](docs/operations.md#checks-before-pushing). Besides
+   Ruby they need Node.js 21 or newer (`node --test` with a glob), `shellcheck`
+   and `actionlint` (on macOS: `brew install node shellcheck actionlint`).
 
 ## Run your own blog
 

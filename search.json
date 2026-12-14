@@ -12,13 +12,16 @@ layout: null
   There is no `snippet` field: js/search.js cuts the shown excerpt around the
   match in `content`.
 
-  js/search.js matches a query against title, tags, category and content, and
-  ranks by which of them hold it; `translation` makes a pair count once.
+  js/search.js matches a query against title, subtitle (the line under the
+  title: a paper post's title in Korean, a pitch on others), tags, category
+  and content, and ranks by which of them hold it;
+  `translation` makes a pair count once.
 {%- endcomment -%}
 [
   {% for post in site.posts %}
     {
       "title": {{ post.title | jsonify }},
+      "subtitle": {{ post.subtitle | jsonify }},
       "url": "{{ site.baseurl }}{{ post.url }}",
       "date": "{{ post.posted_at | date: site.date_format }}",
       "lang": {{ post.lang | default: site.lang | jsonify }},
