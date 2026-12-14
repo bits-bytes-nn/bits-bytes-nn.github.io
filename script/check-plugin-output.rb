@@ -335,6 +335,18 @@ module SiteChecks
     problems
   end
 
+  # The post URLs (.html, without the base path) a live sitemap lists, and its
+  # problem: none listed although the site has published posts before
+  # (`recorded`, script/published-urls.txt), which means the sitemap or this
+  # reading of it broke. A site that never published a post (a new fork) has
+  # none to list, before its first post or on the deploy that adds it.
+  # Posts only: a listing page such as /page/7/ goes when posts do, and no
+  # redirect_from could bring it back.
+  def live_sitemap(body, baseurl, sitemap, recorded)
+    live = body.scan(%r{<loc>https?://[^/<]+([^<]*\.html)</loc>}).flatten.map { |p| p.delete_prefix(baseurl) }
+    [live, live.empty? && recorded.any? ? ["#{sitemap}: no post URLs in it"] : []]
+  end
+
   # Files outside the page walk. `base` is the site's url and base path.
   def site_file_problems(site_dir, base)
     problems = []
@@ -437,10 +449,8 @@ module SiteChecks
         response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 15) { |http| http.get(uri.request_uri) }
         raise IOError, "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
-        # Posts only (.html): a listing page such as /page/7/ goes when posts
-        # do, and no redirect_from could bring it back.
-        live = response.body.scan(%r{<loc>https?://[^/<]+([^<]*\.html)</loc>}).flatten.map { |p| p.delete_prefix(baseurl) }
-        problems << "#{sitemap}: no post URLs in it" if live.empty?
+        live, found = live_sitemap(response.body, baseurl, sitemap, listed)
+        problems.concat(found)
         listed |= live
       rescue IOError, SystemCallError, SocketError, Timeout::Error, Net::ProtocolError, Net::HTTPBadResponse,
              Net::HTTPHeaderSyntaxError, Zlib::Error, OpenSSL::SSL::SSLError => e

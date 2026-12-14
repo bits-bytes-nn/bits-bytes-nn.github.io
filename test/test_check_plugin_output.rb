@@ -258,6 +258,18 @@ class TestCheckPluginOutput < Minitest::Test
 
   # --- site files -------------------------------------------------------------
 
+  # CHECK_LIVE_SITEMAP: the live sitemap's post URLs join the recorded ones. One
+  # with none fails only on a site that has published posts; a new fork's
+  # sitemap lists pages alone, also on the deploy that adds its first post.
+  def test_live_sitemap_posts
+    sitemap = "#{URL}/blog/sitemap.xml"
+    body = "<urlset><url><loc>#{URL}/blog/about/</loc></url><url><loc>#{URL}/blog/posts/a-post.html</loc></url></urlset>"
+    assert_equal [["/posts/a-post.html"], []], SiteChecks.live_sitemap(body, "/blog", sitemap, ["/posts/a-post.html"])
+    pages = "<urlset><url><loc>#{URL}/blog/about/</loc></url></urlset>"
+    assert_equal [[], []], SiteChecks.live_sitemap(pages, "/blog", sitemap, [])
+    assert_equal [[], ["#{sitemap}: no post URLs in it"]], SiteChecks.live_sitemap(pages, "/blog", sitemap, ["/posts/a-post.html"])
+  end
+
   def test_site_file_failures
     Dir.mktmpdir do |dir|
       FileUtils.cp_r("#{SITE}/.", dir)
