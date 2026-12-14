@@ -300,6 +300,7 @@ module PostLint
     # only these (_data/i18n.yml); without it a Korean post links to itself as "English".
     langs = languages(spec)
     return ["1: this site lists no `languages`, so no post may be a translation"] if langs.empty?
+    return ["1: this site lists one language (#{langs.first}), so no post may be a translation"] if langs.size == 1
     return ["1: a post with translation_id must set lang (#{langs.join(" or ")})"] unless langs.include?(post.data["lang"].to_s)
 
     suffix = lang_suffix(post.data["lang"], spec)

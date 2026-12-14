@@ -54,7 +54,7 @@ shellcheck script/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.y
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `jekyll.yml` | PRs to `main`, pushes to `main`, daily 20:41 UTC, manual | tests → lint → citation counts → production build → htmlproofer → validate-site; on `main` only, deploys to GitHub Pages (the daily run refreshes the citation counts). A scheduled run reports to a [health issue](#site-health-issues) |
+| `jekyll.yml` | PRs to `main`, pushes to `main`, daily 20:41 UTC, manual | tests → node tests → lint → citation counts → production build → htmlproofer → validate-site; on `main` only, deploys to GitHub Pages (the daily run refreshes the citation counts). A scheduled run reports to a [health issue](#site-health-issues) |
 | `workflow-lint.yml` | PRs and pushes to `main`, manual | actionlint and shellcheck |
 | `external-links.yml` | Mondays, manual | htmlproofer with external links on (a failing check runs once more a minute later), and that the daily build succeeded in the last three days; reports to a health issue, blocks nothing |
 | Dependabot | weekly, a release at least 3 days old | PRs for GitHub Actions and gems |

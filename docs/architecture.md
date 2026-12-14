@@ -94,13 +94,15 @@ Top-level pages: `index.html` (home), the five section pages
    `description`; `related_posts.rb` picks "Related reading" and the
    previous/next posts.
 5. **Render.** kramdown turns Markdown into HTML (Rouge highlights code);
-   `safe_post_html.rb` (`:post_convert`) fails the build if that HTML holds
-   markup that runs code; then Liquid wraps it: `_layouts/default.html` (head, header, footer) around
+   the `:post_convert` hooks, by file name, rewrite and check it:
+   `base_path_links.rb` prefixes the base path to root-relative URLs, and
+   `safe_post_html.rb` fails the build if the HTML holds markup that runs
+   code; then Liquid wraps it: `_layouts/default.html` (head, header, footer) around
    `post.html` or `page.html`, with fragments from `_includes/`.
-6. **`:post_render` hooks** rewrite the finished HTML of every page:
-   `lazy_images.rb` (`loading="lazy"`), `image_dimensions.rb` (`width` and
-   `height` from the image files) and `scrollable_tables.rb` (a scroll box per
-   table).
+6. **`:post_render` hooks** rewrite the finished HTML of every page, in the
+   order the files load: `image_dimensions.rb` (`width` and `height` from the
+   image files), `lazy_images.rb` (`loading="lazy"`) and
+   `scrollable_tables.rb` (a scroll box per table).
 7. **Write** to `_site/<category>/<topic>/YYYY/MM/DD/<slug>.html`.
 
 `_site/`, `.jekyll-cache/` and `.sass-cache/` are build output, ignored by git

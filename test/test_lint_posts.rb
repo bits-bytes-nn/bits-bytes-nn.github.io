@@ -505,6 +505,14 @@ class TestLintPosts < Minitest::Test
     assert_equal [], lint(front: "#{FRONT}lang: fr\n", spec: spec)
   end
 
+  # One language (docs/setup.md: an English-only site): a translation_id post
+  # passed, its pair "complete" in the one language, with no twin to switch to.
+  def test_a_one_language_site_has_no_translations
+    spec = SPEC.merge("languages" => ["ko"])
+    assert_finding(/this site lists one language \(ko\), so no post may be a translation/, lint(front: "#{FRONT}translation_id: x\nlang: ko\n", spec: spec))
+    assert_equal [], lint(front: "#{FRONT}lang: ko\n", spec: spec)
+  end
+
   # The site's language and at most one translation language: a third gets a
   # switcher to one twin and hreflang alternates that do not point back.
   def test_at_most_two_languages
