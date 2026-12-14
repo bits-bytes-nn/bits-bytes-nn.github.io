@@ -10,6 +10,7 @@ require "minitest/autorun"
 require "date"
 require "fileutils"
 require "tmpdir"
+require_relative "../_plugins/post_toc"
 require_relative "../script/check-plugin-output"
 
 class TestCheckPluginOutput < Minitest::Test
@@ -207,6 +208,17 @@ class TestCheckPluginOutput < Minitest::Test
     assert_match(/says noindex/, post_problems(post_with("max-image-preview:large", "noindex")).join)
     assert_match(/published time/, post_problems(post_with('published_time" content="2026-01-02', 'published_time" content="2026-01-03')).join)
     assert_match(/modified time/, post_problems(modified: Date.new(2026, 3, 1)).join)
+  end
+
+  # post.html opens the contents only when short (post_toc.rb's OPEN_MAX).
+  def test_contents_start_open_only_when_short
+    list = ->(n, open) { %(<details id="post-toc" class="post-toc"#{" open" if open}><summary>Contents</summary><ul>#{%(<li><a href="#s">S</a></li>) * n}</ul></details>) }
+    with = ->(details) { post_with('<article class="post-content">', "#{details}<article class=\"post-content\">") }
+    max = PostTocFilter::OPEN_MAX
+    assert_empty post_problems(with.call(list.call(max, true)))
+    assert_empty post_problems(with.call(list.call(max + 1, false)))
+    assert_match(/contents \(#{max + 1} links\) start open/, post_problems(with.call(list.call(max + 1, true))).join)
+    assert_match(/contents \(3 links\) start closed/, post_problems(with.call(list.call(3, false))).join)
   end
 
   # head.html falls back to the site's description, so a post_description.rb

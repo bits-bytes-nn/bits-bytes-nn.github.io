@@ -71,6 +71,23 @@ class TestPostToc < Minitest::Test
     assert_equal 1, toc(%(<h2 id="a">1. 배경</h2><h2 id="b">방법</h2><h2 id="c">결론</h2>)).first["num"]
   end
 
+  # Open, Llama 2's 50 links pushed its article from 1119px to 2639px on a
+  # desktop. Up to OPEN_MAX links (every h2-only list, QLoRA's 17 the longest)
+  # it starts open; a longer one, any list with h3s in it so far, closed.
+  def test_how_many_links_and_whether_it_starts_open
+    filter = Object.new.extend(PostTocFilter)
+    h2s = ->(n) { (1..n).map { |i| %(<h2 id="s#{i}">S#{i}</h2>) }.join }
+    short = toc(h2s.call(PostTocFilter::OPEN_MAX))
+    assert_equal PostTocFilter::OPEN_MAX, filter.toc_links(short)
+    assert filter.toc_open(short)
+    long = toc(h2s.call(PostTocFilter::OPEN_MAX + 1))
+    refute filter.toc_open(long)
+    nested = toc(%w[a b].map { |id| %(<h2 id="#{id}">#{id}</h2>) + (1..10).map { |i| %(<h3 id="#{id}#{i}">x</h3>) }.join }.join)
+    assert_equal 22, filter.toc_links(nested)
+    refute filter.toc_open(nested)
+    assert_equal 0, filter.toc_links([])
+  end
+
   def test_no_headings
     assert_equal [], toc("<p>Text</p>")
   end

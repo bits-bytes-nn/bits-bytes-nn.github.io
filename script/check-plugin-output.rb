@@ -14,7 +14,8 @@
 #               and Related reading (the links
 #               the plugin ranks, not just the block), image sizes and loading,
 #               table wrappers; one BlogPosting JSON-LD block with its fields,
-#               the cover credit, block HTML kramdown parsed, no noindex
+#               the cover credit, block HTML kramdown parsed, no noindex,
+#               the contents open only when short
 #   listings    the home pages, category, tag and topic pages each link posts,
 #               the home pages and the feed in posted order, search.json holds
 #               every post, every published URL is still built, and each
@@ -207,6 +208,18 @@ module SiteChecks
     # head.html: the title, or seo_title, and the type's title_suffix.
     shown = doc.at_css("head title")&.text.to_s
     problems << "#{name}: <title> #{shown.inspect}, expected #{post.title.inspect}" if post.title && shown != post.title
+
+    # post.html: the contents start open on a wide screen only when short
+    # (post_toc.rb's OPEN_MAX links); open, a long list pushes the article a
+    # screen down.
+    if (toc = doc.at_css("details#post-toc")) && defined?(PostTocFilter)
+      links = toc.css("a").size
+      want = links <= PostTocFilter::OPEN_MAX
+      if toc.key?("open") != want
+        problems << "#{name}: contents (#{links} links) start #{want ? "closed" : "open"}; " \
+                    "post_toc.rb opens them up to #{PostTocFilter::OPEN_MAX}"
+      end
+    end
 
     # post_description.rb gives every post its own; the site's in its place
     # means the hook did not run (the uniqueness check names only the pairs).

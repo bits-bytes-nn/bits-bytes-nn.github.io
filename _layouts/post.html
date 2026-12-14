@@ -94,6 +94,10 @@ layout: default
         var narrow = window.matchMedia('(max-width: 767px)');
         tags.open = !narrow.matches;
         narrow.addEventListener('change', function (e) { if (!e.matches) tags.open = true; });
+        // Printed open: a closed <details> prints its summary alone.
+        var before;
+        window.addEventListener('beforeprint', function () { before = tags.open; tags.open = true; });
+        window.addEventListener('afterprint', function () { tags.open = before; });
       })();</script>
       {% endif %}
     </section>
@@ -102,15 +106,18 @@ layout: default
 
     {%- comment -%}
       From the post's h2s, with their h3s under five h2s (_plugins/post_toc.rb);
-      none for a short post. The count is of its links. Open on a wide screen;
-      on a phone it would push the article two screens down, so it starts
-      closed there, set before the first paint (767px: below $tablet).
+      none for a short post. The count is of its links. A short list (toc_open:
+      OPEN_MAX links in post_toc.rb) is open on a wide screen; a long one starts
+      closed on every width, as it would push the article a screen down. On a
+      phone even a short one would, so there it starts closed, set before the
+      first paint, and opens again should the screen widen (767px: below
+      $tablet). data-wide-open marks the list that is open wide.
     {%- endcomment -%}
     {%- assign toc = content | post_toc -%}
     {% if toc.size > 0 %}
-    {%- assign toc_links = toc.size -%}
-    {%- for entry in toc %}{% assign toc_links = toc_links | plus: entry.children.size %}{% endfor -%}
-    <details id="post-toc" class="post-toc" open>
+    {%- assign toc_links = toc | toc_links -%}
+    {%- assign toc_open = toc | toc_open -%}
+    <details id="post-toc" class="post-toc"{% if toc_open %} open data-wide-open{% endif %}>
       <summary lang="{{ site.ui_lang }}">
         <span class="post-toc-title">Contents</span>
         <span class="post-toc-count">{{ toc_links }}</span>
@@ -130,7 +137,13 @@ layout: default
         {%- endfor %}
       </ul>
     </details>
-    <script>if (window.matchMedia('(max-width: 767px)').matches) document.getElementById('post-toc').open = false;</script>
+    <script>(function () {
+      var toc = document.getElementById('post-toc');
+      if (!toc.hasAttribute('data-wide-open')) return;
+      var narrow = window.matchMedia('(max-width: 767px)');
+      if (narrow.matches) toc.open = false;
+      narrow.addEventListener('change', function (e) { if (!e.matches) toc.open = true; });
+    })();</script>
     {% endif %}
 
     <article class="post-content">
