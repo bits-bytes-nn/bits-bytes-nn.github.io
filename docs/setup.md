@@ -150,8 +150,9 @@ credits; their entries already carry the license.
 - **Paper posts and citation counts.** A post of a `paper: true` type with a
   `paper_doi` gets its Semantic Scholar citation count, fetched before every
   build (`script/fetch-citations.rb`) and refreshed by the daily scheduled run
-  of `jekyll.yml`. Without paper posts the fetch step prints a notice and does
-  nothing. To stop the daily build, delete the `schedule:` trigger in
+  of `jekyll.yml`. Without paper posts, or with only ones that
+  `_data/citation_ids.yml` maps to `null`, the fetch step prints a notice and
+  does nothing. To stop the daily build, delete the `schedule:` trigger in
   `jekyll.yml` (and the "daily build" check in `external-links.yml`, which
   expects one). An API key is optional (docs/operations.md, "Citation counts").
 - **Translations.** Leave `languages` at one entry and post no translations;

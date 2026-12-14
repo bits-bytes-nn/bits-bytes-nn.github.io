@@ -57,6 +57,16 @@ class TestFetchCitations < Minitest::Test
     assert_raises(ArgumentError) { CitationFetch.ids([Doc.new({ "paper_doi" => "10.48550/arXiv.1" })]) }
   end
 
+  # A paper mapped to null in _data/citation_ids.yml gets no citation_id: with
+  # only such papers there is nothing to ask for, not a plugin that did not run.
+  def test_papers_semantic_scholar_lacks_are_not_asked_for
+    lacking = Doc.new({ "paper_doi" => "10.1/none" })
+    assert_nil CitationFetch.ids([lacking], ["10.1/none"])
+    paper = Doc.new({ "paper_doi" => "10.48550/arXiv.1", "citation_id" => "arXiv:1" })
+    assert_equal %w[arXiv:1], CitationFetch.ids([lacking, paper], ["10.1/none"])
+    assert_raises(ArgumentError) { CitationFetch.ids([lacking, Doc.new({ "paper_doi" => "10.1/x" })], ["10.1/none"]) }
+  end
+
   def test_a_success_returns_the_body_and_sends_no_key_by_default
     answering(response(200, "[]"))
     assert_equal "[]", CitationFetch.fetch(%w[arXiv:1])
