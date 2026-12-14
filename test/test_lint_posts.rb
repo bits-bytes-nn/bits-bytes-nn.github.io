@@ -55,10 +55,10 @@ class TestLintPosts < Minitest::Test
 
   def test_a_topic_without_an_image_takes_any_existing_one
     # A topic added without an image stays legal; any file in the repo will do
-    # (here one the tests themselves ship, so no site image is assumed).
+    # (here an image the tests ship, so no site image is assumed).
     spec = SPEC.merge("topics" => SPEC["topics"].merge("Agentic-AI" => nil))
     front = FRONT.sub('"Paper Reviews", "Language-Models"', '"Tech Guides", "Agentic-AI"').sub("paper_author: \"Mistral AI\"\n", "")
-    assert_equal [], lint(front: front.sub("/assets/images/language-models.jpg", "/test/fixtures/post_conventions.yml"), spec: spec)
+    assert_equal [], lint(front: front.sub("/assets/images/language-models.jpg", "/test/fixtures/cover.png"), spec: spec)
     assert_finding(/does not exist/, lint(front: front.sub("language-models.jpg", "nope.jpg"), spec: spec))
   end
 
@@ -501,7 +501,29 @@ class TestLintPosts < Minitest::Test
     spec = SPEC.slice("types", "topics")
     assert_equal [], lint("이 방법은 보여지는 결과다: 끝.\n", front: FRONT.sub('"Efficient-Attention"', '"Sparse-Mixture-of-Experts", "Community-Detection-For-RAG"'), spec: spec)
     assert_equal [], lint(front: "#{FRONT}author: x\n", spec: spec)
-    assert_finding(/must set lang \(\)/, lint(front: "#{FRONT}translation_id: x\nlang: ko\n", spec: spec))
+    assert_finding(/this site lists no `languages`, so no post may be a translation/, lint(front: "#{FRONT}translation_id: x\nlang: ko\n", spec: spec))
+    assert_equal [], lint(front: "#{FRONT}lang: fr\n", spec: spec)
+  end
+
+  # The site's language and at most one translation language: a third gets a
+  # switcher to one twin and hreflang alternates that do not point back.
+  def test_at_most_two_languages
+    assert_empty PostLint.spec_problems(SPEC)
+    assert_empty PostLint.spec_problems(SPEC.merge("languages" => %w[en]))
+    three = SPEC.merge("languages" => %w[ko en ja])
+    assert_match(/languages lists 3 \(ko, en, ja\); a site has its own language and at most one translation language/, PostLint.spec_problems(three).first)
+    Dir.mktmpdir do |dir|
+      status = nil
+      _, err = capture_io { status = PostLint.main([], spec: three, posts_dir: dir) }
+      assert_equal 1, status
+      assert_match(%r{_data/post_conventions.yml: languages lists 3}, err)
+    end
+  end
+
+  # A post's `lang` is one the site lists; unset is the site's own.
+  def test_lang_is_a_listed_language
+    assert_equal [], lint(front: "#{FRONT}lang: en\n")
+    assert_finding(/lang fr is not in the conventions' languages \(ko, en\)/, lint(front: "#{FRONT}lang: fr\n"))
   end
 
   # A new site, before its first post, passes with a notice.

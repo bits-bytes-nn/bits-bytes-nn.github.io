@@ -7,6 +7,7 @@ require "yaml"
 
 class TestConfig < Minitest::Test
   CONFIG = YAML.safe_load_file(File.expand_path("../_config.yml", __dir__))
+  SPEC = YAML.safe_load_file(File.expand_path("../_data/post_conventions.yml", __dir__))
 
   # Post permalinks embed :year/:month/:day and front-matter dates carry no
   # offset, so an unset `timezone` resolves them in the build machine's
@@ -25,8 +26,24 @@ class TestConfig < Minitest::Test
   # A post without `lang` is in the site's language; the conventions (and the
   # lint's title_suffix) take it to be the first of `languages`.
   def test_site_language_is_the_conventions_first
-    spec = YAML.safe_load_file(File.expand_path("../_data/post_conventions.yml", __dir__))
-    assert_equal spec["languages"].first, CONFIG["lang"]
+    langs = Array(SPEC["languages"])
+    assert_equal langs.first, CONFIG["lang"] unless langs.empty?
+  end
+
+  # head.html, the language switcher and js/main.js read these for a page in
+  # each listed language (and the site's); a missing one ships an empty label.
+  I18N_KEYS = %w[locale read_in image_viewer code_block table equation inline_equation].freeze
+
+  def test_every_language_has_its_words
+    i18n = YAML.safe_load_file(File.expand_path("../_data/i18n.yml", __dir__))
+    (Array(SPEC["languages"]) | [CONFIG["lang"]]).each do |lang|
+      words = i18n[lang]
+      assert_kind_of Hash, words, "_data/i18n.yml has no entry for #{lang}"
+      missing = I18N_KEYS.reject { |k| words[k].is_a?(String) && !words[k].strip.empty? }
+      assert_empty missing, "_data/i18n.yml #{lang}: missing #{missing.join(", ")}"
+    end
+    x = i18n["x_default"]
+    assert_includes Array(SPEC["languages"]), x, "_data/i18n.yml x_default #{x} is not in languages" if x
   end
 
   # The sitemap, robots.txt and canonical checks hold URLs to `url`.

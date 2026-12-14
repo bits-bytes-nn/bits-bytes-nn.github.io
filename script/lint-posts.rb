@@ -40,7 +40,29 @@ module PostLint
 
   # Returns findings as "line: message" strings; empty when the post passes.
   def self.check(post, spec)
-    front_matter(post, spec) + tags(post, spec) + translation(post, spec) + body(post, spec) + liquid(post) + lightbox(post) + figures(post)
+    front_matter(post, spec) + lang(post, spec) + tags(post, spec) + translation(post, spec) + body(post, spec) + liquid(post) + lightbox(post) + figures(post)
+  end
+
+  # The spec itself. A translation is a pair: the site's language and at most
+  # one other. _plugins/translations.rb links each post to one counterpart and
+  # head.html's hreflang names the pair, so a third language would get a
+  # switcher to one twin and alternates that do not point back.
+  def self.spec_problems(spec)
+    langs = languages(spec)
+    return [] if langs.size <= 2
+
+    ["languages lists #{langs.size} (#{langs.join(", ")}); a site has its own language and at most one " \
+     "translation language (docs/setup.md, \"The conventions and the language data\")"]
+  end
+
+  # A `lang` the site does not list gets no switcher label, locale or spoken
+  # words (_data/i18n.yml), and the pairing rules do not know it.
+  def self.lang(post, spec)
+    lang = post.data["lang"]
+    langs = languages(spec)
+    return [] if lang.nil? || langs.empty? || langs.include?(lang.to_s)
+
+    ["1: lang #{lang} is not in the conventions' languages (#{langs.join(", ")})"]
   end
 
   # A paper's figure hotlinked from arXiv: links rot when versions change, and
@@ -277,6 +299,7 @@ module PostLint
     # The switcher and hreflang read `lang` as written, and the switcher labels
     # only these (_data/i18n.yml); without it a Korean post links to itself as "English".
     langs = languages(spec)
+    return ["1: this site lists no `languages`, so no post may be a translation"] if langs.empty?
     return ["1: a post with translation_id must set lang (#{langs.join(" or ")})"] unless langs.include?(post.data["lang"].to_s)
 
     suffix = lang_suffix(post.data["lang"], spec)
@@ -629,6 +652,10 @@ module PostLint
   # The command line: the named posts, or every post in `posts_dir`. Returns
   # the exit status.
   def self.main(argv, spec: self.spec, posts_dir: File.join(ROOT, "_posts"))
+    if (broken = spec_problems(spec)).any?
+      broken.each { |p| warn "_data/post_conventions.yml: #{p}" }
+      return 1
+    end
     paths = argv.empty? ? paths(posts_dir) : argv
     if paths.empty?
       # A new site before its first post: nothing to hold to the conventions.

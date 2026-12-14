@@ -97,10 +97,13 @@ are required; a rule whose key is missing is skipped.
   `lowercase_words` inside a tag. All optional.
 - `prose`: this site's two Korean phrasing rules, as regular expressions.
   Change or delete them.
-- `languages`: the post languages, the site's (`lang`) first. A translation is
-  `<slug>-<lang>.md` with that `lang` and the original's slug as both posts'
-  `translation_id`. One language: list just it, and no post may be a
-  translation.
+- `languages`: the post languages, the site's (`lang`) first, and **at most
+  one other**: a translation is a pair, and the language switcher and
+  `hreflang` link a post to one twin, so the lint fails on a third language. A
+  translation is `<slug>-<lang>.md` with that `lang` and the original's slug as
+  both posts' `translation_id`; a post's `lang`, when set, must be listed. One
+  language (an English-only site: `languages: [en]`, `lang: en`): list just
+  it, and no post may be a translation.
 - `seo_title_max_length` / `seo_title_min_length`, `forbidden_keys`,
   `math.defined_macros` (the MathJax macros `_includes/head.html` defines).
 

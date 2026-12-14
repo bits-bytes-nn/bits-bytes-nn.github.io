@@ -203,8 +203,8 @@ A translation lives at `<slug>-<lang>.md` with that `lang` (here an English
 twin, `<slug>-en.md` with `lang: en`); the original, in the site's language,
 gets `lang: ko`, and both get the same `translation_id`: the original's slug
 (its file name without the date). The languages are `languages` in
-`_data/post_conventions.yml`, the site's first. The lint checks the pair and
-the name. Only the original appears in listings; the twin is linked from its
+`_data/post_conventions.yml`, the site's first and at most one other. The lint
+checks the pair and the name. Only the original appears in listings; the twin is linked from its
 language switcher, the sitemap, the feed and search, and `hreflang` points
 search engines at each. The switcher's label and the other words that follow a
 post's language are in `_data/i18n.yml`, one entry per language.

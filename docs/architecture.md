@@ -381,6 +381,10 @@ build.
   stops firing otherwise is reported by the weekly check (docs/operations.md,
   "Site health issues"). A paper
   Semantic Scholar's API does not have (Gemini 1.0, today) shows no count.
+- **Two languages at most.** A translation is a pair: `translations.rb` links
+  each post to one counterpart, and the switcher and `hreflang` name just the
+  two. `script/lint-posts.rb` fails a `languages` list longer than the site's
+  language plus one; more would need a group of twins per post.
 - **Excerpts can show TeX** (`\theta`) when the match falls inside math.
 - **Long posts stay slow in mobile lab tests.** Lighthouse's throttled phone
   puts LCP at 5–6 s on the longest posts (DeepSeek-V3, the Strands guide) even
