@@ -41,10 +41,10 @@ the terms in [NOTICE.md](../NOTICE.md). The steps below replace all of them.
 | `email`, `author` | your contact address and name (the footer, the feed's `<author>`, JSON-LD) |
 | `url`, `baseurl` | your site's origin, no trailing slash, and its base path (above) |
 | `lang` | the language of your posts, the first of `languages` in the conventions |
-| `ui_lang` | the language of the site's own words (navigation, labels); may differ from `lang` |
+| `ui_lang` | the language of the site's own words (navigation, labels); may differ from `lang`. The pages written in it (the five section pages, `about.md`, `search.md`, `categories.html`, `tags.html`, `404.html`) say `lang: en` in their front matter, which Jekyll cannot fill from config: change them with it |
 | `timezone` | keep `UTC` unless you build your URLs another way: post URLs carry the date |
 | `ga_tracking_id` | your Google Analytics id, or delete the key for no analytics |
-| `privacy_url` | the page that says what analytics collects (`/about/#privacy` here); delete it with `ga_tracking_id`, or the footer links a section your About page may not have |
+| `privacy_url` | the page that says what analytics collects, as a site path (`/about/#privacy` here; the base path is added for you, so no full URL); delete it with `ga_tracking_id`, or the footer links a section your About page may not have |
 | `social` | your own links; an entry without `url` is a share button only |
 | `cover`, `logo`, `protocols.fb_image` | your header image, logo and default social card image |
 | `fonts_css` | your web-font stylesheet, or delete it to use the local fallback faces. New families also go in `$base-font-family` / `$heading-font-family` in `_sass/base/_variables.scss` (and their metric-matched fallbacks in `_sass/base/_typography.scss`); the preconnect hints appear only for a Google Fonts URL |
@@ -62,7 +62,12 @@ the terms in [NOTICE.md](../NOTICE.md). The steps below replace all of them.
   Naver ownership tokens. Verify your own property instead.
 - `script/published-urls.txt`: delete every line after the header comments.
   It lists the URLs this site has published; left in, the output check fails
-  on each and says so.
+  on each and says so. Then record your own after each post has deployed
+  (`bundle exec ruby script/check-plugin-output.rb _site --record`, see
+  [operations.md](operations.md#published-urls)), not before: recorded while
+  the live sitemap lists no post yet, it fails CI. Recording is also
+  what arms the live-sitemap check: until the list holds a URL, a live sitemap
+  with no posts passes (a new site has none).
 - `_data/citation_ids.yml`: delete every entry, keep the comments. The build
   fails on an entry no post's `paper_doi` gives.
 - `citations.json` stays (a template); its published counts are your own after
@@ -79,7 +84,12 @@ the terms in [NOTICE.md](../NOTICE.md). The steps below replace all of them.
   `paper-surveys.md`, `tech-guides.md`, `insights.md`), `categories.html`,
   `tags.html`, `search.md` and `404.html`: their `description`s and empty-state
   lines. `index.html`: its `description` (Korean here).
-- `README.md`, `README.ko.md`, `NOTICE.md`: your own.
+- `README.md`, `README.ko.md`: your own. `NOTICE.md` too, but keep its Font
+  Awesome section while `_includes/icon.html` ships those icons, and its
+  ESA/Webb section while you keep those covers: both licenses require the
+  attribution.
+- `script/external-links-ignore.txt`: delete this site's hosts (keep the
+  header comments); add your own only for a host that fails every script.
 
 ## The conventions and the language data
 
@@ -120,7 +130,12 @@ Every post shows a cover: its type's, else its topic's
 
 1. Put a 1920px-wide image in `assets/images/` and run
    `script/cover-variants.sh assets/images/<name>.jpg` for the 960 and 1280px
-   JPEG and WebP copies (macOS: `sips`, `jpegtran`, `cwebp`).
+   JPEG and WebP copies. The script is macOS only (`sips`, plus `jpegtran` and
+   `cwebp`). Elsewhere, make the same files with ImageMagick, for each width
+   of 960 and 1280:
+   `magick <name>.jpg -resize 960x -quality 85 -interlace JPEG <name>-960.jpg`,
+   and `cwebp -q 82 -resize 960 0 <name>.jpg -o <name>-960.webp` (width 0 keeps
+   the ratio; without `-resize` for `<name>.webp`).
 2. Credit it in `_data/covers.yml`: `title`, `credit` and `url` are required and
    printed under the hero; `license` (and `license_url`, to link it) are printed
    when set.
@@ -147,20 +162,25 @@ credits; their entries already carry the license.
   scholar-lens checkout only if one exists (`$SCHOLAR_LENS`).
 - **The weekly link check** (`external-links.yml`) reads the site's origin from
   `url` and the hosts to skip from `script/external-links-ignore.txt`.
-- **Dependabot auto-merge** needs "Allow auto-merge" in the repository settings;
-  delete `.github/workflows/dependabot-auto-merge.yml` to review every update.
+- **Dependabot auto-merge** needs "Allow auto-merge" in the repository settings
+  and a branch protection rule (or ruleset) on `main` that requires the status
+  checks (at least `build` from `jekyll.yml`): without required checks, GitHub
+  merges an auto-merge PR at once, before CI has run. Delete
+  `.github/workflows/dependabot-auto-merge.yml` to review every update.
 
 ## Where the words live
 
 - The site's own words (navigation, footer, labels): the templates in
   `_includes/` and `_layouts/`, in `ui_lang`.
 - The words that change with a post's language: `_data/i18n.yml`.
-- Section names and their descriptions: the section pages' front matter.
+- Section names and their descriptions: the section pages' front matter, which
+  also marks each page's language (`lang: en`, the `ui_lang` here).
 - A `<title>`'s suffix on a paper post: `title_suffix` in the conventions.
 - The date format everywhere: `date_format` in `_config.yml`.
 
 ## Check it
 
 Run the gates in [operations.md](operations.md#checks-before-pushing) before you
-push. On a site with no posts, the lint and `validate-site.sh` print a notice
+push. They work for a project site as written: `script/htmlproofer.sh` strips
+`baseurl` from the links it checks. On a site with no posts, the lint and `validate-site.sh` print a notice
 and pass; a section page with no posts shows its empty-state line.

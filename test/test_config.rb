@@ -33,14 +33,21 @@ class TestConfig < Minitest::Test
   # head.html, the language switcher and js/main.js read these for a page in
   # each listed language (and the site's); a missing one ships an empty label.
   I18N_KEYS = %w[locale read_in image_viewer code_block table equation inline_equation].freeze
+  COUNTED_KEYS = %w[code_block table equation inline_equation].freeze
 
   def test_every_language_has_its_words
-    i18n = YAML.safe_load_file(File.expand_path("../_data/i18n.yml", __dir__))
+    file = File.expand_path("../_data/i18n.yml", __dir__)
+    assert File.file?(file), "_data/i18n.yml is missing; it holds the words for each language in languages"
+    i18n = YAML.safe_load_file(file)
+    assert_kind_of Hash, i18n, "_data/i18n.yml is empty; give each language in languages its words"
     (Array(SPEC["languages"]) | [CONFIG["lang"]]).each do |lang|
       words = i18n[lang]
       assert_kind_of Hash, words, "_data/i18n.yml has no entry for #{lang}"
       missing = I18N_KEYS.reject { |k| words[k].is_a?(String) && !words[k].strip.empty? }
       assert_empty missing, "_data/i18n.yml #{lang}: missing #{missing.join(", ")}"
+      # The labels of numbered boxes: js/main.js and head.html put the number at {n}.
+      unnumbered = COUNTED_KEYS.reject { |k| words[k].include?("{n}") }
+      assert_empty unnumbered, "_data/i18n.yml #{lang}: #{unnumbered.join(", ")} need {n} where the number goes"
     end
     x = i18n["x_default"]
     assert_includes Array(SPEC["languages"]), x, "_data/i18n.yml x_default #{x} is not in languages" if x
