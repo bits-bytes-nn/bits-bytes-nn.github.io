@@ -17,8 +17,10 @@ title="Site health: $name"
 : "${GH_REPO:?GH_REPO is not set}"
 
 # A repository with issues turned off (a fork, by default) has nowhere to
-# report: say so in the run instead of failing it.
-if [ "$(gh api "repos/$GH_REPO" --jq .has_issues)" != true ]; then
+# report: say so in the run instead of failing it. Assigned first, so a failed
+# request ends the job (set -e) rather than reading as "turned off".
+has_issues="$(gh api "repos/$GH_REPO" --jq .has_issues)"
+if [ "$has_issues" = false ]; then
   echo "::notice title=Site health::issues are turned off in $GH_REPO, so \"$title\" is not reported${problem:+: $problem}"
   exit 0
 fi
