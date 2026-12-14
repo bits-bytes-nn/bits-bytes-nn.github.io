@@ -38,18 +38,28 @@ jobs:
         # 403, 429 and 999 are bot walls and rate limits, not dead pages
         # (OpenAI, Medium and LinkedIn answer scripts that way). The preconnect
         # hints name bare origins, which 404, and the site's own absolute URLs
-        # are the deploy gate's to check. Two hosts load in a browser but fail
-        # any script: cerebras.ai serves its blog with status 500, and
-        # mckinsey.com resets automated connections.
+        # (`url` in _config.yml) are the deploy gate's to check. The hosts in
+        # script/external-links-ignore.txt load in a browser but fail any
+        # script; the file says why for each.
         # A host that times out once is not dead: when the check fails, the
         # whole check runs once more after a pause, and its result is the step's.
         run: |
+          ignore="$(ruby -rdate -ryaml -e '
+            slash = ->(s) { s.gsub("/", "\\/") }
+            url = YAML.safe_load_file("_config.yml", permitted_classes: [Date])["url"].to_s
+            hosts = File.readlines("script/external-links-ignore.txt", chomp: true).map(&:strip).reject { |l| l.empty? || l.start_with?("#") }
+            patterns = ["/^https:\\/\\/fonts\\.(googleapis|gstatic)\\.com\\/?$/"]
+            patterns << "/^#{slash.call(Regexp.escape("#{url}/"))}/" unless url.empty?
+            patterns.concat(hosts.map { |h| "/^https:\\/\\/#{Regexp.escape(h)}\\//" })
+            puts patterns.join(",")
+          ')"
+          echo "Not checked: $ignore"
           check() {
             bundle exec htmlproofer ./_site \
               --checks Links,Images \
               --allow-hash-href \
               --ignore-status-codes 403,429,999 \
-              --ignore-urls '/^https:\/\/fonts\.(googleapis|gstatic)\.com\/?$/,/^https:\/\/bits-bytes-nn\.github\.io\//,/^https:\/\/www\.(cerebras\.ai|mckinsey\.com)\//' \
+              --ignore-urls "$ignore" \
               --hydra '{"max_concurrency":8}' \
               --typhoeus '{"followlocation":true,"connecttimeout":15,"timeout":30}'
           }

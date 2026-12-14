@@ -7,13 +7,21 @@
 #
 # A problem opens "Site health: <name>", or comments on it when it is already
 # open; none closes it with a comment. Needs GH_TOKEN (issues: write),
-# GH_REPO and RUN_URL.
+# GH_REPO and RUN_URL. A repository with issues turned off skips with a notice.
 set -euo pipefail
 
 name="${1:?usage: report-health.sh <name> <problem or empty>}"
 problem="${2-}"
 title="Site health: $name"
 : "${RUN_URL:?RUN_URL is not set}"
+: "${GH_REPO:?GH_REPO is not set}"
+
+# A repository with issues turned off (a fork, by default) has nowhere to
+# report: say so in the run instead of failing it.
+if [ "$(gh api "repos/$GH_REPO" --jq .has_issues)" != true ]; then
+  echo "::notice title=Site health::issues are turned off in $GH_REPO, so \"$title\" is not reported${problem:+: $problem}"
+  exit 0
+fi
 
 # Exact title match: the search is fuzzy.
 open_issue="$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
