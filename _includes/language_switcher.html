@@ -2,11 +2,12 @@
   A link to the post's translation (page.translation, _plugins/translations.rb),
   between the meta panel and the table of contents. It is an action, unlike the
   date or category in the meta panel, and labels itself in the language it leads
-  to; `lang` makes a screen reader say it in that language.
+  to (`read_in`, _data/i18n.yml); `lang` makes a screen reader say it in that
+  language.
 {%- endcomment -%}
 {%- assign twin = page.translation -%}
 {%- if twin -%}
-  {%- if twin.lang == 'en' -%}{%- assign label = 'Read in English' -%}{%- else -%}{%- assign label = '한국어로 읽기' -%}{%- endif -%}
+  {%- assign label = site.data.i18n[twin.lang].read_in | default: twin.lang -%}
   <div class="language-switcher">
     <a href="{{ twin.url | prepend: site.baseurl }}" rel="alternate" hreflang="{{ twin.lang }}" lang="{{ twin.lang }}">{{ label }} <span aria-hidden="true">→</span></a>
   </div>

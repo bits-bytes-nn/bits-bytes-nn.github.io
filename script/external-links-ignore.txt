@@ -1,0 +1,9 @@
+# Hosts the weekly external-link check (.github/workflows/external-links.yml)
+# skips: one per line, links to https://<host>/... are not checked. Only for a
+# host that loads in a browser but fails any scripted request; a dead link is
+# fixed in the post instead. Blank lines and lines starting with # are ignored.
+
+# Serves its blog with status 500 to scripts.
+www.cerebras.ai
+# Resets automated connections.
+www.mckinsey.com

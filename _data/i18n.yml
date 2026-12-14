@@ -1,0 +1,36 @@
+# The words that follow a page's language (`lang`, the site's for a page
+# without one), keyed by language code: one entry per language in
+# _data/post_conventions.yml `languages`. The site's own interface (navigation,
+# labels) is in `ui_lang` (_config.yml) and stays in the templates.
+#
+#   locale           og:locale (_includes/head.html)
+#   read_in          the language switcher's link to a post in this language,
+#                    written in it (_includes/language_switcher.html)
+#   image_viewer, code_block, table, equation, inline_equation
+#                    what a screen reader says for the image viewer and for a
+#                    box that scrolls sideways (js/main.js, and head.html's
+#                    MathJax setup); {n} is its number on the page
+
+# hreflang="x-default", the version for a reader in none of the languages: the
+# post of a translated pair in this language (_includes/head.html). Readers
+# outside both are likelier to read English than Korean. Unset, or a pair with
+# no post in it: no x-default.
+x_default: en
+
+ko:
+  locale: ko_KR
+  read_in: 한국어로 읽기
+  image_viewer: 이미지 보기
+  code_block: "코드 블록 {n}, 가로 스크롤"
+  table: "표 {n}, 가로 스크롤"
+  equation: "수식 {n}, 가로 스크롤"
+  inline_equation: "인라인 수식 {n}, 가로 스크롤"
+
+en:
+  locale: en_US
+  read_in: Read in English
+  image_viewer: Image viewer
+  code_block: "Code block {n}, scrollable"
+  table: "Table {n}, scrollable"
+  equation: "Equation {n}, scrollable"
+  inline_equation: "Inline equation {n}, scrollable"

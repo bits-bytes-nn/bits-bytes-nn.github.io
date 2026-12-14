@@ -52,10 +52,12 @@ module SiteChecks
   # url: absolute; no_record: _data/citation_ids.yml says Semantic Scholar has
   # no record of the paper_doi, so no citation field; adjacent: { "prev" => path or nil, "next" => ... };
   # related: paths; cover: the _data/covers.yml entry or :uncredited;
-  # sized: ->(src) { a local image whose size the build could read }.
+  # sized: ->(src) { a local image whose size the build could read };
+  # x_default: the url of the pair's post in _data/i18n.yml's x_default
+  # language, or nil for no x-default.
   Post = Struct.new(:name, :url, :posted, :modified, :citation_id, :citation, :paper_doi,
                     :no_record, :adjacent, :related, :cover_name, :cover, :source, :sized,
-                    :title, :lang, :twin, keyword_init: true)
+                    :title, :lang, :twin, :x_default, keyword_init: true)
 
   def parse(html)
     Nokogiri::HTML5(html, max_errors: 0)
@@ -80,13 +82,20 @@ module SiteChecks
   end
 
   # A link's target as an unescaped site path ("/a/b.html"), or nil when it
-  # leads off the site. `url` and `baseurl` are the site's.
+  # leads off the site. `url` and `baseurl` are the site's. Under a base path
+  # (a project site), a root-relative link without it leads off the site too:
+  # Pages answers it with a 404.
   def site_path(href, url, baseurl)
     path = href.to_s.strip.sub(/[?#].*\z/m, "")
     path = path.delete_prefix(url) if !url.to_s.empty? && path.start_with?("#{url}/")
     return nil unless path.start_with?("/") && !path.start_with?("//")
 
-    path = path.delete_prefix(baseurl) if !baseurl.to_s.empty? && path.start_with?("#{baseurl}/")
+    base = baseurl.to_s.chomp("/") # as _plugins/base_path_links.rb reads it
+    unless base.empty?
+      return nil unless path.start_with?("#{base}/")
+
+      path = path.delete_prefix(base)
+    end
     unescape(path)
   end
 
@@ -167,6 +176,15 @@ module SiteChecks
     (twins & linked).sort.map { |t| "#{rel}: lists the translation #{t}" }
   end
 
+  # How many posts a listing page must link: none when the site has no listed
+  # post yet, or when the page lists one category (_includes/category-posts.html)
+  # that has none; else at least one. `listed_categories` are the categories
+  # of the listed posts.
+  def listing_min(content, listed_categories)
+    category = content[/category-posts\.html\s+category="([^"]+)"/, 1]
+    listed_categories.empty? || (category && !listed_categories.include?(category)) ? 0 : 1
+  end
+
   # A listing page must link posts; a selector or filter that drops them all
   # leaves an empty page that still builds. `posts` are site paths. Returns
   # [problems, links found].
@@ -194,11 +212,13 @@ module SiteChecks
       problems << "#{name}: meta #{attr} #{image.inspect} is not an absolute URL on #{url}" unless image.start_with?("#{url}/")
     end
 
-    # translations.rb: a pair names each other in hreflang (x-default the
-    # English one) and links the twin from the language switcher.
+    # translations.rb: a pair names each other in hreflang (x-default the one
+    # in _data/i18n.yml's x_default language) and links the twin from the
+    # language switcher.
     if (twin = post.twin)
       alternates = doc.css('link[rel="alternate"][hreflang]').to_h { |l| [l["hreflang"], l["href"]] }
-      want = { post.lang => post.url, twin[:lang] => twin[:url], "x-default" => (twin[:lang] == "en" ? twin[:url] : post.url) }
+      want = { post.lang => post.url, twin[:lang] => twin[:url] }
+      want["x-default"] = post.x_default if post.x_default
       problems << "#{name}: hreflang #{alternates.inspect}, expected #{want.inspect}" unless alternates == want
       switch = doc.css(%(a[rel="alternate"][hreflang="#{twin[:lang]}"])).map { |a| path.call(a["href"]) }
       problems << "#{name}: no language-switcher link to its #{twin[:lang]} twin" unless switch.include?(twin[:path])
@@ -322,6 +342,18 @@ module SiteChecks
     problems
   end
 
+  # The post URLs (.html, without the base path) a live sitemap lists, and its
+  # problem: none listed although the site has published posts before
+  # (`recorded`, script/published-urls.txt), which means the sitemap or this
+  # reading of it broke. A site that never published a post (a new fork) has
+  # none to list, before its first post or on the deploy that adds it.
+  # Posts only: a listing page such as /page/7/ goes when posts do, and no
+  # redirect_from could bring it back.
+  def live_sitemap(body, baseurl, sitemap, recorded)
+    live = body.scan(%r{<loc>https?://[^/<]+([^<]*\.html)</loc>}).flatten.map { |p| p.delete_prefix(baseurl) }
+    [live, live.empty? && recorded.any? ? ["#{sitemap}: no post URLs in it"] : []]
+  end
+
   # Files outside the page walk. `base` is the site's url and base path.
   def site_file_problems(site_dir, base)
     problems = []
@@ -383,7 +415,8 @@ module SiteChecks
     site.reset
     site.read
     posts = site.posts.docs
-    abort "no posts read from #{root}/_posts" if posts.empty?
+    # A new site before its first post: the checks run on the pages there are.
+    puts "Notice: no posts read from #{root}/_posts; checking the pages alone." if posts.empty?
 
     url = site.config["url"].to_s
     baseurl = site.baseurl.to_s
@@ -423,18 +456,19 @@ module SiteChecks
         response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 15) { |http| http.get(uri.request_uri) }
         raise IOError, "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
-        # Posts only (.html): a listing page such as /page/7/ goes when posts
-        # do, and no redirect_from could bring it back.
-        live = response.body.scan(%r{<loc>https?://[^/<]+([^<]*\.html)</loc>}).flatten.map { |p| p.delete_prefix(baseurl) }
-        problems << "#{sitemap}: no post URLs in it" if live.empty?
+        live, found = live_sitemap(response.body, baseurl, sitemap, listed)
+        problems.concat(found)
         listed |= live
       rescue IOError, SystemCallError, SocketError, Timeout::Error, Net::ProtocolError, Net::HTTPBadResponse,
              Net::HTTPHeaderSyntaxError, Zlib::Error, OpenSSL::SSL::SSLError => e
         warn "::warning::#{sitemap} not checked (#{e.message})"
       end
     end
-    listed.each do |u|
-      problems << "#{u}: published but no longer built; add it to the post's redirect_from" unless File.file?(built.call(u))
+    gone = listed.reject { |u| File.file?(built.call(u)) }
+    gone.each { |u| problems << "#{u}: published but no longer built; add it to the post's redirect_from" }
+    if gone.any?
+      problems << "If these are another site's posts (a new fork): set url in _config.yml to your own site and " \
+                  "empty script/published-urls.txt down to its header (docs/setup.md)."
     end
 
     file_problems, xml = site_file_problems(site_dir, "#{url}#{baseurl}")
@@ -447,12 +481,15 @@ module SiteChecks
     rel_of = ->(post) { Jekyll::URL.unescape_path(post.url) }
     no_record = (site.data["citation_ids"] || {}).select { |_, id| id.nil? }.keys
     spec = site.data["post_conventions"]
+    x_default = site.data.dig("i18n", "x_default")
     by_pair = posts.select { |p| p.data["translation_id"] }.group_by { |p| p.data["translation_id"] }
     expected = posts.to_h do |post|
       name = File.basename(post.path)
       older, newer = RelatedPosts.adjacent(RelatedPosts.meta(post, site_lang), ordered)
       cover = post.data["cover"]
       source = cover && site.data.dig("covers", cover)
+      twin = by_pair[post.data["translation_id"]]&.find { |o| o != post }
+      x_post = twin && [post, twin].find { |p| x_default && lang.call(p) == x_default }
       credited = source.is_a?(Hash) && %w[title credit url].all? { |k| !source[k].to_s.strip.empty? }
       [rel_of.call(post), Post.new(
         name: name, url: "#{url}#{baseurl}#{post.url}",
@@ -464,8 +501,8 @@ module SiteChecks
         cover_name: cover, cover: cover && (credited ? source : :uncredited), source: post.content,
         title: "#{post.data["seo_title"] || post.data["title"]}#{(s = PostLint.title_suffix(post.data, spec)) && " #{s}"}",
         lang: lang.call(post),
-        twin: (t = by_pair[post.data["translation_id"]]&.find { |o| o != post }) &&
-              { lang: lang.call(t), url: "#{url}#{baseurl}#{t.url}", path: rel_of.call(t) },
+        twin: twin && { lang: lang.call(twin), url: "#{url}#{baseurl}#{twin.url}", path: rel_of.call(twin) },
+        x_default: x_post && "#{url}#{baseurl}#{x_post.url}",
         sized: lambda do |src|
           file = ImageDimensions.source_file(src, root, baseurl)
           File.file?(file) && !ImageDimensions.read(File.binread(file)).nil?
@@ -477,14 +514,13 @@ module SiteChecks
     twins = posts.select { |p| p.data["translation_id"] && lang.call(p) != site_lang }.map(&rel_of).to_set
 
     # The listing pages: every page that lists posts through `listed` or the
-    # paginator, and the paginator's later pages. A category page whose
-    # category has no listed post may show none.
+    # paginator, and the paginator's later pages (listing_min: how many each
+    # must link).
+    listed_categories = posts.reject { |p| twins.include?(rel_of.call(p)) }.flat_map { |p| p.data["categories"].to_a }.to_set
     listings = site.pages.filter_map do |page|
       next unless page.content.match?(/\|\s*listed\b|category-posts\.html|paginator\./)
 
-      category = page.content[/category-posts\.html\s+category="([^"]+)"/, 1]
-      min = category && posts.none? { |p| p.data["categories"].to_a.include?(category) && !twins.include?(rel_of.call(p)) } ? 0 : 1
-      [Jekyll::URL.unescape_path(page.url.sub(%r{/index\.html\z}, "/")), min]
+      [Jekyll::URL.unescape_path(page.url.sub(%r{/index\.html\z}, "/")), listing_min(page.content, listed_categories)]
     end.to_h
     Dir.glob("page/*/index.html", base: site_dir).each { |f| listings["/#{f.delete_suffix("index.html")}"] = 1 }
     problems << "no listing pages found (home, category, tag pages)" unless listings.key?("/")

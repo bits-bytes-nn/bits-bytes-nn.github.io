@@ -3,10 +3,45 @@
   Params:
     include.category  — exact category name, e.g. "Paper Summaries"
     include.empty     — message shown when the category has no posts
+    include.by_topic  — true: one section per topic (categories[1]) under an
+                        h2, in the spec's topic order, as /categories/ lists
+                        them; a topic with no post is skipped
+  Every category page lists through here, so script/check-plugin-output.rb
+  reads the category from this call and lets a page whose category has no
+  post yet list none.
 {%- endcomment -%}
 {%- comment -%} `listed`: without a translation whose original is listed. {%- endcomment -%}
 {% assign posts = site.categories[include.category] | listed %}
-{% if posts.size > 0 %}
+{% if posts.size > 0 and include.by_topic %}
+{%- comment -%} Only this category's posts, grouped by their secondary topic — prevents other top-level categories (e.g. Insights) from leaking in via shared subcategories {%- endcomment -%}
+{% assign used = "" | split: "" %}
+{% for post in posts %}{% assign used = used | push: post.categories[1] %}{% endfor %}
+
+{% assign topics = "" | split: "" %}
+{% for topic in site.data.post_conventions.topics %}{% if used contains topic[0] %}{% assign topics = topics | push: topic[0] %}{% endif %}{% endfor %}
+
+{% for cat in topics %}
+  {% assign cat_display = cat | label %}
+  {%- comment -%}
+    slugify, like every other category anchor on the site (post metadata links,
+    /categories/) — see docs/architecture.md, "URLs, navigation and listings".
+  {%- endcomment -%}
+  <h2 id="{{ cat | slugify }}">{{ cat_display }}</h2>
+  <ul class="posts-list">
+  {% for post in posts %}
+    {% if post.categories contains cat %}
+    <li>
+      <strong>
+        <a href="{{ post.url | prepend: site.baseurl }}" lang="{{ post.lang | default: site.lang }}">{{ post.title | escape }}</a>
+      </strong>
+      <span class="post-date">- {{ post.posted_at | date: site.date_format }}</span>
+    </li>
+    {% endif %}
+  {% endfor %}
+  </ul>
+  {% unless forloop.last %}<hr>{% endunless %}
+{% endfor %}
+{% elsif posts.size > 0 %}
   <ul class="posts-list">
   {% for post in posts %}
     <li>

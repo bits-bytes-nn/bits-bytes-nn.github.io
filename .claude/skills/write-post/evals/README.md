@@ -2,7 +2,8 @@
 
 A change to the skill (a rule, a check, the workflow) is judged by the posts it
 produces, the way scholar-lens judges a change to its generator
-(`~/Projects/scholar-lens/eval/JUDGE.md`, section 0).
+(`eval/JUDGE.md` in a scholar-lens checkout, section 0; the checkout is
+optional, at `$SCHOLAR_LENS` or `../scholar-lens` beside this repository).
 
 1. **Items.** Pick two or three topics the blog would publish, with their
    sources fixed in advance, and keep them in `items.yml` (topic, post type,

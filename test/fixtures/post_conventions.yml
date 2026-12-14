@@ -1,0 +1,31 @@
+# A fixed copy of _data/post_conventions.yml's shape for test/test_lint_posts.rb,
+# so the lint's tests hold whatever the site's own spec lists. Its values are
+# the ones the tests name; it need not match the site's.
+
+types:
+  Paper Reviews: { paper: true, title_suffix: { ko: 논문 리뷰 } }
+  Paper Summaries: { paper: true, title_suffix: { ko: 논문 요약 } }
+  Paper Surveys: {}
+  Tech Guides: {}
+  Insights: { cover: /assets/images/insights.jpg }
+
+topics:
+  Language-Models: /assets/images/language-models.jpg
+  Agentic-AI: /assets/images/agentic-ai.jpg
+
+forbidden_keys: [author, last_modified_at]
+
+seo_title_max_length: 70
+seo_title_min_length: 12
+
+languages: [ko, en]
+
+tags:
+  controlled: [Efficient-Attention, Mixture-of-Experts]
+  lowercase_words: [a, an, and, as, at, by, for, from, in, of, "on", or, the, to, via, vs, with]
+  aliases:
+    Sparse-Mixture-of-Experts: Mixture-of-Experts
+
+prose:
+  translationese: '되어[지진져집]|보여[지진져]|에 있어(?:서[는도의](?! 안)|[는의])|[음함]에 있어(?![야요])'
+  sentence_colon: '다:'

@@ -18,6 +18,9 @@ turns a post into pages is in [architecture.md](architecture.md).
 
 ## Where posts come from
 
+*This site's workflow. A fork writes its posts any way it likes; scholar-lens
+and the skill are optional (see [setup.md](setup.md#optional-features)).*
+
 - **Generated posts**: [scholar-lens](https://github.com/bits-bytes-nn/scholar-lens)
   writes paper reviews, paper summaries, paper surveys and tech guides and opens
   them as pull requests. The PR runs the same gates as any other change; check
@@ -166,8 +169,9 @@ one (`insights.jpg` for Insights), else the topic's. To add a topic:
    and `jpegtran`, plus `cwebp`) for the 960 and 1280px JPEG copies and the WebP
    versions smaller screens and most browsers get. A test
    fails without them or when the original is not 1920px wide.
-3. Credit it in `_data/covers.yml` (title, credit, url). The page prints the
-   credit under the hero; the unit tests and `validate-site.sh` fail without it.
+3. Credit it in `_data/covers.yml` (title, credit, url, and `license` with
+   `license_url` when it has one). The page prints the credit under the hero;
+   the unit tests and `validate-site.sh` fail without it.
 
 ## Tags
 
@@ -195,12 +199,15 @@ recommend unrelated posts that merely share a topic.
 
 ## Translations
 
-An English twin lives at `<slug>-en.md` with `lang: en`; the Korean post gets
-`lang: ko`, and both get the same `translation_id`: the Korean post's slug (its
-file name without the date). The lint checks the pair and the name.
-Only the Korean post appears in listings; the twin is linked from its language
-switcher, the sitemap, the feed and search, and `hreflang` points search engines
-at each.
+A translation lives at `<slug>-<lang>.md` with that `lang` (here an English
+twin, `<slug>-en.md` with `lang: en`); the original, in the site's language,
+gets `lang: ko`, and both get the same `translation_id`: the original's slug
+(its file name without the date). The languages are `languages` in
+`_data/post_conventions.yml`, the site's first and at most one other. The lint
+checks the pair and the name. Only the original appears in listings; the twin is linked from its
+language switcher, the sitemap, the feed and search, and `hreflang` points
+search engines at each. The switcher's label and the other words that follow a
+post's language are in `_data/i18n.yml`, one entry per language.
 
 ## Math
 
@@ -220,8 +227,11 @@ Write `$$…$$` for inline and display math alike, and set `use_math: true`.
 
 ## Images and diagrams
 
-- Images and diagrams go flat in `assets/images/`, referenced by absolute path
-  (`/assets/images/<name>.png`). Some older posts use `assets/<slug>/`.
+- Images and diagrams go flat in `assets/images/`, referenced by a
+  root-relative path (`/assets/images/<name>.png`); link another page the same
+  way (`/about/`). On a site with a base path (a project site),
+  `_plugins/base_path_links.rb` prefixes `baseurl` to those links in the
+  built page; here it has none. Some older posts use `assets/<slug>/`.
 - Every image needs real alt text; the build rejects an empty one. The alt also
   becomes the lightbox caption.
 - A figure from someone else needs a visible credit line under it, with the
@@ -235,7 +245,7 @@ Write `$$…$$` for inline and display math alike, and set `use_math: true`.
   figures, and a remote image gets no width/height, so the page jumps as it
   loads. Any other site's image is its owner's and stays a link to it.
 - Diagrams are drawn in Excalidraw (`.excalidraw` beside the PNG; the sources
-  are excluded from the site); `assets/images/render-diagrams.sh` renders
+  are excluded from the site); `script/render-diagrams.sh` renders
   them. A cloud architecture diagram is drawn in draw.io with the
   providers' official icons (`.drawio` beside the PNG).
   Write ASCII arrows (`->`) in diagram text: Excalifont has no `→`, and one such
@@ -246,6 +256,10 @@ Write `$$…$$` for inline and display math alike, and set `use_math: true`.
   are rendered that way; the script covers `assets/images/` only.
 
 ## Prose
+
+*This site's editorial rules. The lint applies the two patterns in `prose` of
+`_data/post_conventions.yml`; a fork can change them or remove the key, which
+turns the rule off.*
 
 Every post, hand-written or generated, is written in natural Korean that a
 Korean engineer would write for colleagues. It should not read as a

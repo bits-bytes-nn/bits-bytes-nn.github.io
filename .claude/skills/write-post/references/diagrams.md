@@ -23,7 +23,7 @@ drawio -x -f png -s 2 -b 10 -o assets/images/<이름>.png assets/images/<이름>
 
 Excalifont, roughness 1, 영어 라벨로 그립니다.
 
-- `assets/images/render-diagrams.sh <이름>`(확장자 없이)으로 PNG를 만듭니다. 스크립트 머리 주석에 적힌 대로 Excalifont TTF가 시스템에 설치돼 있어야 합니다.
+- `script/render-diagrams.sh <이름>`(확장자 없이)으로 PNG를 만듭니다. 스크립트 머리 주석에 적힌 대로 Excalifont TTF가 시스템에 설치돼 있어야 합니다.
 - 만든 PNG를 열어 손글씨체로 나왔는지 봅니다. 일반 글꼴로 나오면 `excalidraw-to-png <이름>.excalidraw <cache>/<이름>.svg --svg`로 SVG를 뽑고 headless Chrome에서 `<svg>`를 2배율로 캡처합니다. Chrome은 SVG에 임베드된 woff2 글꼴을 읽습니다.
 - 라벨은 ASCII로 씁니다. Excalifont에 없는 글자(`→`, `✓`)가 하나라도 있으면 라벨 전체가 다른 글꼴로 바뀝니다. `->`를 씁니다.
 - `.excalidraw` 소스를 PNG 옆에 커밋합니다.

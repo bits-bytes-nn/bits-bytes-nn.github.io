@@ -7,14 +7,17 @@
 # The permalink in _config.yml now slugifies them. For every post whose URL
 # changed, this adds the old path to `redirect_from`, and jekyll-redirect-from
 # writes a stub there that redirects to the new URL and names it as canonical.
+#
+# `legacy_urls_before` in _config.yml is the day the permalink changed: a post
+# whose file name dates from it on was never published under the old URL, so
+# it gets no stub. Unset (a site that never had the old URLs), nothing is added.
 module LegacyUrls
   TEMPLATE = "/:categories/:year/:month/:day/:title:output_ext"
-  # The permalink changed on this day; a post whose file name dates from it on
-  # was never published under the old URL, so it gets no stub.
-  SLUGGED_ON = "2026-10-11"
 
-  def self.legacy?(basename)
-    basename < SLUGGED_ON
+  # `before` is the config value (a date, or nil for off).
+  def self.legacy?(basename, before)
+    day = before.to_s.strip
+    !day.empty? && basename < day
   end
 
   # `legacy` and `current` are unescaped paths. Returns the post's redirect_from
@@ -32,8 +35,9 @@ end
 # before the generators, so jekyll-redirect-from sees the added paths.
 if defined?(Jekyll::Hooks)
   Jekyll::Hooks.register :site, :post_read do |site|
+    before = site.config["legacy_urls_before"]
     site.posts.docs.each do |post|
-      next unless LegacyUrls.legacy?(File.basename(post.path))
+      next unless LegacyUrls.legacy?(File.basename(post.path), before)
 
       legacy = Jekyll::URL.new(template: LegacyUrls::TEMPLATE, placeholders: post.url_placeholders).to_s
       post.data["redirect_from"] = LegacyUrls.redirect_from(

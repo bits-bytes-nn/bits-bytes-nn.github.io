@@ -29,7 +29,8 @@ class TestCheckPluginOutput < Minitest::Test
       cover_name: "/assets/images/cover.jpg", cover: { "title" => "Cover", "credit" => "Jane Doe", "url" => "https://example.org/cover" },
       source: "Text with an escaped \\</div\\> on purpose.", sized: ->(_) { true },
       title: "A Post 논문 리뷰", lang: "ko",
-      twin: { lang: "en", url: "#{URL}/posts/a-post-en.html", path: "/posts/a-post-en.html" }, **changes
+      twin: { lang: "en", url: "#{URL}/posts/a-post-en.html", path: "/posts/a-post-en.html" },
+      x_default: "#{URL}/posts/a-post-en.html", **changes
     )
   end
 
@@ -153,6 +154,17 @@ class TestCheckPluginOutput < Minitest::Test
     assert_match(/links 0 posts, expected at least 1/, problems.join)
   end
 
+  # Every category page lists through category-posts.html, so one whose
+  # category has no post yet may link none; a site with no post at all (a new
+  # fork) holds no listing to a post.
+  def test_how_many_posts_a_listing_must_link
+    call = '{% include category-posts.html category="Paper Reviews" by_topic=true %}'
+    assert_equal 1, SiteChecks.listing_min(call, Set["Paper Reviews", "Agentic-AI"])
+    assert_equal 0, SiteChecks.listing_min(call, Set["Insights"])
+    assert_equal 1, SiteChecks.listing_min("{% for post in paginator.posts %}", Set["Insights"])
+    assert_equal 0, SiteChecks.listing_min("{% for post in paginator.posts %}", Set[])
+  end
+
   def test_twin_links_in_every_form_are_found
     twins = Set["/posts/a-post.html"]
     ["/posts/a-post.html", "#{URL}/posts/a-post.html", "/posts/a%2Dpost.html#top"].each do |href|
@@ -168,6 +180,11 @@ class TestCheckPluginOutput < Minitest::Test
     assert_equal "/paper reviews/p.html", SiteChecks.site_path("/paper%20reviews/p.html", URL, "")
     assert_nil SiteChecks.site_path("https://other.org/p.html", URL, "")
     assert_nil SiteChecks.site_path("//cdn.org/p.html", URL, "")
+    # Under a base path, a link without it 404s on Pages.
+    assert_nil SiteChecks.site_path("/p.html", URL, "/blog")
+    assert_nil SiteChecks.site_path("#{URL}/p.html", URL, "/blog")
+    assert_equal "/p.html", SiteChecks.site_path("/p.html", URL, "")
+    assert_equal "/p.html", SiteChecks.site_path("/blog/p.html", URL, "/blog/")
   end
 
   # --- post hooks -------------------------------------------------------------
@@ -206,6 +223,15 @@ class TestCheckPluginOutput < Minitest::Test
                                  .sub(%r{<nav class="language-switcher".*?</nav>}m, ""), twin: nil)
   end
 
+  # x-default follows _data/i18n.yml's x_default: a pair with no post in that
+  # language has none, and an x-default that names the other post fails.
+  def test_x_default_is_the_configured_languages_post
+    x_link = %r{<link rel="alternate" hreflang="x-default"[^>]*>}.match(html("posts/a-post.html"))[0]
+    assert_empty post_problems(post_with(x_link, ""), x_default: nil)
+    assert_match(/hreflang .*expected/, post_problems(x_default: nil).join)
+    assert_match(/hreflang .*expected/, post_problems(x_default: POST_URL).join)
+  end
+
   def test_citation_field
     assert_match(/does not show 13/, post_problems(citation: { "count" => 13, "shown" => "13" }).join)
     assert_match(/no count but is not hidden/, post_problems(citation: nil).join)
@@ -236,6 +262,18 @@ class TestCheckPluginOutput < Minitest::Test
   end
 
   # --- site files -------------------------------------------------------------
+
+  # CHECK_LIVE_SITEMAP: the live sitemap's post URLs join the recorded ones. One
+  # with none fails only on a site that has published posts; a new fork's
+  # sitemap lists pages alone, also on the deploy that adds its first post.
+  def test_live_sitemap_posts
+    sitemap = "#{URL}/blog/sitemap.xml"
+    body = "<urlset><url><loc>#{URL}/blog/about/</loc></url><url><loc>#{URL}/blog/posts/a-post.html</loc></url></urlset>"
+    assert_equal [["/posts/a-post.html"], []], SiteChecks.live_sitemap(body, "/blog", sitemap, ["/posts/a-post.html"])
+    pages = "<urlset><url><loc>#{URL}/blog/about/</loc></url></urlset>"
+    assert_equal [[], []], SiteChecks.live_sitemap(pages, "/blog", sitemap, [])
+    assert_equal [[], ["#{sitemap}: no post URLs in it"]], SiteChecks.live_sitemap(pages, "/blog", sitemap, ["/posts/a-post.html"])
+  end
 
   def test_site_file_failures
     Dir.mktmpdir do |dir|

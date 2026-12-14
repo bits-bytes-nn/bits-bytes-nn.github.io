@@ -10,7 +10,10 @@ require_relative "../script/lint-posts"
 require_relative "../_plugins/image_dimensions"
 
 class TestLintPosts < Minitest::Test
-  SPEC = PostLint.spec
+  # The rules run on a fixed spec, so they test the same whatever the site's
+  # own spec lists; the site's is held to its own consistency at the end.
+  SPEC = PostLint.spec(File.expand_path("fixtures/post_conventions.yml", __dir__))
+  SITE_SPEC = PostLint.spec
 
   FRONT = <<~YAML
     layout: post
@@ -51,10 +54,11 @@ class TestLintPosts < Minitest::Test
   end
 
   def test_a_topic_without_an_image_takes_any_existing_one
-    # Every topic has an image today; one added without stays legal.
+    # A topic added without an image stays legal; any file in the repo will do
+    # (here an image the tests ship, so no site image is assumed).
     spec = SPEC.merge("topics" => SPEC["topics"].merge("Agentic-AI" => nil))
     front = FRONT.sub('"Paper Reviews", "Language-Models"', '"Tech Guides", "Agentic-AI"').sub("paper_author: \"Mistral AI\"\n", "")
-    assert_equal [], lint(front: front.sub("language-models.jpg", "insights.jpg"), spec: spec)
+    assert_equal [], lint(front: front.sub("/assets/images/language-models.jpg", "/test/fixtures/cover.png"), spec: spec)
     assert_finding(/does not exist/, lint(front: front.sub("language-models.jpg", "nope.jpg"), spec: spec))
   end
 
@@ -68,14 +72,14 @@ class TestLintPosts < Minitest::Test
   def test_every_spec_cover_has_a_credit
     # Their license wants the credit visible; _layouts/post.html prints it from here.
     credits = YAML.load_file(File.expand_path("../_data/covers.yml", __dir__))
-    covers = SPEC["types"].values.filter_map { |t| t["cover"] } + SPEC["topics"].values.compact
+    covers = SITE_SPEC["types"].values.filter_map { |t| t.to_h["cover"] } + SITE_SPEC["topics"].values.compact
     assert_equal [], covers.uniq - credits.keys, "add title, credit and url for these covers to _data/covers.yml"
   end
 
   # _includes/cover.html offers these copies by name and labels the original 1920w.
   def test_every_cover_has_its_phone_and_tablet_copies
     config = YAML.load_file(File.join(PostLint::ROOT, "_config.yml"))
-    covers = SPEC["types"].values.filter_map { |t| t["cover"] } + SPEC["topics"].values.compact + [config["cover"]]
+    covers = SITE_SPEC["types"].values.filter_map { |t| t.to_h["cover"] } + SITE_SPEC["topics"].values.compact + [config["cover"]]
     covers.uniq.each do |cover|
       file = File.join(PostLint::ROOT, cover)
       assert_equal 1920, ImageDimensions.read(File.binread(file))&.first, "#{cover} is not 1920px wide"
@@ -249,6 +253,7 @@ class TestLintPosts < Minitest::Test
   # YAML 1.1 reads a bare `on` as true, which would drop it from the list.
   def test_spec_word_lists_are_strings
     assert SPEC["tags"]["lowercase_words"].all?(String)
+    assert Array(SITE_SPEC.dig("tags", "lowercase_words")).all?(String)
     assert_finding(/should have on/, lint(front: FRONT.sub('"Sliding-Window-Attention"', '"Attention-On-Demand"')))
   end
 
@@ -256,7 +261,7 @@ class TestLintPosts < Minitest::Test
   def test_spec_macros_are_the_ones_mathjax_defines
     head = File.read(File.join(PostLint::ROOT, "_includes/head.html"))
     defined = head[/macros: \{(.*?)\n\s*\}/m, 1].scan(/^\s*(\w+):/).flatten
-    assert_equal SPEC["math"]["defined_macros"].sort, defined.sort
+    assert_equal Array(SITE_SPEC.dig("math", "defined_macros")).sort, defined.sort
   end
 
   def test_math_needs_use_math
@@ -477,5 +482,57 @@ class TestLintPosts < Minitest::Test
     assert_finding(/title plus "논문 리뷰" is over/, lint(front: titled))
     assert_equal [], lint(front: "#{titled}lang: en\ntranslation_id: mistral-7b\n", path: "_posts/2025-02-27-mistral-7b-en.md")
     assert_finding(/seo_title plus "논문 리뷰" is over/, lint(front: "#{FRONT}seo_title: \"#{near}\"\n"))
+  end
+
+  # A translation's file-name suffix is its language, whichever the spec lists;
+  # the site's own language (the first) takes none.
+  def test_a_translation_takes_its_languages_suffix
+    spec = SPEC.merge("languages" => %w[en ja])
+    assert_equal [], lint(front: "#{FRONT}lang: ja\ntranslation_id: x\n", path: "_posts/2026-01-01-x-ja.md", spec: spec)
+    assert_equal [], lint(front: "#{FRONT}lang: en\ntranslation_id: x\n", path: "_posts/2026-01-01-x.md", spec: spec)
+    assert_finding(/names this post x-ja\.md/, lint(front: "#{FRONT}lang: ja\ntranslation_id: x\n", path: "_posts/2026-01-01-x.md", spec: spec))
+    ja = PostLint.parse("_posts/2026-01-01-y-ja.md", "---\n#{FRONT}---\nText.\n")
+    assert_match(/an -ja post must set translation_id/, PostLint.pairs([ja], spec)[ja.path].first)
+  end
+
+  # A forked site's spec may leave out what it does not use: the rule whose
+  # data is missing is skipped, not an error.
+  def test_optional_spec_keys_skip_their_rules
+    spec = SPEC.slice("types", "topics")
+    assert_equal [], lint("이 방법은 보여지는 결과다: 끝.\n", front: FRONT.sub('"Efficient-Attention"', '"Sparse-Mixture-of-Experts", "Community-Detection-For-RAG"'), spec: spec)
+    assert_equal [], lint(front: "#{FRONT}author: x\n", spec: spec)
+    assert_finding(/this site lists no `languages`, so no post may be a translation/, lint(front: "#{FRONT}translation_id: x\nlang: ko\n", spec: spec))
+    assert_equal [], lint(front: "#{FRONT}lang: fr\n", spec: spec)
+  end
+
+  # The site's language and at most one translation language: a third gets a
+  # switcher to one twin and hreflang alternates that do not point back.
+  def test_at_most_two_languages
+    assert_empty PostLint.spec_problems(SPEC)
+    assert_empty PostLint.spec_problems(SPEC.merge("languages" => %w[en]))
+    three = SPEC.merge("languages" => %w[ko en ja])
+    assert_match(/languages lists 3 \(ko, en, ja\); a site has its own language and at most one translation language/, PostLint.spec_problems(three).first)
+    Dir.mktmpdir do |dir|
+      status = nil
+      _, err = capture_io { status = PostLint.main([], spec: three, posts_dir: dir) }
+      assert_equal 1, status
+      assert_match(%r{_data/post_conventions.yml: languages lists 3}, err)
+    end
+  end
+
+  # A post's `lang` is one the site lists; unset is the site's own.
+  def test_lang_is_a_listed_language
+    assert_equal [], lint(front: "#{FRONT}lang: en\n")
+    assert_finding(/lang fr is not in the conventions' languages \(ko, en\)/, lint(front: "#{FRONT}lang: fr\n"))
+  end
+
+  # A new site, before its first post, passes with a notice.
+  def test_no_posts_is_a_notice_not_a_failure
+    Dir.mktmpdir do |dir|
+      status = nil
+      out, = capture_io { status = PostLint.main([], spec: SPEC, posts_dir: File.join(dir, "_posts")) }
+      assert_equal 0, status
+      assert_match(/no posts under .*; nothing to check/, out)
+    end
   end
 end

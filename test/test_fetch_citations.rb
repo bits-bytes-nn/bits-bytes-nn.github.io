@@ -45,6 +45,18 @@ class TestFetchCitations < Minitest::Test
     end
   end
 
+  Doc = Struct.new(:data)
+
+  # A site without paper posts has nothing to fetch; paper posts without an id
+  # mean _plugins/citations.rb did not run.
+  def test_the_ids_to_ask_for
+    paper = Doc.new({ "paper_doi" => "10.48550/arXiv.1", "citation_id" => "arXiv:1" })
+    assert_equal %w[arXiv:1], CitationFetch.ids([paper, paper, Doc.new({})])
+    assert_nil CitationFetch.ids([Doc.new({})])
+    assert_nil CitationFetch.ids([])
+    assert_raises(ArgumentError) { CitationFetch.ids([Doc.new({ "paper_doi" => "10.48550/arXiv.1" })]) }
+  end
+
   def test_a_success_returns_the_body_and_sends_no_key_by_default
     answering(response(200, "[]"))
     assert_equal "[]", CitationFetch.fetch(%w[arXiv:1])

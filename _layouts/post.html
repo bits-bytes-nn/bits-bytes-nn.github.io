@@ -19,9 +19,12 @@ layout: default
   </div>
 
   <div class="wrapper">
-    {%- comment -%} The cover's CC BY 4.0 credit, which must be visible (_data/covers.yml). {%- endcomment -%}
+    {%- comment -%}
+      The cover's credit, and its license when the entry names one, which a
+      CC BY image wants visible (_data/covers.yml).
+    {%- endcomment -%}
     {%- assign cover_source = site.data.covers[page.cover] -%}
-    {% if cover_source %}<p class="cover-credit" lang="{{ site.ui_lang }}">Cover: <a href="{{ cover_source.url }}">{{ cover_source.title | escape }}</a>, {{ cover_source.credit | escape }} (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</p>{% endif %}
+    {% if cover_source %}<p class="cover-credit" lang="{{ site.ui_lang }}">Cover: <a href="{{ cover_source.url }}">{{ cover_source.title | escape }}</a>, {{ cover_source.credit | escape }}{% if cover_source.license %} ({% if cover_source.license_url %}<a href="{{ cover_source.license_url }}">{{ cover_source.license | escape }}</a>{% else %}{{ cover_source.license | escape }}{% endif %}){% endif %}</p>{% endif %}
     <section class="post-meta" lang="{{ site.ui_lang }}">
       <div class="post-header-info">
         <div class="post-date">

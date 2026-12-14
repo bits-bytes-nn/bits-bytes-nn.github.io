@@ -18,12 +18,13 @@
 {%- assign social_image = social_src | prepend: site.baseurl | prepend: site.url -%}
 {%- assign social_size = social_src | image_size -%}
 
+{%- comment -%}
+  The words that follow the page's language (_data/i18n.yml), the site
+  language's for a language it does not list.
+{%- endcomment -%}
 {%- assign page_lang = page.lang | default: site.lang -%}
-{%- if page_lang == 'en' -%}
-	{%- assign og_locale = 'en_US' -%}
-{%- else -%}
-	{%- assign og_locale = 'ko_KR' -%}
-{%- endif -%}
+{%- assign i18n = site.data.i18n[page_lang] | default: site.data.i18n[site.lang] -%}
+{%- assign og_locale = i18n.locale -%}
 {%- comment -%}
   Paginated listings all render index.html, so without a page-number suffix
   /page/2..7 ship byte-identical titles and descriptions.
@@ -88,18 +89,20 @@
 	{% endif %}
 
 	<!-- Google Fonts -->
-	<link rel="preconnect" href="https://fonts.googleapis.com">
+	{%- comment -%} The preconnect hints only help a Google Fonts stylesheet. {%- endcomment -%}
+	{%- assign font_css = site.fonts_css %}
+	{% if font_css contains 'fonts.googleapis.com' %}<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<!-- Only the weights actually used: sans 400 body, 500/600/700 labels (500 is
+	{% endif %}<!-- Only the weights actually used: sans 400 body, 500/600/700 labels (500 is
 	     Noto Sans KR's; Source Sans Pro has none), serif 700 headings.
 	     Loaded without blocking the first paint (media="print" until it arrives):
 	     the text shows at once in the metric-matched fallback faces
 	     (_sass/base/_typography.scss) and swaps when the fonts land, as
 	     display=swap had it do anyway. Blocking, it held a phone's first paint
 	     for the 117 KB stylesheet. -->
-	{%- assign font_css = "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&family=Source+Sans+Pro:wght@400;600;700&family=Source+Serif+Pro:wght@700&display=swap" %}
-	<link rel="stylesheet" href="{{ font_css }}" media="print" onload="this.media='all'">
-	<noscript><link rel="stylesheet" href="{{ font_css }}"></noscript>
+	{%- comment -%} The stylesheet is `fonts_css` in _config.yml (assigned above); unset, no web fonts load. {%- endcomment %}
+	{% if font_css %}<link rel="stylesheet" href="{{ font_css }}" media="print" onload="this.media='all'">
+	<noscript><link rel="stylesheet" href="{{ font_css }}"></noscript>{% endif %}
 
 	<!-- Icons: the .ico and a 32px PNG for tabs, the 180px touch icon iOS asks
 	     for, and the manifest for Android. Browsers scale these for every other
@@ -115,8 +118,8 @@
 	<meta property="og:site_name" content="{{ site.title }}" />
 	<meta property="og:title" content="{{ page_title | escape }}" />
 	<meta property="og:type" content="{% if page.layout == 'post' %}article{% else %}website{% endif %}" />
-	<meta property="og:locale" content="{{ og_locale }}" />
-	<meta property="og:image" content="{{ social_image }}" />
+	{% if og_locale %}<meta property="og:locale" content="{{ og_locale }}" />
+{% endif %}	<meta property="og:image" content="{{ social_image }}" />
 	<meta property="og:image:alt" content="{{ page_title | escape }}" />
 	<meta property="og:image:type" content="image/{% if social_src contains '.png' %}png{% else %}jpeg{% endif %}" />
 	{% if social_size %}<meta property="og:image:width" content="{{ social_size[0] }}" />
@@ -209,13 +212,13 @@
 	{%- comment -%}
 	  hreflang alternates for a translated post (page.translation,
 	  _plugins/translations.rb). x-default, for readers in neither language,
-	  is the English one: they are likelier to read English than Korean.
+	  is the one in `x_default` (_data/i18n.yml).
 	{%- endcomment %}
 	{% if page.translation %}
 	{% assign pair = "" | split: "" | push: page | push: page.translation %}
 	{% for post in pair %}
 	<link rel="alternate" hreflang="{{ post.lang }}" href="{{ post.url | prepend: site.baseurl | prepend: site.url }}" />
-	{% if post.lang == 'en' %}<link rel="alternate" hreflang="x-default" href="{{ post.url | prepend: site.baseurl | prepend: site.url }}" />{% endif %}
+	{% if post.lang == site.data.i18n.x_default %}<link rel="alternate" hreflang="x-default" href="{{ post.url | prepend: site.baseurl | prepend: site.url }}" />{% endif %}
 	{% endfor %}
 	{% endif %}
 
@@ -264,7 +267,8 @@
 	        // scrolling on a resize has to lose its Tab stop again.
 	        // Numbered like js/main.js's tables, so a landmark list tells them apart:
 	        // display equations in order, inline ones on a count of their own.
-	        var english = document.documentElement.lang.indexOf('en') === 0;
+	        // The words are the page language's (_data/i18n.yml).
+	        var label = {{ i18n.equation | default: "" | jsonify }}, inlineLabel = {{ i18n.inline_equation | default: "" | jsonify }};
 	        var shown = 0, inline = 0;
 	        document.querySelectorAll('.post-content mjx-container').forEach(function (el) {
 	          var display = el.hasAttribute('display');
@@ -276,9 +280,7 @@
 	            // A group, not a region: a long post has dozens of these, and as
 	            // landmarks they drowned the page's real ones (tables stay regions).
 	            el.setAttribute('role', 'group');
-	            el.setAttribute('aria-label', display
-	              ? (english ? 'Equation ' + n + ', scrollable' : '수식 ' + n + ', 가로 스크롤')
-	              : (english ? 'Inline equation ' + n + ', scrollable' : '인라인 수식 ' + n + ', 가로 스크롤'));
+	            el.setAttribute('aria-label', (display ? label : inlineLabel).replace('{n}', n));
 	          } else if (!scrolls && el.getAttribute('role') === 'group') {
 	            el.removeAttribute('tabindex');
 	            el.removeAttribute('role');

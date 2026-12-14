@@ -3,6 +3,7 @@
 # Unit tests for _plugins/legacy_urls.rb.
 
 require "minitest/autorun"
+require "date"
 require_relative "../_plugins/legacy_urls"
 
 class TestLegacyUrls < Minitest::Test
@@ -29,7 +30,15 @@ class TestLegacyUrls < Minitest::Test
   end
 
   def test_only_posts_published_before_the_change_had_an_old_url
-    assert LegacyUrls.legacy?("2026-07-27-ai-ready-data.md")
-    refute LegacyUrls.legacy?("2026-10-11-new-post.md")
+    assert LegacyUrls.legacy?("2026-07-27-ai-ready-data.md", "2026-10-11")
+    refute LegacyUrls.legacy?("2026-10-11-new-post.md", "2026-10-11")
+    # YAML reads an unquoted day as a Date.
+    assert LegacyUrls.legacy?("2026-07-27-ai-ready-data.md", Date.new(2026, 10, 11))
+  end
+
+  # A site that never published the old URLs leaves legacy_urls_before unset.
+  def test_off_without_a_day
+    refute LegacyUrls.legacy?("2020-01-01-old.md", nil)
+    refute LegacyUrls.legacy?("2020-01-01-old.md", "")
   end
 end
