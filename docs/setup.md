@@ -44,6 +44,7 @@ the terms in [NOTICE.md](../NOTICE.md). The steps below replace all of them.
 | `lang` | the language of your posts, the first of `languages` in the conventions |
 | `ui_lang` | the language of the site's own words (navigation, labels); may differ from `lang`. The pages written in it (the five section pages, `about.md`, `search.md`, `categories.html`, `tags.html`, `404.html`) say `lang: en` in their front matter, which Jekyll cannot fill from config: change them with it |
 | `timezone` | keep `UTC` unless you build your URLs another way: post URLs carry the date |
+| `permalink` | keep it ending in `:output_ext`: CI's live-sitemap check takes the sitemap's URLs that end in `.html` to be posts ([operations.md](operations.md#published-urls)), so post URLs without it are not checked there (and, once any is recorded, the check fails finding none) |
 | `ga_tracking_id` | your Google Analytics id, or delete the key for no analytics |
 | `privacy_url` | the page that says what analytics collects, as a site path (`/about/#privacy` here; the base path is added for you, so no full URL); delete it with `ga_tracking_id`, or the footer links a section your About page may not have |
 | `social` | your own links; an entry without `url` is a share button only |

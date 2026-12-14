@@ -151,11 +151,31 @@ site, or the check fails on every one of this site's posts and says so.
 Record new URLs to the list after a post merges, and again after a move (the
 new URL alongside the old one in `redirect_from`). `--record` reads the posts
 through Jekyll, so no build is needed (the site directory argument is required
-but unused), and prints what it added:
+but unused, and need not exist), and prints what it added:
 
 ```bash
 bundle exec ruby script/check-plugin-output.rb _site --record
 ```
+
+The live-sitemap check takes a sitemap URL ending in `.html` to be a post's
+(`permalink` ends in `:output_ext` in `_config.yml`), so a listing page such as
+`/page/7/`, which goes when posts do, is not held to it.
+
+### Retiring a post
+
+A deployed post cannot simply be deleted: its URL is in the list and in the
+live sitemap, so every CI run fails, and the deploy that would drop it from
+the sitemap never happens. Redirect it instead. Delete the post and add its URL
+(and any `redirect_from` it had) to `redirect_from` on the post or page that
+replaces it, a newer post on the topic or its section page:
+
+```yaml
+redirect_from:
+  - /paper-reviews/language-models/2024/01/05/old-post.html
+```
+
+The stub keeps the URL built, so its entry stays in the list, and inbound links
+and search results land on the replacement rather than a 404.
 
 ## scholar-lens
 

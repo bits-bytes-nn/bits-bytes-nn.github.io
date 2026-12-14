@@ -209,6 +209,16 @@ class TestCheckPluginOutput < Minitest::Test
     assert_match(/modified time/, post_problems(modified: Date.new(2026, 3, 1)).join)
   end
 
+  # head.html falls back to the site's description, so a post_description.rb
+  # that stopped running leaves every post with it.
+  def test_a_post_with_the_sites_description_fails
+    site = "Notes on papers and the systems around them, with the details kept."
+    assert_empty post_problems(site_description: site)
+    fallback = post_with('content="What the post covers, in more words than its title has."', %(content="#{site}"))
+    assert_match(/meta description is the site's/, post_problems(fallback, site_description: site).join)
+    assert_empty post_problems(fallback, site_description: "")
+  end
+
   # head.html's <title> rule, the social card images, and translations.rb's
   # hreflang pair and language switcher: each removed in one case.
   def test_title_social_images_and_translation_links
