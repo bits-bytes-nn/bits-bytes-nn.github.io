@@ -106,22 +106,37 @@ module PostLint
     end
   end
 
-  # Across posts: a translation is a pair, one `<slug>.md` and one `<slug>-en.md`
-  # with translation_id <slug>. Half a pair lists the English post as its own
-  # article and shows no language switcher.
+  # The spec's `lang` values, the site's first. Optional: without them no post
+  # may be a translation.
+  def self.languages(spec)
+    Array(spec["languages"]).map(&:to_s)
+  end
+
+  # The file-name suffix of a post in `lang`: none in the site's language (the
+  # first of `languages`), else "-<lang>" ("-en").
+  def self.lang_suffix(lang, spec)
+    lang.to_s == languages(spec).first ? "" : "-#{lang}"
+  end
+
+  # Across posts: a translation is a pair, one `<slug>.md` in the site's
+  # language and one `<slug>-<lang>.md` (`-en`), both with translation_id
+  # <slug>. Half a pair lists the translation as its own article and shows no
+  # language switcher.
   def self.pairs(posts, spec)
+    langs = languages(spec)
     found = Hash.new { |h, k| h[k] = [] }
     posts.each do |post|
-      found[post.path] << "1: an -en post must set translation_id" if slug(post).end_with?("-en") && !post.data["translation_id"]
+      suffix = langs.drop(1).find { |l| slug(post).end_with?("-#{l}") }
+      found[post.path] << "1: an -#{suffix} post must set translation_id" if suffix && !post.data["translation_id"]
     end
     posts.select { |p| p.data["translation_id"] }.group_by { |p| p.data["translation_id"].to_s }.each do |id, group|
-      next if group.map { |p| p.data["lang"].to_s }.sort == spec["languages"].sort
+      next if group.map { |p| p.data["lang"].to_s }.sort == langs.sort
 
       # Name what is missing: a post without `lang`, or a second post in one language.
-      missing = spec["languages"] - group.map { |p| p.data["lang"].to_s }
+      missing = langs - group.map { |p| p.data["lang"].to_s }
       group.each do |post|
-        hint = post.data["lang"].to_s.empty? ? "set lang: #{missing.first || spec["languages"].join(" or ")}" : "no #{missing.join(", ")} post shares it; give the twin translation_id: #{id} and lang: #{missing.join(", ")}"
-        found[post.path] << "1: translation_id #{id} is not on one post in each of #{spec["languages"].join(", ")}; #{hint}"
+        hint = post.data["lang"].to_s.empty? ? "set lang: #{missing.first || langs.join(" or ")}" : "no #{missing.join(", ")} post shares it; give the twin translation_id: #{id} and lang: #{missing.join(", ")}"
+        found[post.path] << "1: translation_id #{id} is not on one post in each of #{langs.join(", ")}; #{hint}"
       end
     end
     found
@@ -132,14 +147,14 @@ module PostLint
   # `languages`), or nil.
   def self.title_suffix(data, spec)
     type = spec.dig("types", Array(data["categories"]).first.to_s)
-    lang = data["lang"] || spec["languages"].first
+    lang = data["lang"] || languages(spec).first
     type.is_a?(Hash) ? type.dig("title_suffix", lang) : nil
   end
 
   def self.front_matter(post, spec)
     data = post.data
     hints = { "author" => "; the paper's organisation goes in paper_author", "last_modified_at" => "; _plugins/posted_date.rb sets it" }
-    found = (spec["forbidden_keys"] & data.keys).map { |k| "1: front matter key `#{k}` is not allowed#{hints[k]}" }
+    found = (Array(spec["forbidden_keys"]) & data.keys).map { |k| "1: front matter key `#{k}` is not allowed#{hints[k]}" }
     # It ships as plain text (meta, feed, home card); markup would show literally.
     if data["description"].to_s.match?(/\$\$|\*\S[^*]*\*|`|\]\(|<[a-zA-Z\/]|\{[{%]/)
       found << "1: description is plain text; no $$, *emphasis*, backticks, links or tags"
@@ -195,7 +210,7 @@ module PostLint
       return found << "1: categories must be [<type>, <topic>], got #{data["categories"].inspect}; types: #{spec["types"].keys.join(", ")}; topics: #{spec["topics"].keys.join(", ")} (a new topic: docs/writing.md, \"Categories, URLs and covers\")"
     end
 
-    if spec["types"][type]["paper"]
+    if spec["types"][type].to_h["paper"]
       author = data["paper_author"]
       unless author.is_a?(String) && !author.strip.empty? && !author.match?(/et al/i)
         found << "1: paper_author must name the paper's organisation, got #{author.inspect}"
@@ -216,14 +231,14 @@ module PostLint
         found << "1: paper_doi #{doi.inspect} carries an arXiv version; drop the vN"
       end
     else
-      paper_types = spec["types"].select { |_, t| t["paper"] }.keys.join(" and ")
+      paper_types = spec["types"].select { |_, t| t.to_h["paper"] }.keys.join(" and ")
       # The layout prints "Paper by …" for any post that has it.
       %w[paper_author paper_doi].each do |k|
         found << "1: #{k} is for #{paper_types} posts" if data.key?(k)
       end
     end
 
-    cover = spec["types"][type]["cover"] || spec["topics"][topic]
+    cover = spec["types"][type].to_h["cover"] || spec["topics"][topic]
     if cover && data["cover"] != cover
       found << "1: cover for #{type} / #{topic} is #{cover}, got #{data["cover"].inspect}"
     elsif !cover && !File.file?(File.join(ROOT, data["cover"].to_s))
@@ -233,40 +248,44 @@ module PostLint
   end
 
   def self.tags(post, spec)
-    rules = spec["tags"]
+    rules = spec["tags"] || {}
+    aliases = rules["aliases"] || {}
+    lowercase = Array(rules["lowercase_words"])
     tags = Array(post.data["tags"]).map(&:to_s)
     found = []
     found << "1: no tags" if tags.empty?
     tags.each do |tag|
-      if (replacement = rules["aliases"][tag])
+      if (replacement = aliases[tag])
         found << "1: tag #{tag} is retired; use #{replacement}"
       elsif tag !~ /\A[A-Za-z0-9][A-Za-z0-9.+-]*\z/
         found << "1: tag #{tag.inspect} must be words joined by hyphens"
       # Inner words only: a last "-In" or "-On" is a particle (Opt-In, Add-On).
-      elsif (word = tag.split("-")[1...-1].find { |w| rules["lowercase_words"].include?(w.downcase) && w != w.downcase })
+      elsif (word = tag.split("-")[1...-1].find { |w| lowercase.include?(w.downcase) && w != w.downcase })
         found << "1: tag #{tag} should have #{word.downcase}, lowercase"
       end
     end
     found
   end
 
-  # A translation lives at <original-slug>-en.md and both posts use that slug as
-  # their translation_id. The pairing itself runs on the id alone (the language
-  # switcher, _plugins/translations.rb); the file names keep a pair findable.
+  # A translation lives at <original-slug>-<lang>.md (-en) and both posts use
+  # that slug as their translation_id. The pairing itself runs on the id alone
+  # (the language switcher, _plugins/translations.rb); the file names keep a
+  # pair findable.
   def self.translation(post, spec)
     id = post.data["translation_id"].to_s
     return [] if id.empty?
-    # The switcher and hreflang read `lang` as written, and the switcher knows
-    # only these two; without it a Korean post links to itself as "English".
-    langs = spec["languages"]
-    return ["1: a post with translation_id must set lang (#{langs.join(" or ")})"] unless langs.include?(post.data["lang"])
+    # The switcher and hreflang read `lang` as written, and the switcher labels
+    # only these (_data/i18n.yml); without it a Korean post links to itself as "English".
+    langs = languages(spec)
+    return ["1: a post with translation_id must set lang (#{langs.join(" or ")})"] unless langs.include?(post.data["lang"].to_s)
 
-    expected = post.data["lang"] == "en" ? "#{id}-en" : id
+    suffix = lang_suffix(post.data["lang"], spec)
+    expected = "#{id}#{suffix}"
     return [] if slug(post) == expected
 
     # A published post's file name is its URL, so for one of those the id is
     # what to fix; a new twin can still take the expected name.
-    right = slug(post).delete_suffix("-en")
+    right = suffix.empty? ? slug(post) : slug(post).delete_suffix(suffix)
     ["1: translation_id #{id} names this post #{expected}.md (after the date), not #{slug(post)}.md; rename a new post, or set translation_id: #{right} on both posts of a published pair"]
   end
 
@@ -328,14 +347,15 @@ module PostLint
 
   # Not in a heading, a quotation, a table row (indented under a list too),
   # image alt text (scholar-lens fills it from the heading) or the reference list.
-  # The patterns are the conventions' `prose` (shared with scholar-lens).
+  # The patterns are the conventions' `prose` (shared with scholar-lens); a
+  # spec without it, or without one of its patterns, skips that rule.
   def self.prose(line, text, in_references, spec)
-    return [] if in_references || line.start_with?("#") || line.lstrip.start_with?(">", "|")
+    rules = spec["prose"] || {}
+    return [] if rules.empty? || in_references || line.start_with?("#") || line.lstrip.start_with?(">", "|")
 
-    rules = spec.fetch("prose")
     text = text.gsub(QUOTED, "").gsub(/!\[[^\]\n]*\]\([^)\n]*\)/, "")
-    [(%(translationese "#{$&}"; reword it) if text =~ pattern(rules.fetch("translationese"))),
-     ("a sentence ends in a colon (#{$&}); end it with a period" if text =~ pattern(rules.fetch("sentence_colon")))].compact
+    [(%(translationese "#{$&}"; reword it) if rules["translationese"] && text =~ pattern(rules["translationese"])),
+     ("a sentence ends in a colon (#{$&}); end it with a period" if rules["sentence_colon"] && text =~ pattern(rules["sentence_colon"]))].compact
   end
 
   # A conventions pattern, compiled once.
@@ -599,27 +619,37 @@ module PostLint
     findings_by_path
   end
 
-  def self.spec
-    YAML.safe_load(File.read(File.join(ROOT, "_data/post_conventions.yml")))
+  # The conventions, the site's by default. Only `types` and `topics` are
+  # required; a rule whose data is missing (`prose`, `tags`, `languages`, ...)
+  # is skipped.
+  def self.spec(path = File.join(ROOT, "_data/post_conventions.yml"))
+    YAML.safe_load(File.read(path)) || {}
+  end
+
+  # The command line: the named posts, or every post in `posts_dir`. Returns
+  # the exit status.
+  def self.main(argv, spec: self.spec, posts_dir: File.join(ROOT, "_posts"))
+    paths = argv.empty? ? paths(posts_dir) : argv
+    if paths.empty?
+      # A new site before its first post: nothing to hold to the conventions.
+      puts "Notice: no posts under #{posts_dir}; nothing to check."
+      return 0
+    end
+    failed = 0
+    run(paths, spec, whole: argv.empty?).each do |path, findings|
+      next if findings.empty?
+
+      failed += 1
+      rel = path.delete_prefix("#{ROOT}/")
+      findings.each { |f| warn "#{rel}:#{f}" }
+    end
+    if failed.positive?
+      warn "\n#{failed} of #{paths.size} post(s) break the conventions."
+      return 1
+    end
+    puts "#{paths.size} posts follow the conventions."
+    0
   end
 end
 
-if $PROGRAM_NAME == __FILE__
-  spec = PostLint.spec
-  paths = ARGV.empty? ? PostLint.paths(File.join(PostLint::ROOT, "_posts")) : ARGV
-  abort "no posts found under #{PostLint::ROOT}/_posts" if paths.empty?
-  findings_by_path = PostLint.run(paths, spec, whole: ARGV.empty?)
-  failed = 0
-  findings_by_path.each do |path, findings|
-    next if findings.empty?
-
-    failed += 1
-    rel = path.delete_prefix("#{PostLint::ROOT}/")
-    findings.each { |f| warn "#{rel}:#{f}" }
-  end
-  if failed.positive?
-    warn "\n#{failed} of #{paths.size} post(s) break the conventions."
-    exit 1
-  end
-  puts "#{paths.size} posts follow the conventions."
-end
+exit PostLint.main(ARGV) if $PROGRAM_NAME == __FILE__

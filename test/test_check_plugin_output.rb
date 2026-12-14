@@ -29,7 +29,8 @@ class TestCheckPluginOutput < Minitest::Test
       cover_name: "/assets/images/cover.jpg", cover: { "title" => "Cover", "credit" => "Jane Doe", "url" => "https://example.org/cover" },
       source: "Text with an escaped \\</div\\> on purpose.", sized: ->(_) { true },
       title: "A Post 논문 리뷰", lang: "ko",
-      twin: { lang: "en", url: "#{URL}/posts/a-post-en.html", path: "/posts/a-post-en.html" }, **changes
+      twin: { lang: "en", url: "#{URL}/posts/a-post-en.html", path: "/posts/a-post-en.html" },
+      x_default: "#{URL}/posts/a-post-en.html", **changes
     )
   end
 
@@ -153,6 +154,17 @@ class TestCheckPluginOutput < Minitest::Test
     assert_match(/links 0 posts, expected at least 1/, problems.join)
   end
 
+  # Every category page lists through category-posts.html, so one whose
+  # category has no post yet may link none; a site with no post at all (a new
+  # fork) holds no listing to a post.
+  def test_how_many_posts_a_listing_must_link
+    call = '{% include category-posts.html category="Paper Reviews" by_topic=true %}'
+    assert_equal 1, SiteChecks.listing_min(call, Set["Paper Reviews", "Agentic-AI"])
+    assert_equal 0, SiteChecks.listing_min(call, Set["Insights"])
+    assert_equal 1, SiteChecks.listing_min("{% for post in paginator.posts %}", Set["Insights"])
+    assert_equal 0, SiteChecks.listing_min("{% for post in paginator.posts %}", Set[])
+  end
+
   def test_twin_links_in_every_form_are_found
     twins = Set["/posts/a-post.html"]
     ["/posts/a-post.html", "#{URL}/posts/a-post.html", "/posts/a%2Dpost.html#top"].each do |href|
@@ -204,6 +216,15 @@ class TestCheckPluginOutput < Minitest::Test
     assert_match(/no language-switcher link to its en twin/, post_problems(no_switch).join)
     assert_empty post_problems(post_with(%r{<link rel="alternate" hreflang=.*x-default[^>]*>}m.match(html("posts/a-post.html"))[0], "")
                                  .sub(%r{<nav class="language-switcher".*?</nav>}m, ""), twin: nil)
+  end
+
+  # x-default follows _data/i18n.yml's x_default: a pair with no post in that
+  # language has none, and an x-default that names the other post fails.
+  def test_x_default_is_the_configured_languages_post
+    x_link = %r{<link rel="alternate" hreflang="x-default"[^>]*>}.match(html("posts/a-post.html"))[0]
+    assert_empty post_problems(post_with(x_link, ""), x_default: nil)
+    assert_match(/hreflang .*expected/, post_problems(x_default: nil).join)
+    assert_match(/hreflang .*expected/, post_problems(x_default: POST_URL).join)
   end
 
   def test_citation_field
