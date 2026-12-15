@@ -7,3 +7,8 @@
 www.cerebras.ai
 # Resets automated connections.
 www.mckinsey.com
+# Time out from GitHub's US runners (no answer in 30 s, on the retry too)
+# while answering elsewhere in seconds.
+lot.linkeddata.es
+oops.linkeddata.es
+oa.upm.es
