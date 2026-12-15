@@ -16,7 +16,7 @@ lang: en
 translation_id: ai-ready-data-semantic-layer-knowledge-graph
 ---
 
-*Disclosure: I work at AWS (Amazon Web Services). The interpretations and assessments here are my own, not an official AWS position. This post was first published in July 2026 and fully revised in December 2026; AWS implementations are covered in [Part 2](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean).*
+*Disclosure: I work at AWS (Amazon Web Services). The interpretations and assessments here are my own, not an official AWS position. This post was first published in July 2026 and fully revised in December 2026; AWS implementations are covered in [Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean).*
 
 ## TL;DR
 
@@ -669,7 +669,7 @@ PREFIX shop:  <https://example.com/insurance/repair_shop/>
 claim:CL00044 ins:repairedAt shop:S07 {| ins:since "2026-01-12"^^xsd:date |} .
 ```
 
-[Part 2](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean) covers the AWS implementation, including how Amazon Neptune holds the two models.
+[Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean) covers the AWS implementation, including how Amazon Neptune holds the two models.
 
 ### R2RML mappings: from table rows to verified knowledge
 
@@ -1179,7 +1179,7 @@ Across the three approaches, five mechanisms protect accuracy. A-1 and A-2 lack 
 | Check before execution | None | OBQC's domain and range rules | Configuration validation, SPC's static checker |
 | Refuses when it cannot answer | None | OBQC's "I don't know" | Errors for questions outside the model's scope, SPC's refusal |
 
-Refusal stops executed-but-wrong answers from going out, so evaluation should count correct answers, wrong answers and refusals separately. An implementation that chains these checks into one flow on AWS is covered in [Part 2](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean).
+Refusal stops executed-but-wrong answers from going out, so evaluation should count correct answers, wrong answers and refusals separately. An implementation that chains these checks into one flow on AWS is covered in [Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean).
 
 The five mechanisms work only when the semantic model has been verified, and that verification is the job of gates such as semantic model verification.
 
@@ -1440,7 +1440,7 @@ Most of the differences between the two columns come from who defines the schema
 
 The combinations tested in research fall into three broad kinds. All three leave the computation to a deterministic engine and leave the LLM only the work of choosing or reading.
 
-The first is **routing by question type**. In StructRAG (Institute of Software, Chinese Academy of Sciences, and Alibaba, 2024), a router looks at the question and chooses which structure to organize the knowledge into, among tables, graphs, algorithms, catalogs and chunks, and then answers with that structure ([Li et al., 2024](https://arxiv.org/abs/2410.08815)). Statistical questions go to tables and long chains of relationships go to graphs, for example. A staged router that first compiles metric questions without an LLM, then moves on to query generation and finally to document retrieval follows the same idea. COA, the ontology-building tool AWS has released (covered in [Part 2](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html), in Korean), uses such a staged router. However, no public data could be found on how accurately a router splits questions in a real service. If you use routing, you need to measure the router's selection accuracy separately first.
+The first is **routing by question type**. In StructRAG (Institute of Software, Chinese Academy of Sciences, and Alibaba, 2024), a router looks at the question and chooses which structure to organize the knowledge into, among tables, graphs, algorithms, catalogs and chunks, and then answers with that structure ([Li et al., 2024](https://arxiv.org/abs/2410.08815)). Statistical questions go to tables and long chains of relationships go to graphs, for example. A staged router that first compiles metric questions without an LLM, then moves on to query generation and finally to document retrieval follows the same idea. COA, the ontology-building tool AWS has released (covered in [Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html), in Korean), uses such a staged router. However, no public data could be found on how accurately a router splits questions in a real service. If you use routing, you need to measure the router's selection accuracy separately first.
 
 The second is **splitting operations within one query**. SUQL (Stanford, 2023) added free-text operations such as `SUMMARY` and `ANSWER` to SQL, so that SQL does the filtering and counting and the LLM reads the review text. In conversational queries, 90.3% of the restaurants returned met all of the user's conditions, against 63.4% for the approach that writes rows out as text and feeds them to retrieval ([Liu et al., 2023](https://arxiv.org/abs/2311.09818)). TAG (UC Berkeley, Stanford, 2024) reported that on 80 questions derived from BIRD, a pipeline that separates query synthesis, execution and generation scored 0.55 exact match, text-to-SQL 0.17, and RAG over row embeddings 0.00 ([Biswal et al., 2024](https://arxiv.org/abs/2408.14717)). The 0.55 is the score of pipelines a person wrote by hand for each question, and RAG's 0.00 is the result of retrieving the top 10 rows, so neither number measures aggregation ability on its own.
 
@@ -1518,7 +1518,7 @@ In practical order:
 
 As the experience of Cyc and the Semantic Web shows, trying to model the whole world without setting a scope makes the cost of building and maintaining grow without end. The CQ methodology, which sets the scope with questions first, limits modeling to the questions that have to be answered. Deciding first what will be asked, then verifying only the meaning those questions need and keeping it next to the data, is still the safest order.
 
-[Part 2](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean) checks these principles against real AWS implementations. It follows, through code and run results, where Neptune, Bedrock Knowledge Bases, graphrag-toolkit, unified-kg-rag-on-aws, COA and AWS Context each put the two boundaries.
+[Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean) checks these principles against real AWS implementations. It follows, through code and run results, where Neptune, Bedrock Knowledge Bases, graphrag-toolkit, unified-kg-rag-on-aws, COA and AWS Context each put the two boundaries.
 
 ## References
 
