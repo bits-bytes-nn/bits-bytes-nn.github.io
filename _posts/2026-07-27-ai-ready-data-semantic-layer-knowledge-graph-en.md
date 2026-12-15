@@ -1,13 +1,13 @@
 ---
 layout: post
-title: "Ontology, Knowledge Graphs, GraphRAG and Semantic Layers: Theory and Methods for Giving Agents Business Meaning"
-seo_title: "Ontology, Knowledge Graphs, GraphRAG and Semantic Layers"
+title: "[Part 1] Ontology, Knowledge Graphs, GraphRAG and Semantic Layers: Theory and Methods for Giving Agents Business Meaning"
+seo_title: "[Part 1] Ontology, Knowledge Graphs, GraphRAG and Semantic Layers"
 description: >-
   Ontology, knowledge graphs, GraphRAG and semantic layers, compared on two criteria: whether the
   knowledge is verified, and where the stochastic boundary sits. An insurance example shows which
   questions each answers well and how each fails.
 date: 2026-07-27 11:59:59
-modified: 2026-12-14
+modified: 2026-12-16
 categories: ["Insights", "Data-Architecture"]
 tags: ["AI-Ready-Data", "Ontology", "Knowledge-Graph", "GraphRAG", "Semantic-Layer", "Retrieval-Augmented-Generation", "SHACL", "Text-to-SQL"]
 cover: /assets/images/insights.jpg

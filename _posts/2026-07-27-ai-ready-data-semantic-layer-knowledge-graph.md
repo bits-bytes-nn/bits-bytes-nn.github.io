@@ -1,12 +1,12 @@
 ---
 layout: post
-title: "온톨로지, 지식 그래프, GraphRAG, 시맨틱 레이어: 에이전트에게 업무 의미를 주는 이론과 방법"
-seo_title: "온톨로지·지식 그래프·GraphRAG·시맨틱 레이어의 이론과 방법"
+title: "[1부] 온톨로지, 지식 그래프, GraphRAG, 시맨틱 레이어: 에이전트에게 업무 의미를 주는 이론과 방법"
+seo_title: "[1부] 온톨로지·지식 그래프·GraphRAG·시맨틱 레이어의 이론과 방법"
 description: >-
   온톨로지, 지식 그래프, GraphRAG, 시맨틱 레이어를 검증 여부와 확률적 경계라는 두 기준으로
   정리합니다. 보험 예제로 각 방식이 잘 답하는 질문과 틀리는 방식을 비교합니다.
 date: 2026-07-27 12:00:00
-modified: 2026-12-15
+modified: 2026-12-16
 categories: ["Insights", "Data-Architecture"]
 tags: ["AI-Ready-Data", "Ontology", "Knowledge-Graph", "GraphRAG", "Semantic-Layer", "Retrieval-Augmented-Generation", "SHACL", "Text-to-SQL"]
 cover: /assets/images/insights.jpg
