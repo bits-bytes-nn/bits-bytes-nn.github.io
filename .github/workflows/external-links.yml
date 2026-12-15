@@ -41,6 +41,9 @@ jobs:
         # (`url` in _config.yml) are the deploy gate's to check. The hosts in
         # script/external-links-ignore.txt load in a browser but fail any
         # script; the file says why for each.
+        # GitHub draws a file's line anchors (#L10-L26) with JavaScript, so the
+        # hash is never in the HTML a script fetches: --swap-urls drops it and
+        # the file itself is still checked.
         # A host that times out once is not dead: when the check fails, the
         # whole check runs once more after a pause, and its result is the step's.
         run: |
@@ -61,6 +64,7 @@ jobs:
               --allow-hash-href \
               --ignore-status-codes 403,429,999 \
               --ignore-urls "$ignore" \
+              --swap-urls '^(https\://github\.com/[^#]+/blob/[^#]+)#L[0-9]+(-L[0-9]+)?$:\1' \
               --hydra '{"max_concurrency":8}' \
               --typhoeus '{"followlocation":true,"connecttimeout":15,"timeout":30}'
           }
