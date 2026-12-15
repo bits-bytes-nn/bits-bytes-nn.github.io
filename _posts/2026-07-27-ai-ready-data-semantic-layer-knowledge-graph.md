@@ -15,7 +15,7 @@ lang: ko
 translation_id: ai-ready-data-semantic-layer-knowledge-graph
 ---
 
-*공개(Disclosure): 글쓴이는 AWS(Amazon Web Services)에 소속돼 있습니다. 이 글의 해석과 평가는 개인 의견이며 AWS의 공식 입장이 아닙니다. 2026년 7월에 게시한 글을 2026년 12월에 전면 개정했고, AWS 구현은 2부에서 따로 다룹니다.*
+*공개(Disclosure): 글쓴이는 AWS(Amazon Web Services)에 소속돼 있습니다. 이 글의 해석과 평가는 개인 의견이며 AWS의 공식 입장이 아닙니다. 2026년 7월에 게시한 글을 2026년 12월에 전면 개정했고, AWS 구현은 [2부](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html)에서 따로 다룹니다.*
 
 ## TL;DR
 
@@ -668,7 +668,7 @@ PREFIX shop:  <https://example.com/insurance/repair_shop/>
 claim:CL00044 ins:repairedAt shop:S07 {| ins:since "2026-01-12"^^xsd:date |} .
 ```
 
-Amazon Neptune에서 두 모델을 어떻게 두는지를 포함한 AWS 구현은 2부에서 다룹니다.
+Amazon Neptune에서 두 모델을 어떻게 두는지를 포함한 AWS 구현은 [2부](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html)에서 다룹니다.
 
 ### R2RML 매핑: 테이블 행에서 검증된 지식으로
 
@@ -1178,7 +1178,7 @@ OntologyBench(HKUST, 홍콩침례대학, 2026년 12월 프리프린트)는 LLM�
 | 실행 전 검사 | 없음 | OBQC의 정의역·치역 규칙 | 구성 검증, SPC의 정적 검사기 |
 | 답하지 못하면 거절 | 없음 | OBQC의 '모름' | 모델 범위 밖 질문의 오류, SPC의 거절 |
 
-거절은 실행은 되지만 틀린 답이 나가는 것을 막아 주므로, 평가할 때도 정답, 오답, 거절을 따로 셉니다. AWS에서 검사들을 한 흐름으로 잇는 구현은 2부에서 다룹니다.
+거절은 실행은 되지만 틀린 답이 나가는 것을 막아 주므로, 평가할 때도 정답, 오답, 거절을 따로 셉니다. AWS에서 검사들을 한 흐름으로 잇는 구현은 [2부](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html)에서 다룹니다.
 
 다섯 장치는 의미 모델이 검증돼 있어야 효과가 있고, 그 검증은 시맨틱 모델 검증 같은 관문이 맡습니다.
 
@@ -1439,7 +1439,7 @@ GraphRAG 방법들의 수치는 거의 모두 영어 데이터(MuSiQue, HotpotQA
 
 연구에서 시험한 혼합 방법은 크게 세 가지입니다. 세 방법 모두 계산은 결정적인 엔진에 맡기고 LLM에는 고르거나 읽는 일만 남기는 방향입니다.
 
-첫째는 **질문 유형에 따라 경로를 고르는 라우팅**입니다. StructRAG(중국과학원 소프트웨어연구소·Alibaba, 2024)는 질문을 보고 표, 그래프, 알고리즘, 목록, 청크 가운데 어떤 구조로 지식을 정리할지 라우터가 고른 뒤 그 구조로 답합니다([Li et al., 2024](https://arxiv.org/abs/2410.08815)). 통계 질문은 표로, 긴 관계 사슬은 그래프로 보내는 식입니다. 지표 질문은 LLM 없이 컴파일하고 그다음 질의 생성, 마지막에 문서 검색으로 넘어가는 단계형 라우터도 같은 생각입니다. AWS가 공개한 온톨로지 구축 도구 COA(2부에서 다룹니다)가 이런 단계형 라우터를 씁니다. 다만 실제 서비스에서 라우터가 질문을 얼마나 정확히 나누는지 측정한 공개 자료는 찾지 못했습니다. 라우팅을 쓰면 라우터의 선택 정확도부터 따로 측정해야 합니다.
+첫째는 **질문 유형에 따라 경로를 고르는 라우팅**입니다. StructRAG(중국과학원 소프트웨어연구소·Alibaba, 2024)는 질문을 보고 표, 그래프, 알고리즘, 목록, 청크 가운데 어떤 구조로 지식을 정리할지 라우터가 고른 뒤 그 구조로 답합니다([Li et al., 2024](https://arxiv.org/abs/2410.08815)). 통계 질문은 표로, 긴 관계 사슬은 그래프로 보내는 식입니다. 지표 질문은 LLM 없이 컴파일하고 그다음 질의 생성, 마지막에 문서 검색으로 넘어가는 단계형 라우터도 같은 생각입니다. AWS가 공개한 온톨로지 구축 도구 COA([2부](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html)에서 다룹니다)가 이런 단계형 라우터를 씁니다. 다만 실제 서비스에서 라우터가 질문을 얼마나 정확히 나누는지 측정한 공개 자료는 찾지 못했습니다. 라우팅을 쓰면 라우터의 선택 정확도부터 따로 측정해야 합니다.
 
 둘째는 **한 질의 안에서 연산을 나누는 방법**입니다. SUQL(Stanford, 2023)은 SQL에 `SUMMARY`, `ANSWER` 같은 자유 텍스트 연산을 더해 거르고 세는 일은 SQL이, 리뷰 글을 읽는 일은 LLM이 하게 했습니다. 대화 질의에서 돌려준 식당 가운데 사용자의 모든 조건을 만족한 비율이 90.3%였고 행을 텍스트로 풀어 검색에 넣는 방식은 63.4%였습니다([Liu et al., 2023](https://arxiv.org/abs/2311.09818)). TAG(UC Berkeley·Stanford, 2024)는 BIRD에서 파생한 질문 80개에서 질의 합성, 실행, 생성을 나눈 파이프라인이 정확 일치 0.55, text-to-SQL이 0.17, 행 임베딩을 검색하는 RAG가 0.00을 기록했다고 보고했습니다([Biswal et al., 2024](https://arxiv.org/abs/2408.14717)). 0.55는 사람이 질문마다 직접 짠 파이프라인의 점수이고 RAG의 0.00은 상위 10개 행을 찾는 방식의 결과라 집계 능력을 따로 측정한 숫자는 아닙니다.
 
@@ -1517,7 +1517,7 @@ Q4의 순서를 하나씩 따라가면 이렇습니다.
 
 Cyc와 시맨틱 웹의 경험이 보여 주듯, 범위를 정하지 않고 세계 전체를 모델링하려 하면 만드는 비용과 유지하는 비용이 끝없이 늘어납니다. 질문으로 범위를 먼저 정하는 CQ 방법론은 모델링 범위를 답해야 할 질문까지로 한정합니다. 무엇을 물을지 먼저 정하고, 그 질문에 필요한 의미만 검증해서 데이터 옆에 두는 순서가 지금도 가장 안전합니다.
 
-이 원칙을 AWS의 실제 구현으로 확인하는 내용은 2부에서 이어집니다. Neptune, Bedrock Knowledge Bases, graphrag-toolkit, unified-kg-rag-on-aws, COA, AWS Context가 두 경계를 각각 어디에 두는지 코드와 실행 결과로 따라갑니다.
+이 원칙을 AWS의 실제 구현으로 확인하는 내용은 [2부](/tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html)에서 이어집니다. Neptune, Bedrock Knowledge Bases, graphrag-toolkit, unified-kg-rag-on-aws, COA, AWS Context가 두 경계를 각각 어디에 두는지 코드와 실행 결과로 따라갑니다.
 
 ## 참고문헌
 
