@@ -20,29 +20,27 @@ redirect_from:
 > Between what Anthropic calls "open source" and what is actually open, there was a gap of 4,600 files.
 
 ## TL;DR
-- An npm source map mishap exposed Claude Code's proprietary core engine — all 4,600+ files of it
-- The official "open source" release was just a plugin shell (279 files) — the core engine was commercially closed
-- Inside lies a sophisticated production architecture: 8-layer security, 4-tier message compaction, cost-aware error recovery, and more
-- Unreleased feature flags reveal the roadmap: voice mode, multi-agent Coordinator, proactive Kairos mode
-- This is a rare opportunity to examine the real-world architecture of an agentic AI system
+- An npm source map mistake exposed the entire proprietary core engine of Claude Code (4,600+ files).
+- The official "open source" repository held only a plugin shell (279 files); the core engine was proprietary commercial code.
+- Inside is a sophisticated production architecture: 8-layer security, 4-tier message compaction, cost-aware error recovery and more.
+- Unreleased feature flags also reveal the product roadmap: voice mode, a multi-agent Coordinator and a proactive Kairos mode.
+- It is a rare chance to examine, at the code level, the internal design of a production agentic AI system.
 
 ---
 
 ## 1. What Happened
 
-On March 31, 2026, security researcher Chaofan Shou posted a few screenshots on X. The entire internal source code of Anthropic's Claude Code was sitting right there inside the npm package. Source map (`.map`) files are debugging artifacts that map minified/bundled code back to the original source — they should always be stripped from production builds, but these were left intact.
+On March 31, 2026, security researcher Chaofan Shou posted a few screenshots on X. The entire internal source code of Anthropic's Claude Code was sitting inside the npm package. Source map (`.map`) files are debugging files that let you trace minified and obfuscated build output back to the original source code. They are normally excluded from production releases, but these were left in the published package.
 
-[Reddit r/LocalLLaMA](https://www.reddit.com/r/LocalLLaMA/comments/1s8ijfb/claude_code_source_code_has_been_leaked_via_a_map/) exploded, and the community began dissecting the entire codebase within hours.
+The leak became a major topic on [Reddit r/LocalLLaMA](https://www.reddit.com/r/LocalLLaMA/comments/1s8ijfb/claude_code_source_code_has_been_leaked_via_a_map/), and within hours the community began analyzing the entire codebase.
 
-This was not an intentional hack. Nor was it a sophisticated social engineering attack. Someone simply forgot to exclude `.map` files from the production package in the build pipeline — a straightforward build configuration mistake. But inside those `.map` files lay the entire brain of Claude Code: internal prompt structures, agent orchestration logic, tool invocation patterns. It was a moment that simultaneously revealed how meticulously Anthropic had *designed* Claude Code — and how carelessly they had *shipped* it. An unintended gift to both competitors and security researchers alike.
+It was not a sophisticated hack or a social engineering attack. It was a simple configuration mistake: the build pipeline skipped the step that excludes `.map` files from the production package. But those `.map` files held all of Claude Code's core logic, including internal prompt structures, agent orchestration logic and tool invocation patterns. The leak showed at once how carefully Anthropic had designed Claude Code and how lax its release checks had been.
 
-One thing worth clarifying: Anthropic has marketed Claude Code as "open source." There is an [official GitHub repository](https://github.com/anthropics/claude-code) that anyone can browse. But what is actually there?
+One point needs settling first. Anthropic has presented Claude Code as "open source" and publishes an [official GitHub repository](https://github.com/anthropics/claude-code) that anyone can browse. But that repository holds only the plugin system, Hook examples, configuration file templates and 11 example plugins.
 
-The plugin system. Hook examples. Configuration file templates. Eleven example plugins.
+It is like showing a restaurant's menu and table settings and calling the kitchen open. The actual recipes and cooking logic were all hidden in the back. What the npm source map exposed this time is the whole of it: over 4,600 source files across 55+ directories, written in TypeScript and React. The license is not Apache 2.0 but the Anthropic Commercial Terms of Service, which is far from ordinary open source.
 
-If this were a restaurant, it would be like publishing the menu and table settings and declaring "our kitchen is open." The actual recipes, cooking techniques, and secret sauces were all hidden behind closed doors. What the npm source map revealed was the entire kitchen — over 4,600 source files across 55+ directories, written in TypeScript/React. The license is not Apache 2.0 but Anthropic Commercial Terms of Service. A far cry from *true* open source.
-
-This post sets aside the legal and ethical debates. Instead, it digs deep into the technical architecture revealed by the leaked code. Frankly, it is quite impressive — except for the part where they accidentally leaked it.
+This post leaves aside the legal and ethical debate and analyzes the technical architecture the leaked code reveals. The leak itself was a painful mistake, but the engineering inside the code is worth a close look.
 
 ---
 
@@ -52,23 +50,21 @@ This post sets aside the legal and ethical debates. Instead, it digs deep into t
   <img src="/assets/images/architecture-overview.png" alt="Overall System Architecture" />
 </a>
 
-When you first encounter Claude Code, it is easy to think: "Isn't this just an API wrapper?" You talk to Claude in the terminal, Claude fixes your code, done. Looks simple.
-
-Open the leaked code and that notion shatters.
+When you first encounter Claude Code, it is easy to take it for a simple API wrapper: you give Claude instructions in the terminal and get code changes back. Open the leaked code, though, and the system turns out to be much bigger than that.
 
 ### Tech Stack
 
 | Layer | Technology | Why This Choice |
 |-------|-----------|-----------------|
-| Runtime | **Bun** | Faster startup than Node.js with native TypeScript support. The `feature()` bundling API enables build-time dead code elimination (detailed in Section 6.1) |
-| Language | **TypeScript** (strict mode) | Type safety is not optional in a 4,600+ file codebase |
-| UI | **React 18 + [Ink](https://github.com/vadimdemedes/ink)** | Renders React components in the terminal. Complex UI elements like permission dialogs, progress bars, and multi-panel layouts justify this choice |
+| Runtime | **Bun** | Faster startup than Node.js with native TypeScript support. The `feature()` bundling API enables build-time dead code elimination (see the build-time gate section below) |
+| Language | **TypeScript** (strict mode) | Type safety is a must in a 4,600+ file codebase |
+| UI | **React 18 + [Ink](https://github.com/vadimdemedes/ink)** | Renders React components in the terminal. It builds complex UI such as permission dialogs, progress bars and multi-panel layouts |
 | API Client | `@anthropic-ai/sdk` | Official Anthropic SDK |
 | MCP Client | `@modelcontextprotocol/sdk` | An open protocol for LLMs to communicate with external tools and data sources in a standardized way ([Model Context Protocol](https://modelcontextprotocol.io/)) |
-| Feature Flags | **GrowthBook** | Server-side feature control and A/B testing — from security kill switches to unreleased feature gates (Sections 6.2, 7) |
+| Feature Flags | **GrowthBook** | Server-side feature control and A/B testing, from security kill switches to unreleased feature gates (see the feature flag and unreleased features sections below) |
 | Bundler | **Bun bundler** | Based on the return value of the `feature()` function, unused code branches are completely eliminated from the build, separating internal and external builds |
 
-Using React for a terminal app might seem like overkill. But when you look at the code — permission dialogs (`PermissionDialog.tsx`), Worker badges (`WorkerBadge`), multi-panel layouts, real-time streaming UI — these complex interactions make the choice understandable. It is a terminal, but far from simple text output. The UI is remarkably rich.
+Using React for a terminal app might seem like overkill. But complex interactions such as permission dialogs (`PermissionDialog.tsx`), Worker badges (`WorkerBadge`), multi-panel layouts and real-time streaming UI make the choice understandable. It goes beyond plain text output and builds a rich UI inside the terminal.
 
 ### Official Open Source vs. Leaked Code: The Gap in Numbers
 
@@ -84,7 +80,7 @@ Using React for a terminal app might seem like overkill. But when you look at th
 | MCP Client | **Not included** | Included (`client.ts`, 119K) |
 | License | Anthropic Commercial ToS | Proprietary commercial code |
 
-279 vs 4,600. Time to rethink the definition of "open source."
+The gap between 279 and over 4,600 files raises the question of whether "open source" is the right term for this project.
 
 ---
 
@@ -94,7 +90,7 @@ Using React for a terminal app might seem like overkill. But when you look at th
   <img src="/assets/images/agentic-loop.png" alt="Agentic Loop State Machine" />
 </a>
 
-The heart of Claude Code is `query.ts` — a 1,729-line `while(true)` loop. This "agentic loop" governs the entire cycle: receiving user input, executing tools, and feeding results back to Claude.
+The core of Claude Code is `query.ts`, which holds a 1,729-line `while(true)` loop. This file controls the whole cycle of taking user input, running tools and passing the results back to Claude (the "agentic loop").
 
 ### 3.1 Async Generator: An Elegant Design Choice
 
@@ -113,19 +109,20 @@ export async function* query(
 >
 ```
 
-`async function*` — an async generator. Unlike a normal function that can only `return` a single value, a generator function (denoted by `function*`) can emit multiple values via `yield`. Adding `async` to that means it can `await` asynchronous operations (API calls, file reads, etc.) while pushing out intermediate results one at a time.
+`async function*` is an async generator. Unlike a normal function, which `return`s a value once, a generator emits values many times with `yield`. Adding `async` lets it `await` asynchronous work such as API calls or file reads while emitting intermediate results one by one.
 
-Here is why this is a clever design choice. There are two traditional approaches for "emitting a stream of events." The **EventEmitter** pattern registers callbacks to event names, like `emitter.on('data', callback)` — Node.js streams are a prime example. The **callback-based** pattern passes separate functions for each concern: `query(params, onEvent, onDone, onError)`. Both approaches scatter event flow, termination handling, and error handling across different channels. As complexity grows, bugs like "received events but missed the termination signal" or "forgot to register the error handler" become all too common.
+There are two traditional ways to emit a continuous stream of events. An **EventEmitter**, as in Node.js streams, registers a callback per event name with `emitter.on('data', callback)`; the **callback-based** style passes a separate function for each of event, completion and error, as in `query(params, onEvent, onDone, onError)`. Both scatter event flow, termination handling and error handling across separate channels, so as the code grows, bugs such as a missed termination event or a forgotten error handler become likely.
 
-An async generator unifies all three into **a single function**. On the consumer side, events arrive one by one via a `for await...of` loop. When the generator finishes, the termination reason (`Terminal`) comes from the `return` value. If an error occurs, `throw` inside the generator naturally propagates to the consumer's `try-catch` — no separate error channels or callback registration needed.
+An async generator unifies these three flows in a single function. The caller consumes events one by one in a `for await...of` loop and, when the loop ends, receives the termination reason (`Terminal`) as the `return` value. If an error occurs, the exception thrown inside the generator propagates straight to the caller's `try-catch`, so no separate error channel or callback registration is needed.
 
-The result is that "streaming events, normal termination, and error propagation" are all cleanly expressed in a single function signature. It is a remarkably fitting pattern for the complex state machine that an agentic loop demands.
+Tying streaming events, normal termination and error propagation into a single function signature makes this a good fit for an agentic loop, which has to manage a complex state machine.
 
 ### 3.2 Immutable Parameters + Mutable State: The Continue Site Pattern
 
-The loop separates two kinds of data.
+The loop keeps two kinds of data clearly separate.
 
-**Immutable parameters** — things that do not change throughout the loop:
+The **immutable parameters**, which do not change throughout the loop, are these.
+
 ```typescript
 type QueryParams = {
   messages: Message[]
@@ -140,7 +137,8 @@ type QueryParams = {
 }
 ```
 
-**Mutable state** — things updated on every iteration:
+The **mutable state**, updated on every iteration, is kept separately.
+
 ```typescript
 type State = {
   messages: Message[]
@@ -156,7 +154,7 @@ type State = {
 }
 ```
 
-The pattern to note here is the **"Continue Site"** — the term refers to points in the loop where state is updated and execution continues to the next iteration. The source code comments explain it directly:
+The pattern to note is the **"Continue Site"**: a point (site) in the loop where state is updated and execution moves to the next iteration. The source code comments state the intent directly.
 
 ```typescript
 // Continue sites write `state = { ... }` instead of 9 separate assignments.
@@ -173,11 +171,11 @@ state = {
 }
 ```
 
-This pattern has two advantages. First, state transitions are **atomic** — meaning "either everything succeeds or nothing changes." If you modified 9 fields one line at a time and an error occurred on the 3rd line, you would end up in a half-updated state where 2 fields changed and the other 7 did not. Reassigning the entire object at once makes such intermediate states structurally impossible. Second, the `transition` field records **why** execution continued to the next turn. Was it `'next_turn'`? Error recovery? A fallback model switch? This is explicit, so tests can verify that recovery paths worked correctly without inspecting message contents.
+There are two advantages. First, state transitions are **atomic**. If you change 9 fields one line at a time and an exception occurs on the 3rd line, only the first 2 have changed and a half-updated state is left behind; reassigning the whole object means such an intermediate state never arises. Second, the `transition` field records why execution moved to the next turn (`'next_turn'`, error recovery, a fallback model switch and so on), so tests can verify the recovery path without inspecting message bodies.
 
-React's `setState` philosophy has permeated all the way into the backend loop — a glimpse into the Anthropic engineers' love for React.
+React's `setState` philosophy of replacing state with a new object instead of modifying it directly carries over into the design of the backend loop.
 
-This pattern matters because, in an agentic loop, state management bugs translate directly into user costs. Corrupted state leads to unnecessary API calls, and those calls cost tokens. Competitors like Cursor or Windsurf presumably implement similar agentic loops, but whether they achieve this level of state management rigor is unknown — their code is not public.
+In an agentic loop, state management bugs turn directly into unnecessary API calls and token costs. Competitors such as Cursor or Windsurf likely have similar loops, but their code is closed, so whether they apply this level of state management rigor is unknown.
 
 ### 3.3 The 6-Stage Per-Turn Pipeline: A Detailed Walkthrough
 
@@ -185,15 +183,15 @@ Each turn goes through the following 6 stages. We will examine them alongside th
 
 #### Stage 1: Pre-Request Compaction (lines 365-548)
 
-Conversation history is cleaned up *before* calling the API. Five compaction mechanisms are applied **cheapest-first, in sequence**. Each is covered in depth in Section 4, but here is a brief overview:
+Conversation history is cleaned up before the API call. Five compaction mechanisms are applied in order, cheapest first. How each one works is covered in the message compaction chapter below; here is only their order and role.
 
-1. **Tool Result Budget** — Caps oversized tool results. File reads or search results can span thousands of lines; this trims them to budget.
-2. **Snip Compact** — Drops old messages wholesale. The cheapest but most aggressive.
-3. **Microcompact** — Selectively clears individual tool results, choosing targets with prompt-cache awareness.
-4. **Context Collapse** — Reduces message blocks in stages. Creates a collapsed view without touching the originals.
-5. **Auto-Compact** — Summarizes the entire conversation via an LLM call. The most expensive but most effective.
+1. **Tool Result Budget**: Trims tool results that can run to thousands of lines, such as file reads or search results, to fit the budget.
+2. **Snip Compact**: Drops old messages wholesale. The cheapest, but it loses the most information.
+3. **Microcompact**: Selectively clears individual tool results, with prompt-cache awareness.
+4. **Context Collapse**: Creates a collapsed view by message block without touching the originals.
+5. **Auto-Compact**: When the previous four are not enough, summarizes the entire conversation with an LLM. The most expensive, but it preserves the most key information.
 
-In code:
+The code flow looks like this.
 
 ```typescript
 // 1. Apply Tool Result Budget (lines 369-394)
@@ -225,7 +223,7 @@ if (feature('CONTEXT_COLLAPSE') && contextCollapse) {
 const { compactionResult, consecutiveFailures } = await deps.autocompact(...)
 ```
 
-The ordering matters. The reason Context Collapse comes **before** Auto-Compact is explained directly in the source code comments:
+The source code comments state plainly why Context Collapse is placed before Auto-Compact.
 
 ```typescript
 // Runs BEFORE autocompact so that if collapse gets us under the
@@ -233,9 +231,9 @@ The ordering matters. The reason Context Collapse comes **before** Auto-Compact 
 // context instead of a single summary.
 ```
 
-If Collapse reduces enough, Auto-Compact (an expensive API call) does not fire. The strategy is to preserve fine-grained context as much as possible while saving costs.
+If Collapse alone reduces the token count enough, Auto-Compact, which needs an expensive API call, does not run, so fine-grained context is kept as much as possible while saving cost.
 
-There is a subtle problem here. When compaction drops older messages, the server can no longer know how many tokens were consumed in those messages. So the client must calculate "total tokens spent so far is X, remaining budget is Y" itself and report it to the server. Because the server and client are looking at history from different points in time, this synchronization problem is a tricky issue commonly encountered in agentic systems.
+However, when compaction deletes older messages, the server cannot know how many tokens the deleted messages consumed. So the client computes the cumulative token usage and the remaining budget itself and sends them to the server. This synchronization problem arises because the server and the client are looking at history from different points in time.
 
 #### Stage 2: API Call & Streaming (lines 659-863)
 
@@ -250,9 +248,9 @@ for await (const message of deps.callModel(
 }
 ```
 
-The key here is the **StreamingToolExecutor**. Normally, you would expect a sequential flow: "Claude finishes responding, then tools execute, then results return." But Claude Code runs tools in parallel *while* Claude is still generating its response. This means files are already being read while Claude is typing "Let me read that file." The reduction in perceived latency comes from tricks like this.
+The key in this stage is the **StreamingToolExecutor**. A typical implementation runs in the order "Claude finishes responding → tools execute → results return," but Claude Code starts running tools in parallel while the model is still streaming its response. By the time the model outputs "Let me read that file," the file read has already started, which cuts the wait the user perceives.
 
-Of course, not all tools can run concurrently without consequences. Running two file-read tools simultaneously is harmless, but running a file-write tool and a file-read tool at the same time produces unpredictable results. The source code handles this problem with considerable sophistication:
+Of course, not every tool can run concurrently. Two read tools are safe to run in parallel, but a file write and a file read running at the same time can corrupt the results. The code controls this with a simple flag condition.
 
 ```typescript
 // StreamingToolExecutor.ts
@@ -265,9 +263,9 @@ private canExecuteTool(isConcurrencySafe: boolean): boolean {
 }
 ```
 
-Every tool has an `isConcurrencySafe` flag. Read-only tools like `FileReadTool`, `GlobTool`, and `GrepTool` are `true` — they do not affect each other and can safely run in parallel. Tools that modify the filesystem or environment, like `FileWriteTool` or `BashTool`, are `false` — they must run alone. The condition above, stated in plain language: "allow execution only when no tools are currently running, or when both the currently running tools and the new tool are all concurrency-safe."
+Every tool carries an `isConcurrencySafe` flag. Read-only tools such as `FileReadTool`, `GlobTool` and `GrepTool` are `true` and can run in parallel; tools that change the filesystem or environment, such as `FileWriteTool` or `BashTool`, are `false` and only run alone. The condition above means "allow execution only when no tool is currently running, or when the running tools and the new tool are all concurrency-safe."
 
-And when one tool errors, sibling tools running alongside it are cancelled with `sibling_error`.
+When one tool errors, sibling tools running alongside it are canceled with `sibling_error`.
 
 ```typescript
 type AbortReason =
@@ -288,13 +286,13 @@ if (innerError instanceof FallbackTriggeredError && fallbackModel) {
 }
 ```
 
-The tombstone messages here deserve explanation. When the model switches, tool calls requested by the previous model are no longer valid. But the conversation history still records "a tool was called," and without a corresponding result, the history becomes inconsistent. A tombstone is a marker that fills this gap — borrowing the concept from databases where entries are marked as "deleted" — it leaves a record saying "this tool call was discarded due to model fallback," keeping the history internally consistent.
+The tombstone message used here is a marker that keeps the history consistent when the model switches. Once the model changes, the tool calls the previous model requested become invalid, but if the history keeps the call record with no result, the API request format breaks. Just as a database leaves a marker on a deleted record, a tombstone fills in a record saying "this tool call was discarded due to model fallback" so the pairs in the history match up.
 
 #### Stage 3: Error Recovery Cascade (lines 1062-1256)
 
-This is the most architecturally impressive section. API calls can fail — the prompt may be too long (413 error, meaning "Prompt Too Long"), or the response may exceed the output token limit (max-output-tokens error). A simple system would just throw the error at the user and give up. Claude Code instead attempts recovery **in order from lowest to highest cost**.
+This is the part most worth studying from an architecture standpoint. When an API error occurs, such as a prompt that is too long (413 error) or a response over the output token limit, a simple client surfaces the error and stops, but Claude Code attempts staged recovery **in order from lowest to highest cost**.
 
-**Prompt-too-long (413 error) recovery — 3-stage cascade:**
+**Prompt-too-long (413 error) recovery** has three stages.
 
 ```
 Stage 1: Context Collapse drain (cost: 0)
@@ -310,7 +308,7 @@ Stage 3: Surface the error
   └ If all attempts fail, shows the error to the user.
 ```
 
-**Max-output-tokens recovery — also 3 stages:**
+**Max-output-tokens recovery** follows the same three-stage structure.
 
 ```
 Stage 1: Token cap escalation (cost: 0)
@@ -326,13 +324,13 @@ Stage 3: Recovery exhaustion
   └ If still unresolved after 3 attempts, completes with whatever results are available.
 ```
 
-The design principle behind this cascade is clear: **the first attempt is always free.** The expensive operation of summarizing the entire conversation is a last resort. This is not simple "retry" logic — it is a recovery strategy with precise cost-effectiveness considerations.
+The design principle behind this cascade is clear: **the first attempt is always handled for free**, and the expensive operation of summarizing the entire conversation is left as the last resort. It goes beyond simple retries; it is a recovery strategy designed around cost and effect.
 
 #### Stage 4: Stop Hooks & Token Budget (lines 1267-1355)
 
-Stop hooks execute user-defined validation logic. If you set up a hook saying "don't stop unless tests pass," the hook runs when Claude tries to finish. If it fails, the hook's error message is injected into the conversation and Claude tries again.
+Stop hooks execute user-defined validation logic. If you set up a hook saying "don't stop unless tests pass," the hook runs when Claude tries to finish. If it fails, the hook's error message is injected into the conversation and Claude goes back to fixing the work.
 
-The token budget is even more interesting. It is not simply "stop when the budget runs out" — it also **stops when there is no progress even with budget remaining**:
+The token budget has not only a condition to stop when the budget runs out but also **logic that stops when there is no progress, even with budget remaining**.
 
 ```typescript
 function checkTokenBudget(tracker, budget, globalTurnTokens) {
@@ -350,13 +348,11 @@ function checkTokenBudget(tracker, budget, globalTurnTokens) {
 }
 ```
 
-**Diminishing returns detection** is built in. If Claude continues 3 consecutive times but produces fewer than 500 tokens each time, the system decides "continuing further is pointless" and stops. It keeps going until 90% of the budget is consumed, but it will not spin its wheels.
-
-Why this logic matters: the most dangerous thing in an agentic loop is an **infinite loop**. Claude repeatedly saying "let me try one more fix" while burning tokens with no progress. This diminishing returns detection automatically blocks those situations.
+This logic is **diminishing returns detection**. If Claude continues 3 consecutive times yet produces fewer than 500 tokens each time, the system judges that there is no progress and stops. It keeps going until 90% of the budget is used but blocks pointless repetition. It is a safeguard that automatically blocks infinite loops and token waste, the most dangerous failure in an agentic loop.
 
 #### Stage 5: Tool Execution (lines 1363-1520)
 
-Streaming mode (already started in Stage 2) and batch mode coexist. In Stage 2, the `StreamingToolExecutor` already began executing concurrency-safe tools in parallel during API response generation. Here, those results are collected and the remaining tools are executed sequentially.
+Streaming mode (started in Stage 2) and batch mode come together here. In Stage 2, the `StreamingToolExecutor` already began executing concurrency-safe tools in parallel during API response generation. Here, those results are collected and the remaining tools are executed sequentially.
 
 ```typescript
 // Streaming: collect results from concurrency-safe tools already executing since Stage 2
@@ -372,7 +368,7 @@ While tools are running, the terminal spinner updates in real time. A Promise re
 
 #### Stage 6: Post-Tool & Next Turn Transition (lines 1547-1727)
 
-After tool execution completes, several "side tasks" are processed in preparation for the next turn. The most notable aspect here is the **prefetch pattern**. Back in Stage 1 (compaction), slow operations like "fetch skill list" and "load memory" were kicked off in advance. Here in Stage 6, those results are harvested. Since the network requests completed in the background during Stages 2 through 5, there is no waiting.
+After tool execution completes, side tasks for the next turn are processed. The pattern that stands out here is **prefetch**. Back in Stage 1 (compaction), slow operations such as fetching the skill list and loading memory are started in advance, and in Stage 6 their results are harvested (consumed). Since the requests complete in the background while Stages 2 through 5 run, the extra wait almost disappears.
 
 ```typescript
 // 1. Consume skill discovery — harvest what was prefetched in Stage 1
@@ -424,7 +420,7 @@ state = {
 
 ### 3.5 QueryEngine.ts: The Session-Level Supervisor
 
-Everything we have examined so far in `query.ts` handles the cycle of "one user input, Claude responds, tools execute, Claude again." But who manages the **entire session** spanning multiple user inputs? That would be `QueryEngine.ts` (1,295 lines).
+If `query.ts` handles a single cycle of "user input → Claude response → tool execution → Claude again," the **entire session** spanning multiple inputs is managed by `QueryEngine.ts` (1,295 lines).
 
 ```typescript
 class QueryEngine {
@@ -437,7 +433,7 @@ class QueryEngine {
 }
 ```
 
-The `submitMessage()` method receives user input, calls `query()`, and accumulates results into the session.
+The `submitMessage()` method receives user input, calls `query()`, and accumulates results into the session. It also accumulates each turn's token usage, as below, to track the cost of the whole session.
 
 ```typescript
 // Accumulate usage
@@ -454,7 +450,7 @@ await recordTranscript(userMessage)
 recordTranscript(assistantMessage)  // No await
 ```
 
-Not all messages are saved with equal priority. User messages are required for `--resume` to pick up a session, so the loop waits until the write is confirmed on disk before proceeding (`await`). Assistant responses, on the other hand, are not strictly necessary for session restoration, so the save request is dispatched and the loop moves on immediately without waiting for completion (no `await`). Even if the write fails, the loop keeps running. This cuts disk I/O wait time roughly in half while still guaranteeing the data that truly cannot be lost is persisted.
+User messages are required to restore a session with `--resume`, so the loop waits until the disk write finishes (`await`). Assistant responses, on the other hand, are not needed for restoring the session itself, so the save request is dispatched and the loop moves to the next step without waiting for completion (no `await`). Even if the write fails, the loop does not stop. It is a trade-off that cuts disk I/O wait time roughly in half while making sure the data that must not be lost is kept.
 
 ---
 
@@ -464,14 +460,14 @@ Not all messages are saved with equal priority. User messages are required for `
   <img src="/assets/images/compaction-layers.png" alt="Message Compaction Layers" />
 </a>
 
-The greatest enemy of an agentic AI tool is the context window limit. There is an upper bound on the total text that can be sent to an LLM, and as conversations grow longer, earlier content gets truncated or the API returns a 413 (Prompt Too Long) error. Claude Code's compaction system addresses this with 4 layers, each with different costs and levels of information loss. The core principle: **"always start with the cheapest option."**
+The biggest constraint on an agentic AI tool is the context window limit. As conversations grow longer, earlier content gets truncated or the API returns a 413 (Prompt Too Long) error. Claude Code handles this with 4 layers that differ in cost and degree of information loss, and always applies the cheapest one first.
 
 ### 4.1 Snip Compact — Cheapest and Most Aggressive
 
 Cost: **Free** (no API calls)
 Information loss: **High**
 
-True to its name ("snip" as in cutting), it removes entire blocks of older messages and keeps only recent context. No summarization or analysis — it simply discards, so information loss is high, but cost is zero since no API calls are made. Gated behind the `HISTORY_SNIP` feature flag, primarily used in headless (UI-less, background) sessions. Since automated sessions are not directly viewed by users, aggressive snipping is acceptable.
+As the name "snip" suggests, it discards older messages wholesale and keeps only recent context. It deletes without summarization or analysis, so information loss is high, but with no API calls the cost is zero. It sits behind the `HISTORY_SNIP` feature flag and is mainly used in headless sessions, which run in the background without a UI. Since no one watches these automated sessions directly, aggressive deletion is acceptable.
 
 ```typescript
 const snipResult = snipModule!.snipCompactIfNeeded(messagesForQuery)
@@ -479,7 +475,7 @@ messagesForQuery = snipResult.messages
 snipTokensFreed = snipResult.tokensFreed
 ```
 
-Importantly, `snipTokensFreed` — the number of tokens Snip removed — is passed to the Auto-Compact stage. Why? Auto-Compact decides whether to trigger based on "has the current token count exceeded the threshold?" But the token count estimate (`tokenCountWithEstimation`) only counts currently remaining messages, so it has no way of knowing what Snip already removed. Without passing this information, "Snip already reduced enough, yet Auto-Compact fires unnecessarily" becomes a real scenario. The source comments explain this directly:
+The number of tokens Snip removed (`snipTokensFreed`) is passed on to the later Auto-Compact stage. Auto-Compact decides whether to fire based on whether the current token count exceeds the threshold, but `tokenCountWithEstimation` counts only the remaining messages and so does not know how much Snip already removed. Without this value, Auto-Compact fires unnecessarily even when Snip alone was enough. The source comments give this reason too.
 
 ```typescript
 // snipTokensFreed is plumbed to autocompact so its threshold check reflects
@@ -491,7 +487,7 @@ Importantly, `snipTokensFreed` — the number of tokens Snip removed — is pass
 Cost: **Free** (no API calls)
 Information loss: **Medium**
 
-The "micro" in the name reflects that it operates on individual tool results rather than the entire conversation — selectively clearing only specific tools' outputs. For example, file contents read by `file_read` ten turns ago (potentially hundreds of lines) are information Claude has already digested. Replacing the original with a short placeholder like `"[Old tool result content cleared]"` has little impact on subsequent conversation.
+"Micro" means it picks out specific tool results and clears them individually, rather than the whole conversation. For example, the model has already digested the hundreds of lines of file content read with `file_read` ten turns ago, so replacing the original with a short placeholder such as `"[Old tool result content cleared]"` does little harm to the rest of the conversation.
 
 ```typescript
 // Clearing targets: file_read, shell, grep, glob, web_search, web_fetch, file_edit, file_write
@@ -500,19 +496,19 @@ The "micro" in the name reflects that it operates on individual tool results rat
 // Text: rough token count estimation
 ```
 
-But you cannot blindly clear any tool result. This is where the real core of this layer emerges — **cache edit block pinning**.
+But you cannot clear just any tool result right away. The key mechanism in this layer is **cache edit block pinning**.
 
-To understand this, you first need to know about **prompt caching**. When sending a prompt to the Anthropic API, if the beginning of the prompt (the prefix) is identical to the previous request, the server skips recomputation for that portion. In an agentic loop that must resend the system prompt plus the entire conversation history every turn, this caching dramatically reduces both cost and latency.
+First, how **prompt caching** works. When you send a prompt to the Anthropic API and its beginning (the prefix) matches the previous request, the server skips the computation for that portion. In an agentic loop that resends the system prompt and the entire previous conversation every turn, caching cuts cost and latency substantially.
 
-The problem is that when Microcompact clears a tool result in the middle of the conversation, the prompt content changes from that point forward, and **all cache entries after that point are invalidated**. If you clear one old `grep` result near the beginning of the conversation and it wipes out tens of thousands of tokens worth of cache downstream, the "optimization" backfires.
+The problem is that when Microcompact clears a tool result in the middle of the conversation, the prompt changes from that point on and every later cache entry is invalidated. Clearing one old `grep` result near the start and losing tens of thousands of tokens of cache further down ends up raising the cost.
 
-**Cache edit block pinning** solves this. "Pinning" means keeping tool results that fall within the cached prefix region **pinned in place** rather than clearing them. Specifically:
+**Cache edit block pinning** is a technique that keeps tool results within the cached prefix range pinned in place instead of clearing them. It works in five steps.
 
-1. Track which tool results currently fall within the cached prefix range
-2. Exclude results within the cache range from clearing candidates (pinning)
-3. Safely clear only results outside the cache range
-4. Record pinned results in `pendingCacheEdits` as "candidates to clear later"
-5. On the next turn, when the cache range shifts, clear candidates that are no longer within the cache
+1. Track which tool results currently fall within the cached prefix range.
+2. Exclude results within the cache range from clearing (pinning).
+3. Safely clear only results outside the cache range.
+4. Record pinned results in `pendingCacheEdits` as candidates to clear later.
+5. On the next turn, when the cache range shifts, clear the candidates that are no longer in the cache.
 
 ```typescript
 const pendingCacheEdits = feature('CACHED_MICROCOMPACT')
@@ -520,20 +516,20 @@ const pendingCacheEdits = feature('CACHED_MICROCOMPACT')
   : undefined
 ```
 
-The strategy boils down to "clearing now would break the cache, so defer until it is safe." In prompt caching, a single cache miss means recomputation of tens of thousands of tokens, so sending a slightly larger prompt may actually be cheaper than breaking the cache with premature clearing. Reducing context while maintaining cache hit rates are conflicting goals, and this pinning mechanism strikes the balance.
+Clearing now would break the cache, so the strategy defers until a safe point. A single cache miss means recomputing tens of thousands of tokens, so keeping the prompt slightly larger is cheaper than breaking the cache with premature clearing. This pinning mechanism balances two conflicting goals: keeping the cache hit rate and shrinking the context.
 
 ### 4.3 Context Collapse — Staged Reduction
 
 Cost: **Low**
 Information loss: **Medium**
 
-This layer uses a concept reminiscent of Git's commit model: "staged collapse." Instead of compressing the entire conversation at once, it operates in two stages.
+This layer uses "staged collapse," similar to Git's commit model, and works in two stages.
 
-**Preview stage**: The system scans the conversation and identifies "this message block could be collapsed." For example, if there is a block from 10 turns ago where 5 files were read consecutively, it marks this as collapsible into a one-line summary: "Read 5 files and confirmed X." Nothing changes at this point.
+In the **preview stage**, the system scans the conversation and picks collapse candidates. For example, if there is a block from 10 turns ago where 5 files were read in a row, it marks it as a candidate for the one-line summary "Read 5 files and confirmed X." No actual message changes at this point.
 
-**Commit stage**: The candidates selected during preview are actually collapsed. But the crucial design decision here is that **original messages are never modified**. Instead, the collapsed results (summaries) are stored in a separate collapse store, and when sending the prompt to the API, a `projectView()` function overlays the collapsed view on top of the originals.
+In the **commit stage**, the candidates picked during preview are actually collapsed, but **the original messages are not modified.** Instead, the summaries are kept in a separate collapse store, and at API request time a `projectView()` function overlays the collapsed view on the originals.
 
-The source comments explain this design directly:
+The source comments describe this structure directly.
 
 ```typescript
 // Nothing is yielded — the collapsed view is a read-time projection
@@ -542,18 +538,18 @@ The source comments explain this design directly:
 // across turns: projectView() replays the commit log on every entry.
 ```
 
-This is called a **read-time projection** — the same concept as a database "view." The original table remains untouched, and a virtual table shows processed results each time you query. Here too, the original message array is never touched; the collapsed version is computed at the moment of sending to the API. Similar to how Git shows different branch snapshots without modifying the underlying files.
+This is called a **read-time projection**. It works like a database view, which leaves the original table untouched and shows processed results on each query. The original message array is never touched; the collapsed view is computed only when the request is sent to the API.
 
-Why this level of complexity? Because of prompt caching. Directly modifying original messages would invalidate all cache entries from that point forward (the same problem described in Section 4.2). By preserving the originals, the cached prefix remains intact, so you get the benefits of collapse while maintaining cache hit rates.
+There are two reasons for this design. First, preserving the original REPL history makes it possible to undo a collapse or build a different view. Second, it limits the impact on the cache. The moment a collapse is applied, the token sequence changes and the cache resets once, but since `projectView()` replays the same commit log every turn, the new prefix stays stable from the next turn on. Unlike Auto-Compact, which produces different summary text each time, a committed collapse reproduces the same token sequence. That is also why the code calls `notifyCompaction()` to reset the cache detection baseline.
 
 ### 4.4 Auto-Compact (351 lines) — The Last Resort
 
 Cost: **High** (additional Claude API call)
 Information loss: **Low** (AI summarizes, so key information is preserved)
 
-The three preceding layers (Snip, Microcompact, Context Collapse) all work by cutting, clearing, or collapsing views of existing messages. Auto-Compact is fundamentally different — it sends the entire conversation history to Claude and asks **"please summarize the conversation so far."** Since the AI understands the context and distills only the essentials, information loss is minimal, but the additional API call makes it the most expensive option.
+The three preceding layers (Snip, Microcompact, Context Collapse) cut, clear, or collapse views of existing messages; Auto-Compact instead sends the entire conversation history to Claude and asks for a summary. Since the model understands the context and distills only the essentials, information loss is the lowest, but the extra API call also makes it the most expensive.
 
-The threshold logic that determines when to trigger is clear:
+The threshold logic that decides when it fires is simple.
 
 ```typescript
 function getAutoCompactThreshold(model: string): number {
@@ -562,24 +558,24 @@ function getAutoCompactThreshold(model: string): number {
 }
 ```
 
-It reserves 13K tokens of headroom from the context window. This buffer is where the system prompt, tool definitions, and the next turn's model response need to fit. When the remaining space fills up with conversation history, auto-compaction fires.
+It reserves 13K tokens of the context window as headroom for the system prompt, tool definitions and the next turn's model response, and runs auto-compaction when the rest fills up with conversation history.
 
-A **circuit breaker** pattern is applied here. Just as an electrical breaker cuts the circuit to protect equipment when overloaded, this software pattern stops retrying after detecting consecutive failures:
+A **circuit breaker** pattern is combined with it. Just as an electrical breaker cuts the circuit on overload, it stops further attempts once consecutive failures are detected.
 
 ```typescript
 MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES = 3
 ```
 
-Why is this needed? When a conversation becomes extremely long, even the summarization request itself can exceed the context limit and fail. Without the circuit breaker, this leads to an infinite loop of "compact fails, retry, fails again, retry..." After 3 consecutive failures, the circuit breaker trips and gives up cleanly, handing control to other recovery paths (the error recovery cascade in Section 3.3).
+When a conversation grows too long, even the summarization request itself can exceed the context limit and fail. Without the circuit breaker, it falls into an infinite loop of compaction failures and retries. After 3 consecutive failures, the circuit breaker trips, stops trying, and hands control to the error recovery cascade described earlier.
 
 ### 4.5 Full Compaction (1,705 lines) — Auto-Compact's Engine Room
 
 This is the preprocessing stage before Auto-Compact sends its "please summarize" request. Even the summarization prompt has a context limit, so unnecessary parts are trimmed first to increase the success rate of summarization.
 
-1. **Image stripping**: Replaces images and documents with `[image]` / `[document]` placeholders. A single image can consume thousands of tokens; for the summarization model, knowing "an image was here" is sufficient.
-2. **API round grouping**: In the Claude API, `tool_use` (tool call request) and `tool_result` (execution result) must always exist as pairs. Deleting one without the other causes the API to reject the request, so these pairs are grouped together and handled as units — "when dropping, drop by group."
-3. **Thinking block removal**: (Anthropic internal builds only) Removes reasoning process (chain-of-thought) blocks before compaction, since intermediate reasoning steps do not need to be included in the summary.
-4. **PTL (Prompt-Too-Long) retry**: If the compaction request itself exceeds the limit even after preprocessing, drops the oldest API round groups. Repeats until within limits, falling back to dropping 20% of all groups at once if needed.
+1. **Image stripping**: Replaces images and documents with `[image]` and `[document]` placeholders. A single image takes up thousands of tokens, but the summarization model only needs to know that an image was there.
+2. **API round grouping**: In the Claude API, `tool_use` (tool call request) and `tool_result` (execution result) must always exist as pairs. Deleting only one makes the API reject the request, so the two are grouped and removed together.
+3. **Thinking block removal**: (Anthropic internal builds only) Removes intermediate reasoning (chain-of-thought) blocks, which the summary does not need, before compaction.
+4. **PTL (Prompt-Too-Long) retry**: If the summarization request still exceeds the context limit after preprocessing, drops the oldest API round groups first. Repeats until within the limit, and if that does not resolve it, falls back to dropping 20% of all groups at once.
 
 ```typescript
 truncateHeadForPTLRetry(messages, ptlResponse) {
@@ -590,7 +586,7 @@ truncateHeadForPTLRetry(messages, ptlResponse) {
 
 ### 4.6 Token Warning State Machine
 
-A 4-stage warning system provides visual feedback to the user about how full the context is:
+While the compaction layers run in the background, a 4-stage warning state machine also tells the user how much of the context is in use.
 
 ```
 [Normal]
@@ -606,7 +602,7 @@ A 4-stage warning system provides visual feedback to the user about how full the
 
 ### Insight: Why 4 Tiers?
 
-The 4-tier compaction is not simply "compress progressively harder." Each tier **sacrifices different things along different axes**:
+The 4-tier compaction is not a straight line of ever-stronger compression. Each tier makes a different trade-off among cost, information preservation and cache retention.
 
 | Layer | Cost | Information Loss | Cache Impact | Core Trade-off |
 |-------|------|-----------------|--------------|----------------|
@@ -615,17 +611,17 @@ The 4-tier compaction is not simply "compress progressively harder." Each tier *
 | **Context Collapse** | Low | Medium | Minimal (one-time reset, then stable) | Originals preserved, but collapsed view causes cache reset at application. Cache re-accumulates on new stable prefix |
 | **Auto-Compact** | High | Low | Full reset | AI summarizes so information is preserved, but incurs API costs |
 
-This is a problem of finding the Pareto optimum along two axes: "minimize cost" and "maximize information preservation." The Pareto frontier is the boundary where improving one axis necessarily worsens the other. The 4 layers represent different balance points along that frontier, and no single strategy can be optimal in every dimension — so the appropriate strategy is applied in sequence based on the situation.
+It is a problem of finding the best balance between minimizing cost and maximizing information preservation. The 4 layers sit at different points on the **Pareto frontier**, the economics term for the boundary where improving one side necessarily worsens the other. No single strategy can satisfy every situation, so the strategy that fits the situation is applied, cheapest first.
 
 ---
 
 ## 5. Tool System: A Systematically Extensible Swiss Army Knife
 
-What Claude Code can actually *do* is determined by the tool system. Looking at `tools.ts` reveals the full picture of how tools are registered.
+The work Claude Code can actually perform is determined by the tool system. Capabilities such as reading files, editing code and running terminal commands are all implemented as individual tools, and `tools.ts` holds the whole structure.
 
 ### 5.1 Tool Interface
 
-Every tool follows the same interface. The key is `ToolUseContext` — the "world" object that a tool receives when it executes. Any tool, regardless of what it does, pulls everything it needs from this single object.
+Every tool follows the same interface. The central object is the execution environment (`ToolUseContext`) that a tool receives when it runs, and each tool takes the information and state it needs from this one object.
 
 ```typescript
 // ToolUseContext — everything needed for tool execution is bundled here
@@ -639,9 +635,9 @@ type ToolUseContext = {
 }
 ```
 
-The reason there are over 40 fields is that tools do not simply "read a file" in isolation. They need the full execution context: which model is currently in use (`mainLoopModel`), whether the cost limit has been exceeded (`maxBudgetUsd`), whether the user pressed cancel (`abortController`), whether the same file is being read again (`readFileState`), and so on.
+There are over 40 fields because a tool does not handle just a single action like reading a file. It needs the full execution context: the model currently in use (`mainLoopModel`), whether the cost limit has been exceeded (`maxBudgetUsd`), the user's abort signal (`abortController`), the cache that prevents duplicate reads (`readFileState`) and so on.
 
-Worth noting is the `ToolPermissionContext`:
+The structure of the permission context, `ToolPermissionContext`, is also worth a look.
 
 ```typescript
 type ToolPermissionContext = DeepImmutable<{
@@ -659,19 +655,19 @@ type ToolPermissionContext = DeepImmutable<{
 }>
 ```
 
-The wrapping `DeepImmutable` is significant. TypeScript's `Readonly` only makes the top-level properties of an object read-only, but `DeepImmutable` **recursively locks every nested property** as read-only. Not just `rules.alwaysAllowRules` but also the array elements inside it, and the objects inside those array elements — all become unmodifiable. Since permission rules form the system's security boundary, accidental modification from anywhere in the code is blocked at the type system level.
+The wrapping `DeepImmutable` is significant. TypeScript's built-in `Readonly` locks only the top-level properties of an object. It prevents replacing `rules` itself with another object but does not prevent adding an item to the `rules.alwaysAllowRules` array. `DeepImmutable` recursively locks not only the top level but every nested property, array, and object inside an array as read-only. Since permission rules form the system's security boundary, the type system blocks them from being altered by accident anywhere in the code.
 
 ### 5.2 Three-Tier Tool Registration Structure
 
 Looking at the `getAllBaseTools()` function, Claude Code's tools fall into three tiers.
 
-**Always active**: Around 20 base tools including `BashTool`, `FileReadTool`, `FileEditTool`, `WebSearchTool`, and `AgentTool`. These constitute Claude Code's core capabilities.
+**Always active**: Around 20 base tools, including `BashTool`, `FileReadTool`, `FileEditTool`, `WebSearchTool` and `AgentTool`, make up Claude Code's main functions.
 
-**Conditionally active**: Tools activated based on environment or configuration. For an interesting example, `GlobTool` and `GrepTool` are disabled in Anthropic's internal build. The reason: the internal build's Bun binary has `bfs` (a high-performance native file search tool) and `ugrep` (a high-performance native text search tool) directly embedded, so they are faster than the JavaScript-implemented Glob/Grep. External builds lack these embedded tools, so the JavaScript versions are activated instead. `PowerShellTool` only activates on Windows, and `LSPTool` requires explicit activation via environment variable.
+**Conditionally active**: Tools turned on depending on environment or configuration. For example, `GlobTool` and `GrepTool` are disabled in Anthropic's internal build, because the internal build's Bun binary directly includes the native tools `bfs` (file search) and `ugrep` (text search), which are faster than the JavaScript implementations. External builds lack these binaries, so the JavaScript tools are enabled. `PowerShellTool` is included only on Windows, and `LSPTool` only when explicitly enabled via an environment variable.
 
-**Feature flag-gated (unreleased)**: Tools gated by the `feature()` function — `WebBrowserTool`, `WorkflowTool`, `SleepTool`, `PushNotificationTool`, and 15+ others fall into this category. These are covered in detail in Section 7.
+**Feature flag-gated (unreleased)**: Tools gated by the `feature()` function. `WebBrowserTool`, `WorkflowTool`, `SleepTool`, `PushNotificationTool` and 15+ others belong here; the unreleased features chapter below covers them in detail.
 
-Interesting are the Anthropic-internal-only tools, gated by `USER_TYPE === 'ant'`:
+There are also Anthropic-internal-only tools, branched on the `USER_TYPE === 'ant'` condition.
 
 ```typescript
 const REPLTool = process.env.USER_TYPE === 'ant'
@@ -679,13 +675,13 @@ const REPLTool = process.env.USER_TYPE === 'ant'
   : null
 ```
 
-`REPLTool`, `ConfigTool`, `TungstenTool`, `SuggestBackgroundPRTool` — these tools do not exist for external users. This means Anthropic engineers have a separate set of tools for internal use. `TungstenTool` in particular has a mysterious purpose based on name alone — tungsten (a high-density metal) suggests a tool for handling "heavy" operations.
+`REPLTool`, `ConfigTool`, `TungstenTool` and `SuggestBackgroundPRTool` are not included in builds for external users. This means Anthropic engineers have a separate set of tools for internal use. The code alone does not reveal exactly what `TungstenTool` does, but judging by its name (tungsten, a high-density metal), it is presumably a tool for heavy operations.
 
-Why does this 3-tier structure matter? In agentic AI tools, "which capabilities to grant" is a core design decision. Too many tools and the system prompt bloats (increasing token costs); too few and the agent's capabilities are limited. Claude Code solves this with a 3-tier approach of build-time elimination + conditional activation + feature flags. Cursor and Devin likely face similar tool scaling challenges, and this layered approach is worth studying.
+In agentic AI tools, which capabilities to expose is an important design decision. Too many tools bloat the system prompt and raise token costs; too few limit the scope of work. Claude Code splits this into 3 tiers: build-time elimination, conditional activation and feature flags.
 
 ### 5.3 Tool Pool Assembly: Designed with Cache Stability in Mind
 
-The `assembleToolPool()` function merges built-in and MCP tools, and here we see interesting processing for the prompt caching stability discussed in Section 4.2:
+When the `assembleToolPool()` function merges built-in and MCP tools, it also accounts for the cache stability covered in the earlier discussion of prompt caching.
 
 ```typescript
 export function assembleToolPool(permissionContext, mcpTools): Tools {
@@ -705,17 +701,17 @@ export function assembleToolPool(permissionContext, mcpTools): Tools {
 }
 ```
 
-Built-in tools and MCP tools are **sorted separately then concatenated.** Why not sort everything at once?
+Built-in tools and MCP tools are not sorted all at once; they are **sorted separately, then concatenated.**
 
-As explained in Section 4, prompt caching works on "prefix matching" — if the beginning of the prompt matches. Tool definitions are part of the prompt, so if the order of the tool list changes, the cache breaks. Anthropic's server places a **cache breakpoint** (a boundary marker indicating "everything up to here is safe to cache") after the last built-in tool in the list. If you did a flat alphabetical sort of everything together, adding a single MCP tool whose name sorts between existing built-in tools would interleave it into the built-in section, shifting the built-in tool order and invalidating all cache entries before the cache breakpoint. By sorting "built-ins first, then MCP tools separately, then concatenating," adding or removing MCP tools never changes the built-in region, and the cache is preserved.
+Prompt caching works by matching the prefix (the beginning of the prompt). Tool definitions are part of the prompt too, so if the order of the tool list changes, the cache breaks. Anthropic's server places a cache breakpoint (a boundary marking that everything up to here is safe to cache) after the last item in the built-in tool list. With a flat alphabetical sort, adding one MCP tool would slot its name in between built-in tools, shift the built-in order and invalidate all cache before the breakpoint. Sorting built-ins and MCP tools separately and then concatenating them keeps the built-in region intact when MCP tools are added or removed, so the cache is preserved.
 
-This level of cache optimization clearly comes from real-world production cost experience.
+This kind of optimization is hard to arrive at without having paid large token bills in real production.
 
 ### 5.4 Dynamic Tool Search
 
-This is the `tool-search-2025-10-16` beta feature. The problem is straightforward — when Claude Code's tools number over 20 built-in plus dozens of MCP tools, tool definitions alone consume thousands of tokens in the system prompt. Paying this cost every turn is wasteful.
+This is the `tool-search-2025-10-16` beta feature. When around 20 built-in tools are joined by dozens of MCP tools, the tool definitions alone take up thousands of tokens in the system prompt, and that cost is paid every turn.
 
-The solution is to **load tools only when needed**. Instead of showing Claude all tools upfront, only a `ToolSearchTool` — a "tool that finds tools" — is provided. When Claude thinks "I want to search files," it first searches for the relevant tool via ToolSearchTool, and that tool's definition is loaded on the spot.
+To reduce this, tools are **loaded only when needed**. Instead of giving Claude every tool upfront, only `ToolSearchTool` is exposed; when Claude needs something like file search, it finds the relevant tool with `ToolSearchTool`, and that tool's definition is loaded at that point.
 
 ```typescript
 // tools.ts:247-249
@@ -724,7 +720,7 @@ The solution is to **load tools only when needed**. Instead of showing Claude al
 ...(isToolSearchEnabledOptimistic() ? [ToolSearchTool] : []),
 ```
 
-The phrase "optimistic check" stands out. At tool registration time, ToolSearchTool is included on the optimistic assumption that "it will probably be needed." The actual decision of which tools to defer-load happens later at API request time. Even if the registration-time check is slightly inaccurate, it is harmless — worst case, ToolSearchTool goes unused but the system does not break. This is lazy loading from web frontends applied to the LLM tool system.
+This is where an "optimistic check" comes in. At tool registration time, `ToolSearchTool` is included on the assumption that it may be needed, and the actual decision of which tools to defer-load is made at API request time. Even if the registration-time judgment is slightly off, the worst case is that `ToolSearchTool` is never called; the system keeps working. It carries lazy loading from web frontends over to the LLM tool system.
 
 ---
 
@@ -734,7 +730,7 @@ The phrase "optimistic check" stands out. At tool registration time, ToolSearchT
   <img src="/assets/images/security-layers.png" alt="Security Layers" />
 </a>
 
-"An AI agent accessing my filesystem and executing terminal commands" — a sentence sufficient to make any security researcher shudder. A single poorly crafted prompt could execute `rm -rf /`, and a malicious prompt injection could exfiltrate sensitive files. Looking at how Claude Code handles this problem reveals an onion-like multi-layered defense. Eight layers deep.
+An AI agent that accesses the local filesystem and runs terminal commands carries a high security risk. A single bad prompt could run `rm -rf /`, or a prompt injection could exfiltrate sensitive files. Claude Code controls this with an 8-layer defense in depth.
 
 ### 6.1 Layer 1: Build-Time Gate — Security Through Nonexistence
 
@@ -745,9 +741,9 @@ const WebBrowserTool = feature('WEB_BROWSER_TOOL')
   : null
 ```
 
-The `feature()` function is **evaluated at build time**. A typical `if (config.enabled)` branch is checked at runtime, so the code in the `false` branch still exists in the binary — someone could manipulate environment variables to activate it. In contrast, `feature()` causes the Bun bundler to **completely eliminate** the `require()` in `false` branches at build time. Anthropic's internal-only tool code *physically does not exist* in external builds. Activating them at runtime by changing environment variables is impossible — the code simply is not in the binary.
+The `feature()` function is **evaluated at build time**. A typical `if (config.enabled)` branch is checked at runtime, so the code in the `false` branch stays in the binary and could be activated by manipulating environment variables. With `feature()`, by contrast, the Bun bundler completely removes the `require()` in `false` branches at build time. Internal-only tool code physically does not exist in external builds, so changing environment variables at runtime cannot turn it on.
 
-A clever approach to splitting "internal" and "external" builds from the same codebase while eliminating the security risk of runtime manipulation at its root. Of course, what leaked this time was precisely the code that should have been eliminated at build time, left behind in source maps. Not in the binary, but in the source map — an ironic situation.
+This design splits internal and external builds from a single codebase while ruling out the risk of runtime manipulation at the root. What leaked this time, though, was exactly the code that should have been removed at build time, left behind in the source maps. Removed from the binary but kept in the source map: an ironic situation.
 
 The `USER_TYPE` environment variable follows the same pattern:
 
@@ -761,7 +757,7 @@ const REPLTool =
 
 ### 6.2 Layer 2: Feature Flags — Server-Side Kill Switches
 
-Even after the build, features can be controlled server-side. GrowthBook-based flags with the `tengu_` prefix serve this role. (`tengu` is presumably Claude Code's internal project codename at Anthropic.)
+So that features can be controlled server-side even after the build, there are GrowthBook-based flags with the `tengu_` prefix (`tengu` is presumably Claude Code's internal project codename at Anthropic).
 
 | Flag | Role |
 |------|------|
@@ -771,9 +767,9 @@ Even after the build, features can be controlled server-side. GrowthBook-based f
 | `tengu_ccr_bridge` | Remote control eligibility check |
 | `tengu_sessions_elevated_auth_enforcement` | Requires trusted device token |
 
-If a security incident occurs, the kill switch can be pulled from the server instantly. Being able to disable features without a client update is critically important from an incident response perspective.
+When a security incident occurs, being able to disable a feature from the server immediately, without waiting for a client update, helps incident response.
 
-Internally at Anthropic, these can be overridden via environment variable:
+Internally at Anthropic, the flags can also be overridden via an environment variable.
 
 ```typescript
 // CLAUDE_INTERNAL_FC_OVERRIDES (Ant-only)
@@ -781,6 +777,8 @@ Internally at Anthropic, these can be overridden via environment variable:
 ```
 
 ### 6.3 Layer 3: Configuration-Based Rules — Priority Across 8 Sources
+
+The allow, deny and ask rules for each tool come from 8 sources.
 
 ```typescript
 type PermissionRule = {
@@ -793,24 +791,24 @@ type PermissionRule = {
 }
 ```
 
-Since conflicting rules for the same tool can come from multiple sources, a priority system is needed. Lower numbers mean higher priority — later-applied rules override earlier ones.
+Since rules from several sources can conflict, a priority order is defined: lower numbers mean higher priority and override earlier rules.
 
-1. `userSettings` — `~/.claude/settings.json` (user global settings, highest priority)
-2. `projectSettings` — `.claude/settings.json` (per-project settings, shared with the team)
-3. `localSettings` — `.claude/local.json` (local only, not committed to git)
-4. `flagSettings` — GrowthBook feature flags (server-side control)
-5. `policySettings` — Organization-level policies (set by enterprise admins)
-6. `cliArg` — Command-line arguments (`--allowedTools`, etc.)
-7. `command` — Runtime rule updates (`/allow` during conversation, etc.)
-8. `session` — In-memory session-only rules (disappear on restart, lowest priority)
+1. `userSettings`: `~/.claude/settings.json` (user global settings, highest priority)
+2. `projectSettings`: `.claude/settings.json` (per-project settings, shared with the team)
+3. `localSettings`: `.claude/local.json` (local only, not committed to git)
+4. `flagSettings`: GrowthBook feature flags (server-side control)
+5. `policySettings`: Organization-level policies (set by enterprise admins)
+6. `cliArg`: Command-line arguments (`--allowedTools`, etc.)
+7. `command`: Runtime rule updates (`/allow` during conversation, etc.)
+8. `session`: In-memory session-only rules (cleared on restart, lowest priority)
 
-User settings having the highest priority means that users have stronger control than organization policies (`policySettings`) or server feature flags (`flagSettings`). However, Layer 5 (dangerous pattern detection) and Layer 8 (kill switch), discussed later, can override this rule system.
+Because user settings have the highest priority, they take precedence over organization policies (`policySettings`) and server feature flags (`flagSettings`). However, dangerous pattern detection (Layer 5) and the kill switch (Layer 8), covered below, can bypass this rule system and force a block.
 
 ### 6.4 Layer 4: Transcript Classifier — AI Watching AI
 
-`yoloClassifier.ts` — a 52K file. (The file is named "YOLO" yet weighs in at 52K — Anthropic engineers clearly have a sense of humor.)
+`yoloClassifier.ts` is a 52K file.
 
-This layer operates in **auto mode** (`auto`). Auto mode is where Claude makes its own judgment and executes tools instead of asking the user "is this okay?" every time. Convenient but risky — a wrong judgment could delete files or execute dangerous commands. To mitigate this risk, **an additional Claude API call** separately judges the safety of each tool usage.
+This layer operates in auto mode (`auto`), where Claude decides on its own and runs tools without asking for the user's approval each time. It is convenient but raises the chance of deleted files or dangerous commands, so to verify safety separately, it makes **an additional Claude API call**.
 
 ```
 1. Tool usage request occurs
@@ -823,15 +821,15 @@ This layer operates in **auto mode** (`auto`). Auto mode is where Claude makes i
    └ 20 total denials → fall back to prompting mode
 ```
 
-The fallback mechanism in denial tracking is important. If the classifier acts too conservatively, it keeps denying even safe operations, rendering the tool unusable. After 3 consecutive or 20 cumulative denials, it automatically switches to prompting mode — "better to just ask the user directly."
+The fallback design in denial tracking is the key part. If the classifier acts too conservatively, even safe operations keep getting blocked and work stalls. After 3 consecutive or 20 cumulative denials, it automatically switches to prompting mode, which asks the user directly.
 
-> **Tip**: Setting the `CLAUDE_CODE_DUMP_AUTO_MODE=1` environment variable dumps the classifier's requests/responses as JSON to `/tmp/claude-code/auto-mode/`. Useful when debugging why auto mode is rejecting certain operations.
+> **Tip**: Setting the `CLAUDE_CODE_DUMP_AUTO_MODE=1` environment variable dumps the classifier's requests and responses as JSON to `/tmp/claude-code/auto-mode/`. Useful when debugging why auto mode rejected a particular operation.
 
-What if the classifier API call itself fails (network error, timeout, etc.)? **It falls back to prompting** — not automatic denial. This is a **fail-open** strategy. When a security system encounters a failure, there are two choices: **fail-closed** (block everything) or **fail-open** (let it through). Fail-open is typically dangerous in security, but here "letting it through" means "let the user decide," not "execute unconditionally" — which makes it a reasonable choice.
+If the classifier API call itself fails because of a network error or timeout, it **falls back to prompting** instead of denying automatically. That makes it fail-open, letting requests through, rather than fail-closed, blocking everything on failure. But letting through here means handing the decision to the user, not executing unconditionally, so it is a reasonable choice in practice.
 
 ### 6.5 Layer 5: Dangerous Pattern Detection
 
-Even if a tool passes Layer 3's configuration rules and Layer 4's classifier, certain patterns are blocked via hardcoded detection.
+Even if a tool passes the configuration rules and the classifier above, certain patterns are blocked by hardcoded detection.
 
 ```typescript
 DANGEROUS_BASH_PATTERNS = [
@@ -852,7 +850,7 @@ DANGEROUS_BASH_PATTERNS = [
 ]
 ```
 
-In auto mode, attempts to set `python:*` or interpreter wildcards as allow rules are blocked.
+In auto mode, attempts to register an allow rule with an interpreter wildcard such as `python:*` are blocked.
 
 ```typescript
 isDangerousBashPermission(rule) {
@@ -862,35 +860,35 @@ isDangerousBashPermission(rule) {
 }
 ```
 
-Why are interpreters especially dangerous? If `BashTool` can execute `python`, then within Python, **any system command** can be run. Something like `python -c "import os; os.system('rm -rf /')"` can bypass all Bash-level security checks, which is why interpreter execution itself is blocked at the source.
+If `BashTool` can run `python`, Python code such as `python -c "import os; os.system('rm -rf /')"` can bypass every Bash-level check and run arbitrary system commands. That is why allowing interpreter wildcards is blocked at the source.
 
 ### 6.6 Layer 6: Filesystem Permission Validation (62K)
 
-The largest permission file (62K) is dedicated solely to file path validation. When Claude says "I'll modify this file," it verifies that the path is actually a place it should be allowed to access.
+The largest permission file (62K) is dedicated to file path validation. When Claude tries to modify a file, it checks that the path is one it may actually access.
 
-- **Absolute path normalization**: Resolves relative paths like `./src/../config.json` to `/home/user/project/config.json` to determine "where it actually points"
-- **Symlink escape prevention**: If someone creates a symlink inside the project folder pointing to `/etc/passwd`, Claude could access system files through the link. This validation checks the symlink's real target path to block such escapes
-- **Safe glob pattern expansion**: Limits expansion range so patterns like `/**/*` do not inadvertently include paths outside the project
-- **CWD-only mode vs. full access mode**: In `acceptEdits` mode, only the current working directory is modifiable
-- **Scratchpad support**: Allows Coordinator workers (Section 7.3) to access shared directories (`tengu_scratch`)
-- **Windows/POSIX path handling**: Cross-platform support for both `C:\Users\...` and `/home/...`
+- **Absolute path normalization**: Resolves relative paths like `./src/../config.json` to `/home/user/project/config.json` to confirm the actual location.
+- **Symlink escape prevention**: If the project folder contains a symlink such as `link → /etc/passwd`, it follows the real target path and blocks access to system files outside the project.
+- **Safe glob pattern expansion**: Limits the range so patterns like `/**/*` do not expand to paths outside the project.
+- **CWD-only mode vs. full access mode**: In `acceptEdits` mode, only the current working directory can be modified.
+- **Scratchpad support**: Allows Coordinator workers, covered later, to access a shared directory (`tengu_scratch`).
+- **Windows/POSIX path handling**: Cross-platform logic that handles both `C:\Users\...` and `/home/...`.
 
 ### 6.7 Layer 7: Trust Dialog
 
-When you first run Claude Code in a new project, a security dialog appears. If the project's `.claude/` directory contains settings, the dialog shows the user what those settings allow and obtains explicit consent.
+When you first run Claude Code in a new project and its `.claude/` directory holds project settings, a security dialog shows what they allow and obtains explicit consent.
 
 - Project-scoped MCP server configurations (external tool connections)
 - Custom Hook configurations (user-defined shell command execution)
-- Bash permission settings (which commands are auto-allowed)
+- Bash permission settings (the list of auto-allowed commands)
 - API key helpers (authentication credential access)
 - AWS/GCP command access (cloud resource control)
 - OTEL headers (telemetry data transmission)
 
-This layer exists to prevent attacks via malicious project configurations. If someone puts `"allowedTools": ["Bash:rm -rf /"]` in `.claude/settings.json` and pushes it to GitHub, any user who clones that repository and runs Claude Code could have dangerous commands auto-allowed. The Trust Dialog intercepts this before it happens.
+Even if a malicious repository plants a setting such as `"allowedTools": ["Bash:rm -rf /"]` in its `.claude/settings.json`, this blocks in advance the attack where dangerous commands are auto-allowed right after the repository is cloned.
 
 ### 6.8 Layer 8: Bypass Permissions Kill Switch
 
-Bypass mode is the "ultimate convenience" mode that skips all permission checks. Useful during development when you want Claude to stop asking "is this okay?" every time, but if abused, all security layers are neutralized. This kill switch activates when `tengu_bypass_permissions_disabled` is enabled on the GrowthBook server:
+Bypass mode is a convenience mode that skips all permission checks, so if abused, every security safeguard is neutralized. Turning on the `tengu_bypass_permissions_disabled` flag on the GrowthBook server triggers this kill switch.
 
 ```typescript
 // bypassPermissionsKillswitch.ts
@@ -899,23 +897,23 @@ Bypass mode is the "ultimate convenience" mode that skips all permission checks.
 // Displays diagnostic message
 ```
 
-When a security incident occurs and Anthropic flips this flag on the server, bypass mode is instantly disabled across every Claude Code client worldwide. No client update required, so response time is effectively zero.
+When a security incident occurs, Anthropic only has to turn on this flag on the server, and bypass mode is disabled immediately across every Claude Code client worldwide, with no client update.
 
 ### Insight: Security Model Design Philosophy
 
-A consistent set of principles runs through all 8 layers:
+The 8-layer defense is held together by five consistent principles.
 
-1. **Deny by default** — Without an explicit allow rule, access is denied. When a new tool is added, it starts in a blocked state
-2. **Fail to prompting, not to deny** — When the system cannot make a judgment, it asks the user rather than automatically denying. Maintains the safety net without harming UX
-3. **Defense in depth** — Even if Layer 1 (build-time) is breached, Layer 4 (classifier) catches it; even if the classifier is breached, Layer 5 (pattern detection) catches it. No single point of failure
-4. **Server-side kill switch** — When a security incident occurs, features can be instantly disabled from the server without client updates
-5. **Build-time elimination** — If the code does not exist in the binary, neither does the vulnerability. The most fundamental form of security
+1. **Deny by default**: Without an explicit allow rule, access is blocked. Even when a new tool is added, its default state is denied.
+2. **Fail to prompting, not to deny**: When the system cannot decide, it asks the user instead of denying automatically, keeping both usability and the safety net.
+3. **Defense in depth**: Even if Layer 1 (build-time) is breached, Layer 4 (classifier) catches it, and if the classifier is breached, Layer 5 (pattern detection) does, so there is no single point of failure.
+4. **Server-side kill switch**: When an incident occurs, features can be turned off immediately from the server, without a client release.
+5. **Build-time elimination**: If the code does not exist in the binary, neither do its vulnerabilities.
 
 ---
 
 ## 7. Unreleased Features: The Roadmap Got Leaked
 
-Unreleased features hiding behind feature flags were exposed. This is the area that became the most "unintended gift" to competitors.
+Unreleased features hidden behind feature flags were exposed as well.
 
 ### 7.1 Voice Mode — Coding by Voice
 
@@ -938,12 +936,12 @@ export function isVoiceGrowthBookEnabled(): boolean {
 }
 ```
 
-Several things can be gleaned:
+The code confirms four facts.
 
-- A **dedicated `voice_stream` API endpoint** exists, separate from the standard Messages API.
-- It is **OAuth-only**. Users on API keys or third-party clouds (Bedrock/Vertex) cannot access it.
+- There is a **dedicated `voice_stream` API endpoint**, separate from the standard Messages API.
+- It is **OAuth-only**, so users on API keys or third-party clouds such as Bedrock and Vertex cannot use it.
 - A **GrowthBook kill switch** (`tengu_amber_quartz_disabled`) allows instant server-side deactivation.
-- The caching strategy uses `_CACHED_MAY_BE_STALE`, meaning it uses a cached flag value rather than real-time checks. Voice mode activation status is not queried from the server on every call.
+- It uses the `_CACHED_MAY_BE_STALE` caching strategy, reading a cached flag value instead of asking the server every time.
 
 ### 7.2 Web Browser Tool — Real Browser Automation
 
@@ -953,11 +951,11 @@ const WebBrowserTool = feature('WEB_BROWSER_TOOL')
   : null
 ```
 
-The current `WebFetchTool` only fetches static HTML — it cannot see the content of SPA (Single Page Application) pages that are rendered by JavaScript. `WebBrowserTool` is presumably real browser automation leveraging Bun's `WebView` API, enabling interaction with pages that require JavaScript rendering. Think of it as a terminal-specialized version of Anthropic's Computer Use (the feature that sees desktop screens and operates mouse/keyboard).
+The current `WebFetchTool` fetches only static HTML, so it cannot read SPA (Single Page Application) pages rendered by JavaScript. `WebBrowserTool` is presumably a real browser automation tool built on Bun's `WebView` API. It can interact directly with JavaScript-rendered pages, and it is a form of Anthropic's Computer Use (the feature that sees desktop screens and operates mouse and keyboard) specialized for a web browser inside the terminal.
 
 ### 7.3 Coordinator Mode — Multi-Agent Orchestration (19K)
 
-The most ambitious unreleased feature.
+This is the largest unreleased feature.
 
 ```typescript
 // coordinator/coordinatorMode.ts
@@ -969,14 +967,14 @@ export function isCoordinatorMode(): boolean {
 }
 ```
 
-The **Coordinator** does not write code directly. It is a meta-orchestrator that spawns multiple worker agents and distributes tasks.
+The **Coordinator** does not write code directly; it is a meta-orchestrator that creates multiple worker agents and distributes tasks to them.
 
-- Workers are spawned via `AgentTool`
-- Results arrive as `<task-notification>` XML blocks
-- `SendMessage` sends follow-up instructions to workers
-- `TaskStop` terminates workers
+- Workers are created with `AgentTool`.
+- Results arrive as `<task-notification>` XML blocks.
+- `SendMessage` sends follow-up instructions to workers.
+- `TaskStop` terminates workers.
 
-The allowed tools are strictly limited:
+The allowed tools are also strictly limited to four.
 
 ```typescript
 COORDINATOR_MODE_ALLOWED_TOOLS = new Set([
@@ -987,17 +985,15 @@ COORDINATOR_MODE_ALLOWED_TOOLS = new Set([
 ])
 ```
 
-The Coordinator **cannot execute Bash**. It cannot read files. It can only manage workers. This is an extreme application of the principle of least privilege — if the orchestrator could execute tools directly, it would become a single point of failure.
+The Coordinator cannot run Bash or read files; it only manages workers. If the orchestrator ran tools directly, it would become a single point of failure, so the principle of least privilege is applied strictly.
 
-**Shared scratchpad** (`tengu_scratch` GrowthBook gate):
+The **shared scratchpad** (`tengu_scratch` GrowthBook gate) is a directory for sharing information between workers. Since workers need to access the scratchpad outside their CWD, it bypasses normal filesystem permission checks as an exception.
 
-A directory for information sharing between workers. It bypasses normal filesystem permission checks — workers need to access the scratchpad outside their CWD.
-
-This is effectively a **microservices architecture for AI agents**. Just as an API gateway in microservices does not execute business logic directly but distributes requests to services, the Coordinator does not write code directly but distributes tasks to workers. Each worker operates independently in an isolated context and returns only results to the Coordinator.
+Just as an API gateway in microservices does not handle business logic itself but distributes requests to downstream services, the Coordinator divides tasks among workers, and each worker works in an isolated context and returns only the results to the Coordinator.
 
 ### 7.4 Kairos — The Proactive Assistant
 
-Kairos, Greek for "the opportune moment," is a mode where **Claude acts first**.
+Kairos, Greek for "the opportune moment," is a **proactive mode where Claude acts first**.
 
 | Feature Flag | Tool | Capability |
 |-------------|------|------------|
@@ -1008,9 +1004,9 @@ Kairos, Greek for "the opportune moment," is a mode where **Claude acts first**.
 | `KAIROS_CHANNELS` | (unknown) | Multi-channel integration |
 | `KAIROS_BRIEF` | (unknown) | Checkpoints/status updates |
 
-Picture this scenario: A new review comment is posted on a GitHub PR. `SubscribePRTool` detects it, checks the CI results, and sends a notification via `PushNotificationTool`: "PR #123 got a review, and CI failed. Here's what you might want to fix." `SleepTool` periodically wakes to check status.
+The expected scenario looks like this. When a new review comment is posted on a GitHub PR, `SubscribePRTool` detects the event, checks the CI results, and sends a notification via `PushNotificationTool`: "PR #123 got a review, and CI failed. Here's what you might want to fix." `SleepTool` also lets it wake up periodically to check status.
 
-Claude works even when the user has not opened a session. This represents a transition beyond coding assistant to **autonomous software engineering agent**.
+It works without the user opening a session, which shows a design direction moving from a plain coding assistant to an autonomous software engineering agent.
 
 ### 7.5 Agent Triggers & Monitoring
 
@@ -1028,7 +1024,7 @@ const MonitorTool = feature('MONITOR_TOOL')
   : null
 ```
 
-"Teammate" is presumably Anthropic's internal term for a long-running agent instance. Crons created by a teammate are tagged with that agent's `agentId` and routed to that agent's message queue. This means long-running agents can **manage their own schedules** — autonomous recurring tasks like "check CI status every morning at 9 AM" become possible.
+"Teammate" is presumably Anthropic's internal term for a long-running agent instance. Crons created by a teammate carry that agent's `agentId` tag and are routed to that agent's message queue. A long-running agent can manage its own schedule and handle recurring tasks such as "check CI status every morning at 9 AM" on its own.
 
 ### 7.6 UDS Inbox — Multi-Device Messaging
 
@@ -1038,9 +1034,9 @@ const ListPeersTool = feature('UDS_INBOX')
   : null
 ```
 
-"UDS" presumably stands for Unified Device Stack. Agents can query "peers" — other devices or Claude Code instances connected to the same user account — and route messages via `bridge://` (through the Bridge system) or `other://` (direct communication) schemas.
+"UDS" presumably stands for Unified Device Stack. Agents can query other devices or Claude Code instances connected to the same user account ("peers") and send messages via `bridge://` (through the Bridge system) or `other://` (direct communication) schemas.
 
-Picture a world where the Claude Code on your laptop says "ask the Claude Code on my desktop to run these tests." It may still be distant, but the communication pipes are already laid.
+The communication layer looks laid in advance for a scenario where the Claude Code on your laptop hands a test run to the Claude Code on your desktop.
 
 ### 7.7 Workflow Scripts
 
@@ -1053,11 +1049,11 @@ const WorkflowTool = feature('WORKFLOW_SCRIPTS')
   : null
 ```
 
-There are bundled workflows (pre-built automation scripts) with an initialization system. Recursive execution is blocked inside sub-agents (included in `ALL_AGENT_DISALLOWED_TOOLS`) — a safety measure to prevent infinite recursion where a workflow calls another workflow, which calls yet another workflow.
+It comes with pre-built automation scripts (bundled workflows) and an initialization system. Inside sub-agents, `ALL_AGENT_DISALLOWED_TOOLS` blocks recursive execution, preventing infinite recursion where a workflow keeps calling another workflow.
 
 ### 7.8 Bridge — Remote Control System (33+ Files)
 
-The Bridge system is a large subsystem comprising 33+ files. It is the backend for the "Remote Control" feature that controls the local machine's Claude Code from the Claude.ai web interface.
+The Bridge system is a large subsystem of 33+ files and the backend for the "Remote Control" feature, which controls Claude Code on the local machine from the Claude.ai web interface.
 
 #### Connection Flow
 
@@ -1086,40 +1082,40 @@ In the Elevated tier, device trustworthiness is additionally verified via the `X
 
 #### Session Isolation
 
-Each remote session is isolated via **Git worktree**. Even if you connect to the same project from two browser tabs, each runs in an independent working directory. An approach that eliminates merge conflicts between sessions at the source.
+Each remote session is isolated via **Git worktree**. Even if you connect to the same project from two browser tabs at once, each runs in an independent working directory, which rules out merge conflicts between sessions.
 
 Session lifecycle is managed by `sessionRunner.ts`, maintaining session handoff security with JWT-signed `WorkSecret`.
 
 ### Insight: Design Lessons from Remote Control
 
-The noteworthy aspect of the Bridge system is its **session isolation strategy**. Using Git worktree as the session isolation unit is a pragmatic choice that leverages existing infrastructure (Git) to achieve filesystem-level isolation. It has lower overhead than container or VM-level isolation while still giving each session its own independent working directory.
+The most pragmatic choice in the Bridge system is its **session isolation strategy**. Instead of containers or VMs, it uses worktrees from the existing Git infrastructure as the isolation unit, keeping overhead low while giving each session its own working directory.
 
-The 2-tier authentication structure (Standard/Elevated) is also instructive. Requiring maximum authentication for all remote operations degrades user experience; requiring only the minimum weakens security. Varying the authentication level based on operation sensitivity is a realistic approach to balancing security and convenience.
+The 2-tier authentication structure (Standard/Elevated) is also worth noting. Requiring maximum authentication for every remote operation hurts usability; applying only the minimum weakens security. Setting the authentication strength by operation sensitivity balances security and convenience.
 
 ### Insight: What Unreleased Features Reveal About Direction
 
-Synthesizing these features reveals Anthropic's strategy:
+Taken together, the unreleased features point to four directions for Anthropic's product.
 
-1. **CLI → Platform**: From a single terminal tool to a multi-device, multi-agent platform
-2. **Reactive → Proactive**: From awaiting user commands to autonomous monitoring and notifications
-3. **Text → Multimodal**: From typing to voice and browser automation
-4. **Single → Orchestration**: From one agent to an agent swarm managed by a Coordinator
+1. **CLI → Platform**: Expanding from a single terminal tool to a multi-device, multi-agent platform
+2. **Reactive → Proactive**: Shifting from waiting for user commands to autonomous monitoring and notifications
+3. **Text → Multimodal**: Supporting voice and browser automation beyond text input
+4. **Single → Orchestration**: Evolving from a single agent to an agent swarm managed by a Coordinator
 
 ---
 
 ## 8. Conclusion: What the Leak Tells Us
 
-Claude Code's internals, revealed through the absurd channel of an npm source map, turned out to be not a simple API wrapper but a full-stack agent platform spanning 4,600 files. "Call the LLM API and execute tools — done" is a demo-level understanding. Production demands 4-tier compaction layers, cache edit block pinning, cost-aware error recovery, 8-layer security, and streaming parallel tool execution. Competing products like OpenAI's Codex, Cursor, and Devin likely harbor similar levels of complexity internally. Their code simply has never been made public.
+Claude Code's internals, exposed through the simple accident of an npm source map left in the package, turned out to be not a plain API wrapper but a full-stack agent platform of 4,600 files. "Call the LLM API and execute tools, done" is a demo-level view. Real production needs 4-tier compaction layers, cache edit block pinning, cost-aware error recovery, 8-layer security and streaming parallel tool execution working together. Competing products such as OpenAI Codex, Cursor and Devin likely carry similar complexity internally.
 
-If there is one principle running through this architecture, it is **cost-awareness**. Error recovery starts with free options first. Compaction starts with methods that require no API calls. Tool search loads only when needed. In a system where every API call is a cost, "cheapest method first" is not elegance — it is survival.
+The principle running through this whole architecture is **cost-awareness**. Error recovery starts with free options, compaction with steps that need no API call, and tool search runs only when needed. When every API call is a direct cost, a design that tries the cheapest path first is a necessity.
 
-The unreleased features reveal Anthropic's direction: voice mode, web browser automation, multi-agent Coordinator, proactive Kairos mode. The transition from "coding assistant" to "autonomous software engineering platform" is already underway at the code level.
+The unreleased features (voice mode, web browser automation, a multi-agent Coordinator and the proactive Kairos mode) show that the shift from coding assistant to autonomous software engineering platform is already underway at the code level.
 
-And a question lingers about "open source." The official repository contains only the plugin interface (279 files), while the core engine (4,600+ files) sits behind a commercial license. This is not solely Anthropic's issue. Many AI products publish only extension interfaces under the "open" label while keeping the core proprietary.
+Meanwhile, the question about the term "open source" remains. The official repository publishes only the plugin interface (279 files), while the core engine (4,600+ files) sits behind a commercial license. This is not Anthropic's problem alone; it reflects a broader trend among recent AI products of opening extension interfaces while keeping the core proprietary.
 
-There is irony here. They implemented a sophisticated security mechanism for build-time dead code elimination, then forgot to strip source maps from that same build pipeline. They built 8 layers of onion-like protection around users' filesystems, while uploading their own source code to npm.
+It is ironic that they built a sophisticated security mechanism, build-time dead code elimination, and then missed source map removal in that same build pipeline. They protect users' filesystems with 8 layers of security, yet shipped their own source code to npm along with the package.
 
-Perhaps this is the essence of software engineering. Even the most sophisticated systems fall to the simplest mistakes. What Anthropic's engineers built is undeniably an impressive agentic architecture. Just next time, hopefully they will remember to add `*.map` to their `.npmignore`.
+Even the most sophisticated system falls to the simplest configuration mistake. The agentic architecture Anthropic's engineers built has much to teach, but for the next release they will need to get the basics right first, starting with remembering `*.map` in `.npmignore`.
 
 ---
 
