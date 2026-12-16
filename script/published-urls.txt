@@ -75,5 +75,7 @@
 /paper-summaries/agentic-ai/2024/02/01/executable-code-actions-elicit-better-llm-agents-summary.html
 /paper-summaries/agentic-ai/2025/11/26/toolorchestra-elevating-intelligence-via-efficient-model-and-tool-orchestration-summary.html
 /paper-surveys/agentic-ai/2026/11/02/securing-llm-agents-from-prompt-injection-to-mcp-and-defenses.html
+/tech%20guides/agentic-ai/2026/04/12/agentcore-harness-engineering-analysis.html
+/tech-guides/agentic-ai/2026/04/12/agentcore-harness-engineering-analysis.html
 /tech-guides/agentic-ai/2026/10/23/strands-agents-sdk-the-agent-loop-hooks-and-production-controls.html
 /tech-guides/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html
