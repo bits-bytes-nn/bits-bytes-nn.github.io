@@ -1,7 +1,7 @@
 ---
 layout: post
-title: "[Part 1] Ontology, Knowledge Graphs, GraphRAG and Semantic Layers: Theory and Methods for Giving Agents Business Meaning"
-seo_title: "[Part 1] Ontology, Knowledge Graphs, GraphRAG and Semantic Layers"
+title: "Ontology, Knowledge Graphs, GraphRAG and Semantic Layers: Theory and Methods for Giving Agents Business Meaning (Part 1)"
+seo_title: "Ontology, Knowledge Graphs, GraphRAG & Semantic Layers (Part 1)"
 description: >-
   Ontology, knowledge graphs, GraphRAG and semantic layers, compared on two criteria: whether the
   knowledge is verified, and where the stochastic boundary sits. An insurance example shows which
@@ -16,7 +16,7 @@ lang: en
 translation_id: ai-ready-data-semantic-layer-knowledge-graph
 ---
 
-*Disclosure: I work at AWS (Amazon Web Services). The interpretations and assessments here are my own, not an official AWS position. This post was first published in July 2026 and fully revised in December 2026; AWS implementations are covered in [Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean).*
+*Disclosure: I work at AWS (Amazon Web Services). The interpretations and assessments here are my own, not an official AWS position. This post was first published in July 2026 and fully revised in December 2026; AWS implementations are covered in [Ontology, Knowledge Graphs, GraphRAG and Semantic Layers: From AWS Neptune to COA and AWS Context (Part 2)](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean).*
 
 ## TL;DR
 
@@ -26,7 +26,7 @@ translation_id: ai-ready-data-semantic-layer-knowledge-graph
 - The ontology language OWL treats an unrecorded fact as unknown rather than false, and assumes two different names may denote the same individual, so data that breaks the rule "each claim has one policy" is not reported as an error. Integrity checks of this kind belong to SHACL, the W3C validation language. Ontologies and semantic layer models written by LLMs were drafts that became usable only after verification.
 - The four GraphRAG methods differ in the index structure they precompute. One study found that the accuracy gap with vector RAG shrank sharply once retrieval tokens were matched, but it measured two datasets with one graph-construction model and one generation model. No study has measured counting (aggregation) questions directly, and indirect evidence suggests the methods are likely to be weak at them, so counts and sums should be left to the engine.
 
-If you are new to the topic, you can follow the thread by reading chapters 1 and 2, "A semantic layer for unstructured data" in chapter 5, the first table and "Five mechanisms that protect accuracy" in chapter 6, and chapters 9 and 10 first. Come back to the description logic in chapter 3, the query rewriting in chapter 6 and the underlying techniques in chapter 7 when you want to know why each approach behaves as it does.
+*If you are new to the topic, you can follow the overall argument by reading the problem framing and two criteria (verification and the stochastic boundary) in sections 1–2, "A semantic layer for unstructured data" in section 5, the structured-query overview table and "Five mechanisms that protect accuracy" in section 6, and "How to choose between the two paths and combine them" and the conclusion in sections 9–10 first. Come back to logic notation, virtual knowledge graph query rewriting, and the GraphRAG foundations and formulas when you want to see why each approach behaves as it does.*
 
 ## 1. Business questions an agent gets wrong with only the schema
 
@@ -47,7 +47,7 @@ The example used throughout this post is a fictional auto insurer. The tables, d
 | `claim` | `claim_id`, `policy_id`, `coverage_id`, `loss_date`, `report_date`, `loss_region`, `shop_id`, `adjuster_id`, `status`, `fraud_suspect`, `claimed_amount` |
 | `payment` | `payment_id`, `claim_id`, `paid_date`, `paid_amount` |
 
-The unstructured data is the general policy terms (Articles 1-5), adjuster notes and accident reports. Article 4 of the policy terms lists the losses it does not cover: intentional accidents, unlicensed driving, racing or test driving, and accidents outside the policy period. For some claims, the link to the repair shop is not in the tables and appears only in an adjuster note. The note reads: "The insured stated that the tow driver directed the vehicle to Daesung Motors #7 (S07)." (견인 기사가 차량을 대성모터스 7호점(S07)로 안내했다고 피보험자가 진술함.)
+The unstructured data is the general policy terms (Articles 1-5), adjuster notes and accident reports. Article 4 of the policy terms lists the losses it does not cover: intentional accidents, unlicensed driving, racing or test driving, and accidents outside the policy period. For some claims, the link to the repair shop is not in the tables and appears only in an adjuster note. The note reads: "The insured stated that the tow driver directed the vehicle to Daesung Motors #7 (S07)."
 
 Suppose an agent given only this schema has to compute "total claims paid by region last quarter". Claims paid could be the sum of `payment.paid_amount` or of `claim.claimed_amount`. There are four candidates for region as well: the loss region (`claim.loss_region`), the customer's home region (`customer.region`), the repair shop's region (`repair_shop.region`) and the agent's branch region (`agent.branch_region`). It also has to decide whether to count the quarter by payment date or by loss date. Which choice is right depends on a definition the company has set, and that definition is not in the schema. The same goes for what each `status` value, '지급완료' (paid), '심사중' (under review) and '부지급' (denied), means and whether it belongs in the total.
 
@@ -68,7 +68,7 @@ In 2023, researchers at the data catalog company data.world put numbers on this 
 
 Two conditions were compared. On the SQL side, GPT-4 received the DDL (the SQL statements that define tables and columns) and the question and wrote SQL zero-shot. On the SPARQL side (SPARQL is the W3C query language for graph data), the same model received an OWL (Web Ontology Language, the W3C standard language for writing concepts and relationships in logic) ontology file and the question and wrote SPARQL, and the query ran on data.world's virtualization engine, an engine that leaves the tables where they are and presents them as a knowledge graph by translating SPARQL into SQL. The metric was execution accuracy: the share of queries whose execution result matched the correct result, measured several times per question and averaged. The results were 16.7% for SQL and 54.2% for SPARQL. In the two cells that needed 5 or more tables, SQL answered no question correctly (0%), while SPARQL scored 35.7% and 38.5%.
 
-The cause of the gap can be read from the experimental design. The virtualization engine ran on R2RML mappings. **R2RML** (W3C, 2012) is a language for writing the mapping rules that connect tables to a graph. The ontology the model saw had little more than labels for classes and properties and their domain and range declarations. Most of the business meaning sat in the mappings, which the model did not see. This is the part of the mapping in the paper's appendix that defines the Agent class.
+The cause of the gap can be read from the experimental design. The virtualization engine ran on R2RML mappings. **R2RML** (W3C, 2012) is a language for writing the mapping rules that connect tables to a graph. The ontology the model saw had little more than labels for classes and properties and their domain (the class of a property's subject) and range (the class of its object) declarations. Most of the business meaning sat in the mappings, which the model did not see. This is the part of the mapping in the paper's appendix that defines the Agent class (in Turtle syntax, `a` declares a type, `;` continues the same subject, and `[...]` denotes a blank node).
 
 ```turtle
 # Part of the R2RML mapping in the appendix of Sequeda et al. (2023).
@@ -96,7 +96,7 @@ This number should not be read as a rise from the 2023 figure of 54.2%. In the 2
 
 A benchmark of 13 tables with a few rows each is far from a real warehouse. BEAVER, built by MIT, Harvard, TU Munich, Intel, AWS AI and others, collected questions from private enterprise warehouses ([BEAVER v3, 2026](https://arxiv.org/abs/2409.02038)). v3, released on 2026-05-13, built 9,128 question-SQL pairs from three warehouses: a university IT department, a lab computing cluster and dormitory operations. Of these, 254 pairs came from a month of real query logs and reports; the rest were synthesized from the structural templates of real queries and verified by experts. A database has 101.5 tables on average.
 
-Here an agentic method using GPT-5.2 reached 10.8% execution accuracy, and the best end-to-end result was 11.4%, from ReFoRCE with Claude 4.5 Sonnet. The same method scored 62.9% on the public benchmark Spider 2.0. Even with the required tables, join keys, columns, domain knowledge and question decomposition all supplied as gold hints, the agentic method using GPT-5.2 reached only 30.1%. Averaged over ReFoRCE's models, finding join keys was the lowest of the three schema-selection subtasks (tables 70.1, join keys 35.5, columns 61.6), and the domain knowledge task was lower still at 20.4. As the paper explains, "Join relationships are frequently implicit rather than explicitly declared". One more condition matters: the full schema did not fit in the prompt, so every method received only the top tables chosen by embedding search.
+Here an agentic method using GPT-5.2 reached 10.8% execution accuracy, and the best end-to-end result was 11.4%, from ReFoRCE with Claude 4.5 Sonnet. The same method scored 62.9% on the public benchmark Spider 2.0. Even with the required tables, join keys, columns, domain knowledge and question decomposition all supplied as gold hints, the agentic method using GPT-5.2 reached only 30.1%. Averaged over ReFoRCE's models, finding join keys was the lowest of the three schema-selection subtasks (tables 70.1%, join keys 35.5%, columns 61.6%), and the domain knowledge task was lower still at 20.4%. As the paper explains, "Join relationships are frequently implicit rather than explicitly declared". One more condition matters: the full schema did not fit in the prompt, so every method received only the top tables chosen by embedding search.
 
 ### Public benchmarks where over half the problems have annotation errors
 
@@ -128,7 +128,7 @@ In OntologyBench (2026-12), a preprint by researchers at HKUST and Hong Kong Bap
 
 ### The second criterion: the stochastic boundary
 
-Solving Q1, "total claims paid by region last quarter", in two ways shows what this criterion looks at. In text-to-SQL from the DDL, the LLM writes the whole SQL query. Which region column to use, how to join `payment` and which `status` values to filter are all the LLM's judgment, and the database only runs that SQL. With a semantic layer, the LLM picks only the names of a metric, "total claims paid", and a dimension, "loss region", and the engine generates the SQL as defined. "Last quarter" is also only a choice if the layer offers relative periods by name; without such a name, the LLM writes the date condition itself. In text-to-SQL the LLM's judgment ends after the SQL is fully written; with a semantic layer it ends before any SQL is generated. Even if the LLM writes the answer sentence from the seven rows of regional totals the engine returned, this boundary does not move, as long as the rows are returned with the answer and code reconciles the numbers in the sentence against the rows.
+Solving Q1, "total claims paid by region last quarter", in two ways shows what this criterion looks at. In text-to-SQL from the DDL, the LLM writes the whole SQL query. Which region column to use, how to join `payment` and which `status` values to filter are all the LLM's judgment, and the database only runs that SQL. With a semantic layer, the LLM picks only the names of a metric, "total claims paid", and a dimension, "loss region", and the engine generates the SQL as defined. "Last quarter" is also only a choice if the layer offers relative periods by name; without such a name, the LLM writes the date condition itself. In text-to-SQL the LLM's judgment ends after the SQL is fully written; with a semantic layer it ends before any SQL is generated. Even if the LLM writes the answer sentence from the seven rows of regional totals the engine returned, the LLM's last judgment point still remains before SQL generation, as long as the rows are returned with the answer and code reconciles the numbers in the sentence against the rows.
 
 This post calls the last point at which an LLM's judgment can change the result (a number, list, judgment or evidence) the **stochastic boundary**. After it, the only things that handle the result are deterministic code, which gives the same output for the same input, and human approval that is recorded. Human approval cannot be re-run and reproduced, so to get the same result again the approved output must be kept. There are two boundaries.
 
@@ -150,7 +150,7 @@ The two criteria are independent.
 
 Reprocessing the note headers gives the same values, but nobody has vouched for them as true; the column descriptions are approved, but regenerating them gives different sentences. Whether a result can be trusted is decided by verification. Whether re-running gives the same result, and which step to look at when it is wrong, are decided by where the boundary sits and how much the LLM decides at that point.
 
-In graph retrieval, the HippoRAG family (Ohio State University and others, 2024) is a good example ([Gutiérrez et al., 2024](https://arxiv.org/abs/2405.14831)). It ranks passages with personalized PageRank (PPR). PPR computes the importance of nodes by starting from the entity nodes that appear in the question, walking the graph, and returning to the starting points with a fixed probability; for the same graph and the same starting points, the result is the same. But that graph was extracted by an LLM with OpenIE (a way of extracting triples from sentences without a predefined list of relations), and choosing the starting entities from the question and reading the retrieved passages to write the answer are also done by the LLM. The build-time boundary is after the OpenIE extraction, and the synonym edges added after that are deterministic. The answer the LLM writes is the result, so the query-time boundary is after the answer. Graph retrieval methods are therefore compared by how many times the LLM makes a judgment in the retrieval step.
+In graph retrieval, the HippoRAG family (Ohio State University and others, 2024) is a good example ([Gutiérrez et al., 2024](https://arxiv.org/abs/2405.14831)). It ranks passages with personalized PageRank (PPR). PPR computes the importance of nodes by starting from the entity nodes that appear in the question, walking the graph, and returning to the starting points with a fixed probability; for the same graph and the same starting points, the result is the same. But that graph was extracted by an LLM with OpenIE (a way of extracting triples from sentences without a predefined list of relations), and choosing the starting entities from the question and reading the retrieved passages to write the answer are also done by the LLM. The build-time boundary is after the OpenIE extraction, and the synonym edges added after that to link noun phrases with similar embeddings are deterministic. The answer the LLM writes is the result, so the query-time boundary is after the answer. Graph retrieval methods are therefore compared by how many times the LLM makes a judgment in the retrieval step.
 
 The same concept already has names. A preprint by Srinivasan (2026) calls the point where LLM output becomes system behavior the "stochastic-deterministic boundary (SDB)" and defines it as a contract made of a proposer, a validator, a commit step and a rejection signal ([Srinivasan, 2026](https://arxiv.org/abs/2605.20173)). SPC ("Bounded Semantic Planning and Deterministic Compilation for Reliable Enterprise Text-to-SQL", 2026-08), a single-author preprint, also uses the term "stochastic boundary" ([Ai, 2026](https://arxiv.org/abs/2608.16663)). The boundaries in both papers correspond to this post's query-time boundary, and this post applies the same idea separately to the build stage.
 
@@ -183,7 +183,7 @@ Ontologies and semantic layers both declare business concepts and relationships,
 
 The **open-world assumption** treats a fact missing from the data not as false but as unknown. OWL follows this assumption ([W3C OWL 2 Primer](https://www.w3.org/TR/owl2-primer/)). The **closed-world assumption** treats a fact missing from the data as false, and SQL and databases follow it.
 
-The insurance example makes the difference clear. Even if the ontology declares that "every claim (`ins:Claim`) has exactly one policy (`ins:Policy`)", a claim with no policy does not cause a contradiction. The reasoner (a program that computes the facts entailed by the axioms) assumes that an unrecorded policy exists somewhere. If a semantic layer defines "total claims paid" as the sum of `payment.paid_amount`, the engine adds only the rows that are in the `payment` table. Claims with no payment rows are not in the total, and the result is a single number computed exactly from the rows that exist now. An ontology writes down what concepts are and how they connect, in common for structured and unstructured data, and lets you reason over that. A semantic layer writes down how to aggregate numbers from tables. When the ontology side needs closed-world checks, it uses SHACL, the W3C standard for checking whether data meets set conditions, separately.
+The insurance example makes the difference clear. Even if the ontology declares that "every claim (`ins:Claim`) has exactly one policy (`ins:Policy`)", a claim with no policy does not cause a contradiction. The reasoner (a program that computes the facts entailed—logically implied—by the axioms) assumes that an unrecorded policy exists somewhere. If a semantic layer defines "total claims paid" as the sum of `payment.paid_amount`, the engine adds only the rows that are in the `payment` table. Claims with no payment rows are not in the total, and the result is a single number computed exactly from the rows that exist now. An ontology writes down what concepts are and how they connect, in common for structured and unstructured data, and lets you reason over that. A semantic layer writes down how to aggregate numbers from tables. When the ontology side needs closed-world checks, it uses SHACL, the W3C standard for checking whether data meets set conditions, separately.
 
 Apache Ossie (incubating) presents itself as an open specification that covers both semantic layers and ontologies, and puts metric definitions and ontologies side by side in one specification ([Apache Ossie](https://ossie.apache.org/updates/ossie-enters-apache-incubator/)). The YAML in OntologyBench, seen earlier, follows this specification too.
 
@@ -257,7 +257,7 @@ ins:repairedAt rdfs:subPropertyOf ins:involves .
 ins:handledBy  rdfs:subPropertyOf ins:involves .
 ```
 
-The IRIs of A-Box individuals take the form `https://example.com/insurance/<table>/<ID>`. A prefixed name in Turtle cannot contain `/` without an escape (`\/`), so each table gets its own prefix. Customer `C0034`, policy `P00757` and claim `CL00044` are rows from the example data as they are. `CL09001`, with no policy link, and `CL09002`, with two, were added to show errors that commonly arise when source data is carried over.
+The IRIs of A-Box individuals take the form `https://example.com/insurance/<table>/<ID>`. The local name of a prefixed name in Turtle cannot contain `/` without an escape (`\/`), so each table gets its own prefix. Customer `C0034`, policy `P00757` and claim `CL00044` are rows from the example data as they are. `CL09001`, with no policy link, and `CL09002`, with two, were added to show errors that commonly arise when source data is carried over.
 
 ```turtle
 # The prefixes ins: and xsd: reuse the declarations in the T-Box block above.
@@ -276,10 +276,6 @@ claim:CL00044 a ins:Claim ; ins:claimOf policy:P00757 ;
 claim:CL09001 a ins:Claim ; ins:lossDate "2026-05-10"^^xsd:date .
 claim:CL09002 a ins:Claim ; ins:claimOf policy:P00757 , policy:P00557 .
 ```
-
-<a href="/assets/images/insurance-tbox-abox.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: T-Box, R-Box and A-Box of the insurance example. The red dashed lines are facts that are not in the data but that the ontology entails">
-  <img src="/assets/images/insurance-tbox-abox.png" alt="A diagram stacking the T-Box, R-Box and A-Box in three tiers. The top two tiers hold the properties between Claim, Policy, Customer, RepairShop and Adjuster, the property chain claimant and the super-property involves; the bottom tier holds CL00044, CL09001 and CL09002, policies P00757 and P00557, and customer C0034. The red dashed lines are CL00044 claimant C0034 and P00757 owl:sameAs P00557, which are not in the data but are entailed." />
-</a>
 
 The split between T-Box and A-Box is an engineering convention. An introductory DL text also says that "the distinction between ABox and TBox does not have a deeper logical meaning" ([Krötzsch et al., 2012](https://arxiv.org/abs/1201.4089)). The explanation "an ontology is the schema, a knowledge graph is the data" is useful only as a starting point.
 
@@ -303,7 +299,7 @@ The property chain is $$\mathsf{claimOf} \circ \mathsf{heldBy} \sqsubseteq \math
 More expressiveness makes reasoning more expensive, so the W3C OWL 2 Profiles specification defines three profiles that cut down the expressiveness of OWL 2 DL ([W3C, 2012](https://www.w3.org/TR/owl2-profiles/)).
 
 - **EL:** classifies large T-Boxes such as medical terminologies in polynomial time (classification finds hidden subsumptions and completes the class hierarchy). It allows property chains.
-- **QL:** answers queries by rewriting them into SQL while the data stays in a relational database. It does not allow property chains, functional or transitive properties, or `owl:sameAs`, so the example's `ins:claimant` and the cardinality axiom are outside QL.
+- **QL:** answers queries by rewriting them into SQL while the data stays in a relational database. It does not allow property chains, functional properties (at most one value per subject), transitive properties, or `owl:sameAs`, so the example's `ins:claimant` and the cardinality axiom are outside QL.
 - **RL:** the subset trimmed down so it can be implemented with rule engines. It allows property chains and is used mainly by engines that precompute and store inference results.
 
 ### Data errors that OWL accepts
@@ -314,6 +310,10 @@ Even with "each claim has exactly one policy" declared in OWL, the reasoner acce
 - **`CL09002` (two policy links):** to keep "at most one", `P00757` and `P00557` must be the same individual. With no UNA, the reasoner derives `P00757 owl:sameAs P00557`. `P00557`, which had no type, becomes an `ins:Policy` through the range axiom, and because it is the same individual as `P00757`, it inherits `ins:AutoPolicy` as well.
 
 The OWL 2 primer also warns that "there is no way to enforce that a certain piece of information ... has to be syntactically present" ([W3C, 2012](https://www.w3.org/TR/owl2-primer/)). What OWL catches is contradiction. If a test claim `CL09005` points to customer `C0034` instead of a policy, the range axiom makes `C0034` an `ins:Policy`, which clashes with the axiom that `ins:Policy` and `ins:Customer` are disjoint, and an inconsistency is reported. If `owl:differentFrom` states that `P00757` and `P00557` are different, then a contradiction is detected for `CL09002` as well.
+
+<a href="/assets/images/insurance-tbox-abox.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: T-Box, R-Box and A-Box of the insurance example. The red dashed lines are facts that are not in the data but that the ontology entails">
+  <img src="/assets/images/insurance-tbox-abox.png" alt="A diagram stacking the T-Box, R-Box and A-Box in three tiers. The top two tiers hold the properties between Claim, Policy, Customer, RepairShop and Adjuster, the property chain claimant and the super-property involves; the bottom tier holds CL00044, CL09001 and CL09002, policies P00757 and P00557, and customer C0034. The red dashed lines are CL00044 claimant C0034 and P00757 owl:sameAs P00557, which are not in the data but are entailed." />
+</a>
 
 ### SHACL: integrity checks in a closed world
 
@@ -330,7 +330,7 @@ ins:ClaimShape a sh:NodeShape ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:class ins:Policy ;
-        sh:message "청구마다 계약은 정확히 하나여야 합니다."@ko
+        sh:message "청구마다 계약은 정확히 하나여야 합니다."@ko # Each claim must have exactly one policy.
     ] .
 ```
 
@@ -355,8 +355,8 @@ In Q3, "Is this accident covered under the policy terms?", the four exclusions i
 |---|---|---|---|
 | Outside the policy period | Loss date, policy start and end dates | `claim.loss_date`, `policy.start_date`, `policy.end_date` | SHACL-SPARQL constraint on the table data |
 | Unlicensed driving | The driver's license status at the time of the accident | Adjuster notes, accident reports | Shape check on facts extracted from documents with their sources attached |
-| Racing or test driving | The purpose of driving at the time of the accident | Adjuster notes, accident reports | Judgement from reading the policy terms and documents (the LLM presents the evidence, the adjuster decides) |
-| Intent | The intent behind causing the accident | Adjuster notes | Judgement from reading the policy terms and documents (the LLM presents the evidence, the adjuster decides) |
+| Racing or test driving | The purpose of driving at the time of the accident | Adjuster notes, accident reports | Judgment from reading the policy terms and documents (the LLM presents the evidence, the adjuster decides) |
+| Intent | The intent behind causing the accident | Adjuster notes | Judgment from reading the policy terms and documents (the LLM presents the evidence, the adjuster decides) |
 
 In the synthetic data, all 42 exclusion clues (9 unlicensed, 21 racing, 12 intent) are in adjuster notes, and the accident reports say nothing about licenses. Outside the policy period is written in SHACL-SPARQL, which uses a SPARQL query as a constraint. A SPARQL constraint reports nothing when the loss date or the policy dates are missing, so such claims are surfaced separately as warnings. Unlicensed driving can be checked only after license status is extracted from notes or reports and loaded as a fact, and that fact carries its source document through `prov:wasDerivedFrom` from PROV-O (the W3C vocabulary for describing provenance, 2013) ([W3C, 2013](https://www.w3.org/TR/prov-o/)). The shapes below hold back the judgment with a warning when there is no license fact, report a violation when there is no license, and also report a fact with no source as a violation.
 
@@ -374,7 +374,7 @@ In the synthetic data, all 42 exclusion clues (9 unlicensed, 21 racing, 12 inten
 ins:LossInPeriodShape a sh:NodeShape ;
     sh:targetClass ins:Claim ;
     sh:sparql [
-        sh:message "사고일이 보험기간 밖입니다(보통약관 제4조)."@ko ;
+        sh:message "사고일이 보험기간 밖입니다(보통약관 제4조)."@ko ; # Loss date is outside the policy period (Article 4).
         sh:prefixes <https://example.com/insurance> ;
         sh:select """
             SELECT $this ?value WHERE {
@@ -388,19 +388,19 @@ ins:LossInPeriodShape a sh:NodeShape ;
         sh:path ins:lossDate ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
-        sh:message "사고일이 없어 보험기간을 판정하지 못합니다."@ko
+        sh:message "사고일이 없어 보험기간을 판정하지 못합니다."@ko # Missing loss date; cannot decide policy period.
     ] ;
     sh:property [
         sh:path ( ins:claimOf ins:startDate ) ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
-        sh:message "계약이나 보험 시작일이 없어 보험기간을 판정하지 못합니다."@ko
+        sh:message "계약이나 보험 시작일이 없어 보험기간을 판정하지 못합니다."@ko # Missing policy or start date.
     ] ;
     sh:property [
         sh:path ( ins:claimOf ins:endDate ) ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
-        sh:message "계약이나 보험 종료일이 없어 보험기간을 판정하지 못합니다."@ko
+        sh:message "계약이나 보험 종료일이 없어 보험기간을 판정하지 못합니다."@ko # Missing policy or end date.
     ] .
 
 ins:LicenseShape a sh:NodeShape ;
@@ -409,12 +409,12 @@ ins:LicenseShape a sh:NodeShape ;
         sh:path ins:licenseFinding ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
-        sh:message "운전자 면허 여부의 근거가 없어 판정을 보류합니다."@ko
+        sh:message "운전자 면허 여부의 근거가 없어 판정을 보류합니다."@ko # No license evidence; judgment held back.
     ] ;
     sh:property [
         sh:path ( ins:licenseFinding ins:driverLicensed ) ;
         sh:in ( true ) ;
-        sh:message "무면허 운전은 보상하지 않는 손해입니다(보통약관 제4조)."@ko
+        sh:message "무면허 운전은 보상하지 않는 손해입니다(보통약관 제4조)."@ko # Unlicensed driving is excluded (Article 4).
     ] .
 
 ins:LicenseFindingShape a sh:NodeShape ;
@@ -422,7 +422,7 @@ ins:LicenseFindingShape a sh:NodeShape ;
     sh:property [
         sh:path prov:wasDerivedFrom ;
         sh:minCount 1 ;
-        sh:message "출처 문서가 없는 사실은 판정에 쓰지 않습니다."@ko
+        sh:message "출처 문서가 없는 사실은 판정에 쓰지 않습니다."@ko # Facts without a source document are not used.
     ] ;
     sh:property [
         sh:path ins:driverLicensed ;
@@ -448,13 +448,13 @@ claim:CL09004 a ins:Claim ; ins:claimOf policy:P00757 ;
                          prov:wasDerivedFrom note:CL09004 ] .
 ```
 
-`CL09003` violated the policy period and `CL09004` the license condition, while `CL00044`, which has no license fact, and the remaining claims got warnings (judgment held back). `CL09001`, with no policy link, and `CL09002`, with no loss date, also got warnings that the policy period could not be decided. When one more claim carrying only `ins:driverLicensed true` with no source was added, `LicenseFindingShape` reported that fact as a violation. Three things remain that the shapes alone cannot decide.
+`CL09003` violated the policy period and `CL09004` the license condition, while `CL00044`, which has no license fact, and the remaining claims got warnings (judgment held back). `CL09001`, with no policy link, and `CL09002`, with no loss date, also got warnings that the policy period could not be decided. When one more claim carrying only `ins:licenseFinding [ ins:driverLicensed true ]` with no source was added, `LicenseFindingShape` reported that fact as a violation. Three things remain that the shapes alone cannot decide.
 
 - **Verifying the facts:** even with a source attached, a license status extracted by an LLM is an unverified extraction. Whether a person checked it against the source document also has to be recorded.
 - **Interpreting the policy terms:** "Does driving while a license is suspended count as unlicensed driving under Article 4?" cannot be answered from data alone. `sh:message` only points to the clause, so the answer needs the original text of Article 4 and the sentences from the evidence documents attached.
-- **Judgements that require reading documents:** for intent and racing or test driving, the tables hold no facts to carry into a shape. The LLM can find clues in the notes and reports and show them with the clause, and the adjuster makes the final decision.
+- **Judgments that require reading documents:** for intent and racing or test driving, the tables hold no facts to carry into a shape. The LLM can find clues in the notes and reports and show them with the clause, and the adjuster makes the final decision.
 
-Shapes only report violations; they do not leave a fact such as "`CL09003` is excluded on the Article 4 ground of being outside the policy period" in the graph. To query the judgments again, you need rules. SWRL (W3C Member Submission, 2004) adds Horn rules to OWL, that is, rules of the form "if all the conditions are true, one conclusion is true", but the submission itself states that this extension is undecidable ([W3C SWRL](https://www.w3.org/submission/SWRL/)). Datalog is a logic rule language that adds conclusion facts with Horn rules that have no function symbols. SPARQL 1.2 RL (Working Draft, 2026-12-07) is an attempt to standardize Datalog-style rules over RDF ([W3C, 2026](https://www.w3.org/TR/sparql12-rl/)). The recommendation here is to report judgments with SHACL-SPARQL and add rules only when the judgments have to be stored as facts and queried.
+Shapes only report violations; they do not leave a fact such as "`CL09003` is excluded on the Article 4 ground of being outside the policy period" in the graph. To query the judgments again, you need rules. SWRL (W3C Member Submission, 2004) adds Horn rules to OWL, that is, rules of the form "if all the conditions are true, one conclusion is true", but the submission itself states that this extension is undecidable—no algorithm can guarantee a yes/no decision in finite time for every input ([W3C SWRL](https://www.w3.org/submission/SWRL/)). Datalog is a logic rule language that adds conclusion facts with Horn rules that have no function symbols. SPARQL 1.2 RL (Working Draft, 2026-12-07) is an attempt to standardize Datalog-style rules over RDF ([W3C, 2026](https://www.w3.org/TR/sparql12-rl/)). The recommendation here is to report judgments with SHACL-SPARQL and add rules only when the judgments have to be stored as facts and queried.
 
 So the answer to Q3 becomes a bundle: "the exclusions the shapes decided, the exclusions held back, and for each, the original text of the clause and the evidence sentences". An exclusion held back is one that could not be checked because the facts are missing, so the claim must not be declared "covered" just because no exclusion was triggered.
 
@@ -489,11 +489,13 @@ What goes into an ontology is decided by the questions it has to answer, its com
 
 ### The lineage of CQ methods: from theorems to unit tests
 
+CQs started as theorems in first-order logic and gradually turned into executable query unit tests.
+
 | Method | Organization, year | Role of CQs |
 |---|---|---|
 | [Grüninger & Fox](https://eil.mie.utoronto.ca/wp-content/uploads/enterprise-modelling/papers/gruninger-ijcai95.pdf) | Univ. of Toronto, 1995 | Requirements and theorems to prove |
 | [Vrandečić & Gangemi](https://link.springer.com/chapter/10.1007/11915072_2) | ISTC-CNR et al., 2006 | Unit tests written in a query language (proposal) |
-| [NeOn](https://oa.upm.es/5475/1/INVE_MEM_2009_64399.pdf) | UPM, 2009 | Main form of the requirements specification (ORSD) |
+| [NeOn](https://oa.upm.es/5475/1/INVE_MEM_2009_64399.pdf) | UPM, 2009 | Main form of the ontology requirements specification document (ORSD) |
 | [eXtreme Design (XD)](https://ceur-ws.org/Vol-516/pap21.pdf) | ISTC-CNR, 2009 | SPARQL unit tests run for every story |
 | [LOT](https://lot.linkeddata.es/) | UPM, 2022 | Recommended for the requirements specification, maintained in an issue tracker |
 
@@ -573,7 +575,7 @@ SELECT ?first ?second WHERE {
 }
 ```
 
-Running both queries over the fixture with Python `rdflib` returned the expected rows. Writing the tests forced two decisions. First, the tests use the path `ins:claimOf/ins:heldBy` instead of `ins:claimant`, the policyholder derived by a property chain. With `ins:claimant` the test would assume a reasoner or a materialized graph, so you would first have to decide whether inference is on in the test environment. Second, the CQ3 test leaves out Q2's 365-day window. The date comparison `<` in the CQ2 query is already the engine extension noted with the policy-period shape, and subtracting one date from another does not exist in SPARQL 1.1 at all ([W3C SPARQL 1.1, 17.3](https://www.w3.org/TR/sparql11-query/#OperatorMapping)). Computing a date difference for every claim pair would make the test depend on one engine's extensions. XD treats a query that grows this complicated as a signal to review the model. Q2 itself reduces to date comparisons once the two ends of the reference claim's window are computed outside the query and inserted as constants, so it runs as SPARQL over the mapped graph (A-1) or as SQL over the tables.
+Running both queries over the fixture with Python `rdflib` returned the expected rows. Writing the tests forced two decisions. First, the tests use the path `ins:claimOf/ins:heldBy` instead of `ins:claimant`, the policyholder derived by a property chain. With `ins:claimant` the test would assume a reasoner or a materialized graph, so you would first have to decide whether inference is on in the test environment. Second, the CQ3 test leaves out Q2's 365-day window. The date comparison `<` in the CQ2 query is already the engine extension noted with the policy-period shape, and subtracting one date from another does not exist in SPARQL 1.1 at all ([W3C SPARQL 1.1, 17.3](https://www.w3.org/TR/sparql11-query/#OperatorMapping)). Computing a date difference for every claim pair would make the test depend on one engine's extensions. XD treats a query that grows this complicated as a signal to review the model. Q2 itself reduces to date comparisons once the two ends of the reference claim's window are computed outside the query and inserted as constants, so it runs as SPARQL over the mapped graph (A-1, covered later) or as SQL over the tables.
 
 ### Quality checks: design patterns, OntoClean, OOPS!
 
@@ -606,7 +608,7 @@ The same paper also tested multi-agent repair. Using UPM's MASEO pipeline, it ch
 - Modeling one CQ at a time with GPT-4, the share of correctly modeled CQs was 0.91 for Memoryless CQbyCQ and 0.84 for Ontogenia. On complex CQs it fell to 0 and 0.66. Because Memoryless CQbyCQ beat the CQbyCQ of earlier work, which kept the ontology built so far in context, the authors conjectured that putting it in context can hurt performance.
 - The most frequent critical pitfall in the OOPS! check was P19 (multiple domains or ranges), and in expert review "all the generated files showed incorrect domains and ranges".
 
-Writing and judging CQs has also been handed to LLMs. Researchers at Taibah Univ. and Univ. of Liverpool (ESWC 2026) had three experts rate 204 CQs produced from one user story. Acceptance rates were 98% and 91% for two experienced engineers, 85% for GPT 4.1 and 67% for Gemini 2.5 Pro, and the LLMs' CQs were about twice as long, with several requirements mixed into one question ([Alharbi et al., 2026](https://arxiv.org/abs/2507.02989)). In OE-Assist (Linköping Univ., Univ. of Bologna et al., 2025), which had LLMs judge "does this ontology model this CQ?", o1-preview scored the highest macro-F1 (the mean of the F1 scores computed separately for the yes and no verdicts) at 0.66. When those verdicts were shown to people as suggestions, however, accuracy dropped sharply on the wrong suggestions, and the overall effect was not statistically significant ([OE-Assist, 2025](https://arxiv.org/abs/2507.14552)).
+Writing and judging CQs has also been handed to LLMs. Researchers at Taibah Univ. and Univ. of Liverpool (ESWC 2026) had three experts rate 204 CQs produced from one user story. Acceptance rates were 98% and 91% for two experienced engineers, 85% for GPT-4.1 and 67% for Gemini 2.5 Pro, and the LLMs' CQs were about twice as long, with several requirements mixed into one question ([Alharbi et al., 2026](https://arxiv.org/abs/2507.02989)). In OE-Assist (Linköping Univ., Univ. of Bologna et al., 2025), which had LLMs judge "does this ontology model this CQ?", o1-preview scored the highest macro-F1 (the mean of the F1 scores computed separately for the yes and no verdicts) at 0.66. When those verdicts were shown to people as suggestions, however, accuracy dropped sharply on the wrong suggestions, and the overall effect was not statistically significant ([OE-Assist, 2025](https://arxiv.org/abs/2507.14552)).
 
 ### Operations: versions, owners, change review
 
@@ -624,7 +626,7 @@ The procedure below follows from the evidence above.
 
 1. **Collect questions:** gather real questions from business staff and refine them into CQs. An LLM can propose candidates, but the acceptance rates and lengths above mean a person should select and shorten them. Mix the layers, and rewrite a CQ list that contains only lookups.
 2. **LLM draft:** generate one CQ at a time without the ontology built so far in context, then merge. The output of this step is unverified extraction.
-3. **Machine gates:** run five checks in this order: RDF syntax with a parser such as RDFLib, consistency and unsatisfiable classes with a reasoner such as HermiT, 0 critical or important OOPS! pitfalls, a passing SPARQL test for each CQ, and SHACL validation of sample data. The first three follow the order in which MASEO repairs (syntax, consistency, pitfalls). If any check fails, the draft goes back with an error report, and the fixed draft restarts at the first gate.
+3. **Machine gates:** run five checks in this order: RDF syntax with a parser such as RDFLib, consistency and unsatisfiable classes (classes that can hold no instance) with a reasoner such as HermiT, 0 critical or important OOPS! pitfalls, a passing SPARQL test for each CQ, and SHACL validation of sample data. The first three follow the order in which MASEO repairs (syntax, consistency, pitfalls). If any check fails, the draft goes back with an error report, and the fixed draft restarts at the first gate.
 4. **Human gate:** look where the machine gates cannot: chains in the class hierarchy, domains and ranges, OntoClean's rigidity constraint, and whether every axiom each CQ needs is present. These are where LLMs were weakest in CQ4OE and what the repair loop did not fill. A draft stopped here is also fixed and restarted at the first gate.
 5. **Release tag:** tag the version that passed every gate with a tag such as `2026Q3`, and run the same gates as regression tests on every change.
 
@@ -669,7 +671,7 @@ PREFIX shop:  <https://example.com/insurance/repair_shop/>
 claim:CL00044 ins:repairedAt shop:S07 {| ins:since "2026-01-12"^^xsd:date |} .
 ```
 
-[Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean) covers the AWS implementation, including how Amazon Neptune holds the two models.
+[Ontology, Knowledge Graphs, GraphRAG and Semantic Layers: From AWS Neptune to COA and AWS Context (Part 2)](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean) covers the AWS implementation, including how Amazon Neptune holds the two models.
 
 ### R2RML mappings: from table rows to verified knowledge
 
@@ -725,7 +727,7 @@ This mapping turns the insurance example's `claim` table into `ins:Claim` and li
   ] .
 ```
 
-Business rules that are not in the DDL also go into the mapping. The Sequeda et al. benchmark discussed earlier, which defined agents with an `rr:sqlQuery` mapping filtered on the role code `'AG'`, is an example ([Sequeda et al., 2023](https://arxiv.org/abs/2311.07509)). Once such a rule is written into the mapping, every later query follows it. W3C Direct Mapping, which became a Recommendation on the same day as R2RML, builds a graph straight from the keys without rules. It makes subject IRIs from the table name and primary key, predicates from table and column names, and one edge per foreign key ([W3C Direct Mapping, 2012](https://www.w3.org/TR/rdb-direct-mapping/)). It therefore cannot express a rule that treats only rows with role code `'AG'` as agents.
+Business rules that are not in the DDL also go into the mapping. Once a rule such as the `rr:sqlQuery` filter on role code `'AG'` in the earlier Sequeda et al. benchmark is written into the mapping, every later query follows it ([Sequeda et al., 2023](https://arxiv.org/abs/2311.07509)). W3C Direct Mapping, which became a Recommendation on the same day as R2RML, generates a graph straight from table names and primary/foreign keys ([W3C Direct Mapping, 2012](https://www.w3.org/TR/rdb-direct-mapping/)), so it cannot capture value-based business rules like that.
 
 #### Virtual and materialized A-Boxes
 
@@ -773,7 +775,7 @@ How much the schema grows has been measured. When the KGGen paper ran Microsoft 
 
 KGGen (Stanford, University of Toronto, FAR AI, NeurIPS 2025) spends more steps on entity resolution than on extraction ([Mo et al., 2025](https://arxiv.org/abs/2502.09956)). It first extracts an entity list, extracts relations given that list, combines the results across documents and clusters them with embeddings, and within each cluster has an LLM pick out duplicates that differ only in tense, number or abbreviation and merge them under one representative name. On one novel (1 million characters), this resolution step cut the entities by 22.4%, and resolution used more tokens (3.15 million) than extraction (2.22 million). The authors note that both over-merging and under-merging remain.
 
-The authors' MINE-1 benchmark gives each of 100 LLM-generated articles 15 human-verified facts and measures, with an LLM judge, whether those facts can be recovered from the extracted graph. KGGen's score spanned 29 percentage points depending on the extraction model, from 73% with Claude 3.5 Sonnet to 44% with Gemini 2.0 Flash. With the extraction model fixed at GPT-4o and only the method changed, the scores are KGGen 66%, GraphRAG 48% and OpenIE 30%, a gap of 36 percentage points (from the table in v2 of Chen et al., who proposed the connectivity metric F_GC defined below, [Chen et al., 2026](https://arxiv.org/abs/2510.11297)). Since both the articles and the judge are LLMs, the benchmark may favor LLM extractors.
+The authors' MINE-1 benchmark gives each of 100 LLM-generated articles 15 human-verified facts and measures, with an LLM judge, whether those facts can be recovered from the extracted graph. KGGen's score spanned 29 percentage points depending on the extraction model, from 73% with Claude 3.5 Sonnet to 44% with Gemini 2.0 Flash. With the extraction model fixed at GPT-4o and only the method changed, the scores are KGGen 66%, GraphRAG 48% and OpenIE 30%, a gap of 36 percentage points (from the table in v2 of Chen et al., who proposed the connectivity metric $$F_{GC}$$ defined below, [Chen et al., 2026](https://arxiv.org/abs/2510.11297)). Since both the articles and the judge are LLMs, the benchmark may favor LLM extractors.
 
 #### EDC: aligning the schema through relation definitions
 
@@ -856,7 +858,7 @@ claim:CL00023 ins:repairedAt shop:S07 ~ stmt:CL00023-repairedAt-S07 {|
     prov:wasGeneratedBy run:extract-20261214 |} .
 ```
 
-Review gets easier as the unit of provenance gets smaller than a whole document. Chen et al. recorded provenance for each triple, and Graphiti keeps, for each fact edge, the list of episodes (conversations or document chunks) the fact came from. A human review queue works in practice only when the reviewer can see as far as "this relation came from the first sentence of note CL00023".
+Review gets easier as the unit of provenance gets smaller than a whole document. Chen et al. (2026), discussed earlier, recorded provenance for each triple, and Graphiti keeps, for each fact edge, the list of episodes (conversations or document chunks) the fact came from. A human review queue works in practice only when the reviewer can see as far as "this relation came from the first sentence of note CL00023".
 
 ### Human verification: gains that shrink with real annotators
 
@@ -867,7 +869,7 @@ The researchers tested nine workflows (numbered as in the paper) that split the 
 - Verifying with an LLM alone (workflow 9, Claude Sonnet) dropped F1 to 71%.
 - Workflow 5, in which an LLM rechecks SCICERO's verdicts and only the triples where the two disagree go to a person, did best at 82% F1. People reviewed fewer than 13% of all triples.
 
-In experiment B, judged by real annotators (baseline F1 75%), workflow 2, in which a person reviews everything after SCICERO's filtering, saw recall fall from 77% to 42% and F1 to 56%. The authors attributed this to differences in annotator expertise. In experiment B, workflow 5 again scored highest at 79% F1 (Claude Sonnet), and workflow 8, the fully automatic version in which an LLM takes the person's place, also reached 79%. The authors conclude that workflow 8's results were inconsistent across models, and that the workflows with human review gave up no other metric even when their gains were small. So it is better to use an LLM as a second opinion beside another verifier and to spend people's time on the triples where the verdicts disagree.
+In experiment B, judged by real annotators (baseline recall 77%, F1 75%), workflow 2, in which a person reviews everything after SCICERO's filtering, saw recall fall from 77% to 42% and F1 to 56%. The authors attributed this to differences in annotator expertise. In experiment B, workflow 5 again scored highest at 79% F1 (Claude Sonnet), and workflow 8, the fully automatic version in which an LLM takes the person's place, also reached 79%. The authors conclude that workflow 8's results were inconsistent across models, and that the workflows with human review gave up no other metric even when their gains were small. So it is better to use an LLM as a second opinion beside another verifier and to spend people's time on the triples where the verdicts disagree.
 
 ### Temporal graphs: valid time and transaction time
 
@@ -884,7 +886,7 @@ In the insurance example, this linking has two layers.
 
 The note path of Q2 is solved with this linking. Link the repair shop for each note, write the link to `claim_shop_link`, and run the Q2 query from the mapping path unchanged. With only `graph/mapped` given in `FROM`, the 47 claims recorded in the tables come back; adding `graph/extracted` returns 56 claims as an unranked set, with the 9 that existed only in notes, CL00023 among them, added (checked by materializing the two R2RML mappings above with morph-kgc and querying with `pyoxigraph`; whether `FROM` works on a virtual A-Box has to be checked per engine). Because those 9 are extracted facts, they come back marked as unverified results, with their source notes. To see each row's source graph, also give the two graphs as `FROM NAMED` and add a `GRAPH ?g` pattern. With `FROM` alone there are no named graphs, so `GRAPH ?g` matches no rows.
 
-Extraction has no guarantee, as a mapping does, of covering every row, so completeness is measured separately by reconciliation with the source. In the example, the 184 claims with an empty `shop_id` were matched against the 184 notes linked to a repair shop, and 0 notes were left unlinked. Every example note had a code next to the name, so rules alone made all the links. This reconciliation only checks that each note produced one link, though, not that the link is correct. If a note is linked to the wrong repair shop, the count of unlinked notes is still 0, yet a correct claim drops out or a wrong claim comes in. So 0 unlinked notes alone does not show that the 9 are complete; the links also have to be correct. In this example the generator wrote the actual repair shop code into the notes, and the 9 claims the note path added also matched the synthetic data's answer list. Real notes come with no such answer list, so audit the links and report the number of unlinked notes and the audited link accuracy together with the answer, just as Q4 reports label accuracy along with its counts. Graph retrieval is for the links that can be made only by searching several documents without a code or an exact name. Once a person confirms a candidate, fill `claim.shop_id` in the source table, and from the next mapping run the link enters the verified graph.
+Extraction has no guarantee, as a mapping does, of covering every row, so completeness is measured separately by reconciliation with the source. In the example, the 184 claims with an empty `shop_id` matched the 184 notes linked to a repair shop, leaving 0 unlinked notes through the code rule alone. This reconciliation checks only link count, not link correctness: linking a note to the wrong shop still leaves 0 unlinked notes. In the synthetic example the notes carried the true shop codes, so the 9 added claims matched the gold list; real notes have no such gold list, so audit a sample and report both the count of unlinked notes and the audited link accuracy with the answer (just as Q4 reports label accuracy alongside its counts). Graph retrieval is for the links that can be made only by searching several documents without a code or an exact name. Once a person confirms a candidate, fill `claim.shop_id` in the source table, and from the next mapping run the link enters the verified graph.
 
 ### LinkedIn's ticket graph: 28.6% shorter resolution time
 
@@ -900,7 +902,7 @@ In a structured-data query (path A), the LLM chooses concepts and paths on top o
 |---|---|---|---|---|
 | A-1 OBDA | The whole SPARQL query | None. The engine builds SQL from the ontology and the mappings, and a concept with no mapping comes back as an empty result | After the LLM finishes the query. A free-form query carrying join paths and filters | The virtualization-engine experiment in [Sequeda et al.(2023)](https://arxiv.org/abs/2311.07509) (SPARQL 54.2%, SQL from DDL alone 16.7%) |
 | A-2 Ontology-based text-to-SQL and SPARQL | The whole SPARQL or SQL query | A deterministic checker that uses ontology rules. If it fails, the LLM rewrites the query | After the last rewrite that passes the check. A free-form query | OBQC (accuracy 72.55%), NaVQA |
-| A-3 Metric compilation in a semantic layer | Metric, dimension and filter names | The compiler confirms that the names exist in the model and checks joins and grain (the unit one row stands for), and it refuses questions outside the model | After the names are picked, before SQL is generated. Names chosen from a governed list | SPC, OntologyBench |
+| A-3 Metric compilation in a semantic layer | Metric, dimension and filter names | The compiler confirms that the names exist in the model and checks joins and grain (the unit one row stands for), and it refuses questions outside the model | After the names are picked, before SQL is generated. Names chosen from a governed list | dbt MetricFlow (design), SPC and OntologyBench (preprints; OntologyBench measures providing a semantic model as context, not compilation; see limits below) |
 
 In A-1 the engine also generates the SQL, so the position of the boundary alone does not separate A-1 from A-3. The difference is how much the LLM decides at that point. In A-1 and A-2 the LLM writes a free-form query that includes join paths and filters; in A-3 it only picks from a governed list of names.
 
@@ -912,7 +914,7 @@ In A-1 the engine also generates the SQL, so the position of the boundary alone 
 
 OBDA keeps a knowledge graph built from mappings virtual. In the definition used by the NaVQA paper (Southeast University and others, IJCAI 2026), a virtual knowledge graph is a tuple of three components, an ontology $$\mathcal{T}$$, mappings $$\mathcal{M}$$ and a database schema $$\Sigma$$, written $$P = (\mathcal{T}, \mathcal{M}, \Sigma)$$; the A-Box exists only as the result of applying the mappings to the data, $$\mathcal{M}(D)$$, and is never stored ([Xiao et al., 2026](https://www.ijcai.org/proceedings/2026/455)). The answer to a query is the certain answer, that is, the tuples that are true in every model of the knowledge base.
 
-The engine can compute this answer in SQL because of the first-order rewritability of DL-Lite. DL-Lite is a family of description logics that restricts the shape of axioms so that a query reflecting the ontology can be turned into a first-order query over the data alone, which means SQL. The PerfectRef algorithm of Calvanese et al. (Sapienza University of Rome and Free University of Bozen-Bolzano, Journal of Automated Reasoning, 2007) applies the T-Box inclusion axioms from right to left like rewriting rules to expand the query into a union of conjunctive queries (UCQ), then drops the T-Box and queries the data as an ordinary database ([Calvanese et al., 2007](https://doi.org/10.1007/s10817-007-9078-x)). OWL 2 QL is a profile based on $$\text{DL-Lite}_{\mathcal{R}}$$, the member of this family that also allows role inclusion axioms ([W3C OWL 2 Profiles](https://www.w3.org/TR/owl2-profiles/)). Since the mappings unfold the UCQ into SQL, the data stays in the source and every query reads the latest rows.
+The engine can compute this answer in SQL because of the first-order rewritability of DL-Lite. DL-Lite is a family of description logics that restricts the shape of axioms so that a query reflecting the ontology can be turned into a first-order query over the data alone, which means SQL. The PerfectRef algorithm of Calvanese et al. (Sapienza University of Rome and Free University of Bozen-Bolzano, Journal of Automated Reasoning, 2007) applies the T-Box inclusion axioms from right to left like rewriting rules to expand the query into a union of conjunctive queries (UCQ, multiple SELECT queries combined with UNION), then drops the T-Box and queries the data as an ordinary database ([Calvanese et al., 2007](https://doi.org/10.1007/s10817-007-9078-x)). OWL 2 QL is a profile based on $$\text{DL-Lite}_{\mathcal{R}}$$, the member of this family that also allows role inclusion axioms ([W3C OWL 2 Profiles](https://www.w3.org/TR/owl2-profiles/)). Since the mappings unfold the UCQ into SQL, the data stays in the source and every query reads the latest rows.
 
 #### Rewritings that shrink when minimized
 
@@ -933,7 +935,7 @@ The mappings connect `Policy(x)` to `policy.policy_id`, `AutoPolicy(x)` to `poli
 
 ```sql
 SELECT policy_id FROM policy                                         -- Policy(x)
-UNION SELECT policy_id FROM policy WHERE product LIKE '%자동차보험%'   -- AutoPolicy(x)
+UNION SELECT policy_id FROM policy WHERE product LIKE '%자동차보험%'   -- AutoPolicy(x) ('자동차보험' = auto insurance)
 UNION SELECT policy_id FROM claim WHERE policy_id IS NOT NULL        -- claimOf(*, x)
 UNION SELECT policy_id FROM policy WHERE customer_id IS NOT NULL;    -- heldBy(x, *)
 ```
@@ -944,7 +946,7 @@ The second and fourth lines are contained in the first, but the third is not. If
   <img src="/assets/images/perfectref-tree.png" alt="Rewriting tree in which the root atom Policy(x) branches by I1, I2 and I5 into AutoPolicy(x), claimOf(*, x) and heldBy(x, *), and applying I6 to heldBy(x, *) returns to Policy(x) and stops. Below it is the SQL that combines four SELECT lines, one per atom, with UNION, marked to show that after minimization only the first line, which reads the policy table, and the third line, which reads the claim table, remain." />
 </a>
 
-PerfectRef's output is not guaranteed to be minimal (Calvanese et al. say so as well). For "policies that have a claim", $$q(x) \leftarrow \mathsf{Policy}(x), \mathsf{claimOf}(y, x), \mathsf{Claim}(y)$$, PerfectRef expands the query into a union of many conjunctive queries, but I2 and I3 make the atoms on either side follow from $$\mathsf{claimOf}(y, x)$$, so minimization reduces it to one line, `SELECT DISTINCT policy_id FROM claim WHERE policy_id IS NOT NULL`. An engine that skips minimization sends the UNION as is, with unnecessary joins attached. Some cases do not shrink even with minimization: for OWL 2 QL there is a proven lower bound, with queries and ontologies for which every UCQ rewriting is exponentially longer than the original query ([Exponential Lower Bounds and Separation for Query Rewriting](https://arxiv.org/abs/1202.4193); [The Price of Query Rewriting in Ontology-Based Data Access](https://doi.org/10.1016/j.artint.2014.04.004)). Ontop avoids the blowup caused by hierarchies with T-mappings, which fold the class and property hierarchies into the mappings in advance, and in the authors' experiments the rewriting of real queries was a union of at most two conjunctive queries ([Ontology-Based Data Access: Ontop of Databases](https://doi.org/10.1007/978-3-642-41335-3_35)). Either way, what grows is the length of the SQL; the data complexity stays the same. Giving roles a domain and a range lets minimization remove type atoms.
+PerfectRef's output is not guaranteed to be minimal (Calvanese et al. say so as well). For "policies that have a claim", $$q(x) \leftarrow \mathsf{Policy}(x), \mathsf{claimOf}(y, x), \mathsf{Claim}(y)$$, PerfectRef expands the query into a union of many conjunctive queries, but I2 and I3 make the atoms on either side follow from $$\mathsf{claimOf}(y, x)$$, so minimization reduces it to one line, `SELECT DISTINCT policy_id FROM claim WHERE policy_id IS NOT NULL`. An engine that skips minimization sends the UNION as is, with unnecessary joins attached. Some cases do not shrink even with minimization: for OWL 2 QL there is a proven lower bound, with queries and ontologies for which every UCQ rewriting is exponentially longer than the original query ([Exponential Lower Bounds and Separation for Query Rewriting](https://arxiv.org/abs/1202.4193); [The Price of Query Rewriting in Ontology-Based Data Access](https://doi.org/10.1016/j.artint.2014.04.004)). Ontop avoids the blowup caused by hierarchies with T-mappings, which fold the class and property hierarchies into the mappings in advance, and in the authors' experiments the rewriting of real queries was a union of at most two conjunctive queries ([Ontology-Based Data Access: Ontop of Databases](https://doi.org/10.1007/978-3-642-41335-3_35)). Either way, what grows is the length of the SQL; the data complexity (how cost scales with data size) stays the same. Giving roles a domain and a range lets minimization remove type atoms.
 
 #### Axioms that break rewriting
 
@@ -966,7 +968,7 @@ WHERE c0.claim_id = 'CL00044'
                          AND c0.report_date + INTERVAL '365' DAY;
 ```
 
-In an SQL equality join, `NULL = 'S07'` evaluates to UNKNOWN and does not pass the join condition, so claims with an empty `shop_id` drop out here too. This is the same limit as the claims whose repair shop appeared only in a memo and were invisible in the mapped graph, and this path does not even say that such claims exist. If the links extracted from memos go into a table such as `claim_shop_link(claim_id, shop_id, note_id, run_id)` and an R2RML graph map maps them to `graph/extracted`, the same A-1 query also returns the claims extracted from memos, as candidates with provenance attached (the materialized form is covered in 'Fact-level provenance: named graphs and triple terms').
+In an SQL equality join, `NULL = 'S07'` evaluates to UNKNOWN and does not pass the join condition, so claims with an empty `shop_id` drop out here too. This is the same limit as the claims whose repair shop appeared only in a memo and were invisible in the mapped graph, and this path does not even say that such claims exist. If the links extracted from memos go into a table such as `claim_shop_link(claim_id, shop_id, note_id, run_id)` and an R2RML graph map maps them to `graph/extracted`, the same A-1 query with `FROM NAMED` and `GRAPH ?g` also returns the claims extracted from memos as candidates with their source graph attached (the materialized form is covered in "Fact-level provenance: named graphs and triple terms").
 
 SQL's three-valued logic also diverges from certain answers: a single NULL in a subquery makes a `NOT IN` query return an empty result, and a query can return rows where there is no certain answer ([SQL's Three-Valued Logic and Certain Answers](https://doi.org/10.4230/LIPIcs.ICDT.2015.1)). Before unfolding a query with negation, check which columns contain NULLs.
 
@@ -1015,7 +1017,7 @@ The step before the LLM writes a query is schema linking. It is the subtask of c
 
 A semantic layer declares metrics (aggregation rules), dimensions (what you group and filter by), entities (business objects that serve as join keys) and the joins between them on top of warehouse tables. The LLM picks only the names of metrics, dimensions and filters, and the engine deterministically compiles SQL in the right dialect.
 
-Products can be grouped by where they declare joins and metrics.
+Based on official documentation checked on 2026-12-14, products can be grouped into three categories by where they declare joins and metrics.
 
 | Approach | Where joins and metrics are declared | What the LLM picks | Limit |
 |---|---|---|---|
@@ -1023,7 +1025,7 @@ Products can be grouped by where they declare joins and metrics.
 | Model-centric: [LookML](https://cloud.google.com/looker/docs/what-is-lookml), [Cube](https://cube.dev/docs/product/data-modeling/overview) | Joins written in advance in model files or cubes. Explores or views set what is exposed | Fields inside an explore or view | Combinations outside the predefined explores and views cannot be asked |
 | Built into the warehouse: [Snowflake semantic views](https://docs.snowflake.com/en/user-guide/views-semantic/overview) | A schema-level object holding logical tables, relationships, facts, dimensions and metrics | Metrics and dimensions used in a SELECT statement | The definitions live only in that warehouse |
 
-The agent gets these names through an API or MCP tools. The dbt MCP server lists metrics and dimensions with `list_metrics` and `get_dimensions`, runs a query on the chosen names with `query_metrics`, and with `get_metrics_compiled_sql` returns only the compiled SQL without running it ([dbt MCP tool list](https://docs.getdbt.com/docs/dbt-ai/mcp-available-tools)). Keeping the compiled SQL lets you rerun an agent's answer later.
+The agent gets these names through an API or MCP tools (checked 2026-12-14). The dbt MCP server lists metrics and dimensions with `list_metrics` and `get_dimensions`, runs a query on the chosen names with `query_metrics`, and with `get_metrics_compiled_sql` returns only the compiled SQL without running it ([dbt MCP tool list](https://docs.getdbt.com/docs/dbt-ai/mcp-available-tools)). Keeping the compiled SQL lets you rerun an agent's answer later.
 
 #### Pinning Q1 to one metric
 
@@ -1051,7 +1053,7 @@ models:
           type: time
     metrics:
       - name: total_paid_amount
-        label: 지급 보험금 합계
+        label: 지급 보험금 합계  # total claims paid
         type: simple
         agg: sum
         expr: paid_amount
@@ -1163,9 +1165,7 @@ A semantic model with a wrong join or metric definition produces the same wrong 
 - **Reconciliation with financial figures.** Keep a singular test that compares quarterly `total_paid_amount` with the claim payments in finance's closed books and returns the quarters outside the tolerance. When moving the definitions to another tool, run the same query on both sides and compare. In Snowflake's guide (a preview feature, as of OSI 0.1.1), a TPC-H model bound directly to physical tables lost all four relationships when exported to dbt MetricFlow and imported back because the entity names did not match, and all of them survived when the model was bound on top of interface views with matching key names ([Snowflake, Getting Started with Apache OSI](https://www.snowflake.com/en/developers/guides/getting-started-with-apache-osi)).
 - **Owner.** A dbt group bundles models and metrics and must have an owner (a name or an email) ([dbt, Groups](https://docs.getdbt.com/docs/build/groups)). With an owner set for each metric, it is clear who approves a PR that changes the definition of total claim payments (`total_paid_amount`, labeled "지급 보험금 합계"). This corresponds to the human gate for the ontology.
 
-#### Two world assumptions that show up in query results
-
-The distinction that a conceptual model assumes an open world and a computational model a closed world shows up in path A as query results. The semantic layer's `total_paid_amount` sums only the rows that exist. OBDA, thanks to the range axiom, returns a policy number missing from the master table as a policy, and answers a concept with no mapping with an empty result.
+Even within path A, the computational model (`total_paid_amount` sums only existing rows) and the conceptual model (OBDA uses the range axiom to return policy IDs missing from the master table and answers unmapped concepts with an empty result) reflect the closed-world versus open-world divide directly.
 
 ### Five mechanisms that protect accuracy
 
@@ -1179,7 +1179,7 @@ Across the three approaches, five mechanisms protect accuracy. A-1 and A-2 lack 
 | Check before execution | None | OBQC's domain and range rules | Configuration validation, SPC's static checker |
 | Refuses when it cannot answer | None | OBQC's "I don't know" | Errors for questions outside the model's scope, SPC's refusal |
 
-Refusal stops executed-but-wrong answers from going out, so evaluation should count correct answers, wrong answers and refusals separately. An implementation that chains these checks into one flow on AWS is covered in [Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean).
+Refusal stops executed-but-wrong answers from going out, so evaluation should count correct answers, wrong answers and refusals separately. How far AWS components implement these five mechanisms—and where gaps remain—is checked against official documentation and pinned source commits in [Ontology, Knowledge Graphs, GraphRAG and Semantic Layers: From AWS Neptune to COA and AWS Context (Part 2)](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean).
 
 The five mechanisms work only when the semantic model has been verified, and that verification is the job of gates such as semantic model verification.
 
@@ -1191,7 +1191,112 @@ Microsoft GraphRAG's global search fits an overall summary of a large corpus; Hi
 
 In this post, GraphRAG means any RAG that gets its retrieval units or retrieval paths from a graph. RAPTOR uses a tree rather than a graph, but it is covered here because it is also an index summarized in advance. Methods not covered here can be found in two surveys. [Peng et al. (Peking University, Zhejiang University, Ant Group, 2024)](https://arxiv.org/abs/2408.08921) organize GraphRAG into three stages: graph indexing, graph-guided retrieval and graph-enhanced generation. [Han et al. (Michigan State University and others, 2025)](https://arxiv.org/abs/2501.00309) organize it into five components: query processor, retriever, organizer, generator and data source.
 
-### The techniques the four methods share
+### Community reports in Microsoft GraphRAG
+
+Microsoft GraphRAG ([Edge et al., Microsoft Research, 2024](https://arxiv.org/abs/2404.16130)) writes an LLM report for every community at indexing time so that it can answer global questions such as "What are the main themes in this dataset?". Summarizing the full source text with map-reduce (making a partial answer for each piece and then combining them) means reading every source token for every question, and vector search fetches only some of the pieces. Community reports compress the source level by level in advance, so at query time only the reports need to be read. The repository has been in maintenance mode since August 2026 and takes no new features ([Microsoft GraphRAG README](https://github.com/microsoft/graphrag/blob/51363e0f7f32c0ae74d2c0e3d84f40c08676541d/README.md)).
+
+<a href="/assets/2025-01-17-from-local-to-global-a-graph-rag-approach-to-query-focused-summarization/0.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: Indexing (left, purple) and query-time (right, green) pipeline of Microsoft GraphRAG. Entities, relations and hierarchical community summaries are built at indexing time; query time runs query-focused summarization over the precomputed community summaries">
+  <img src="/assets/2025-01-17-from-local-to-global-a-graph-rag-approach-to-query-focused-summarization/0.png" alt="Microsoft GraphRAG Figure 1 pipeline diagram. Indexing Time goes from Source Documents through Text Chunks, Element Instances, Element Summaries and community detection to Graph Communities and Community Summaries. Query Time runs query-focused summarization from Community Summaries to Community Answers and Global Answer." />
+</a>
+
+*Figure: Edge et al., [From Local to Global: A Graph RAG Approach to Query-Focused Summarization](https://arxiv.org/abs/2404.16130) (2024), Figure 1. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+
+#### Indexing from extraction to reports
+
+1. Split the documents into text units (TextUnit). The paper's experiments used 600 tokens with a 100-token overlap, and GPT-4 extracted almost twice as many entity references from 600-token chunks as from 2,400-token chunks.
+2. For each chunk, the LLM extracts entities (name, type, description) and relationships (source, target, description, strength) in one prompt.
+3. Gleaning extracts what was missed. The LLM is asked yes or no whether it missed any entities, and if "yes" it continues the extraction.
+4. Entities with the same name and type are merged into one. This is exact string matching, the simplest form of entity resolution. The number of times the same relationship appears becomes the edge weight.
+5. For each entity and relationship, the LLM summarizes the collected list of descriptions into one.
+6. Hierarchical Leiden (a community-detection algorithm that finds densely connected node clusters) finds sub-communities recursively. Each level is a partition that covers everything without overlap. The paper calls these levels C0 to C3. C0 is the root level with the fewest communities, and C3 is the most finely divided level.
+7. For each community, the LLM writes a report, starting from the lower levels. For an upper-level report, when the element summaries exceed the token limit, the reports of its sub-communities are used instead. A report contains a title, a summary, an impact rating from 0 to 10 and detailed findings.
+8. Entity descriptions, text units and reports are embedded.
+
+#### Global, local and DRIFT search
+
+Global search is the paper's method. It picks one level, shuffles the community reports at that level at random and divides them into batches of a fixed token size. The shuffle keeps relevant information from being concentrated in one batch and cut off. In the map step, the LLM produces an intermediate answer and a helpfulness score from 0 to 100 for each batch, and answers scoring 0 are discarded. In the reduce step, the remaining intermediate answers are filled in descending order of score up to the token limit, and the final answer is written. Because the map-step LLM decides what goes on to reduce, the LLM makes as many judgments during retrieval as there are batches.
+
+The number of map calls is proportional to the volume of reports at the chosen level, so the choice of level sets the cost. On the paper's Podcast corpus (about 1 million tokens), the context tokens for one query were 26,657 at C0 and 746,100 at C3, against 1,014,611 for map-reduce over the full source. Divided simply into 8,000-token batches, C0 takes 4 map calls and C3 takes 94.
+
+Local search starts from entities. It compares the query with the entity description embeddings to pick the top entities, expands from them to text units, community reports, neighboring entities and relationships, and then trims the result to a fixed context size. Retrieval runs deterministically, using only embedding comparison and graph traversal, so the LLM is called only once, to write the answer.
+
+DRIFT search ([Microsoft Research's introduction to DRIFT](https://www.microsoft.com/en-us/research/blog/introducing-drift-search-combining-global-and-local-search-methods-to-improve-quality-and-efficiency/), 2024) uses community reports to make a first answer and follow-up questions, repeats local search for each follow-up question and combines the results. So it has far more LLM judgments and calls during retrieval than local search.
+
+#### Variants that cut query cost
+
+Dynamic community selection (November 2024) puts a filtering step in front of global search ([Microsoft Research's introduction to dynamic community selection](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)). Starting from the root level, the LLM rates each report's relevance from 0 to 5, and irrelevant reports are dropped along with their sub-communities. On 50 global questions over AP news articles, cost fell by 77% compared with global search fixed at level 1 (C1), and the win rates for comprehensiveness, diversity and empowerment were similar at 49.5%, 46.0% and 48.0%. The filtering judgment is also made by the LLM, so it is still the LLM that decides which reports enter the retrieval result.
+
+LazyGraphRAG (November 2024) moves the cost from indexing to querying ([Microsoft Research's introduction to LazyGraphRAG](https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/)). Indexing builds a noun-phrase co-occurrence graph and hierarchical communities without an LLM, so there is no build-time boundary; at query time the LLM checks relevance within a budget, descends into sub-communities and answers with map-reduce. Microsoft claims, on the basis of LLM judge win rates, that it delivers similar quality on global questions at a much lower query cost, but as of 2026-12-14 it has not been released as open source and cannot be reproduced ([GraphRAG issue #1512](https://github.com/microsoft/graphrag/issues/1512)).
+
+#### Evaluation: questions without fact lookup
+
+The paper's evaluation corpora are Podcast (about 1 million tokens) and News (the MultiHop-RAG corpus, about 1.7 million tokens). The questions are 125 per dataset, generated by an LLM that was told from the start to make questions that need no low-level fact retrieval. With no reference answers, an LLM judge compared pairs of answers and scored comprehensiveness, diversity, empowerment and, as a control criterion, directness. Global search beat vector RAG on comprehensiveness with win rates of 72-83% (Podcast) and 72-80% (News), while vector RAG scored highest on directness in every comparison. Against map-reduce over the source text, the middle- and lower-level reports came out slightly ahead on LLM-judged win rate for comprehensiveness, at 57% (Podcast) and 64% (News), but showed no significant difference on claim-based metrics (which split answers into atomic factual statements, or claims, to compare them). C0 used over 97% fewer context tokens. The advantage of global search lies mainly in being cheaper than reading all of the source text, and its small quality gain showed up only in LLM judgments.
+
+### LightRAG's two-level keyword retrieval
+
+LightRAG ([HKU, BUPT, 2024](https://arxiv.org/abs/2410.05779)) builds no communities. The community structure has to be recomputed every time documents are added, and global search calls the LLM hundreds of times to read hundreds of reports (the comparison on the Legal data in the LightRAG paper). LightRAG attaches retrieval keys and values to the entities and relationships themselves and looks them up directly with keywords taken from the question.
+
+<a href="/assets/images/lightrag-architecture.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: Official LightRAG architecture (Figure 1). On the left, graph-based text indexing extracts entities and relations with LLM key-value profiling and deduplication; on the right, dual-level retrieval matches low-level and high-level keys against entities, relations and source chunks">
+  <img src="/assets/images/lightrag-architecture.png" alt="LightRAG Figure 1 architecture diagram. Left: Graph-based Text Indexing runs Deduplication, LLM Profiling and Entity & Rel Extraction to produce an Index Graph with key-value profiles for entities and relationships. Right: Dual-level Retrieval Paradigm uses Query + LLM to extract Low-level Keys and High-level Keys, retrieving Entities, Relations and Original Text to form the final context." />
+</a>
+
+*Figure: Guo et al., [LightRAG: Simple and Fast Retrieval-Augmented Generation](https://arxiv.org/abs/2410.05779) (2024), Figure 1 ([HKUDS/LightRAG](https://github.com/HKUDS/LightRAG)). [MIT License](https://github.com/HKUDS/LightRAG/blob/main/LICENSE).*
+
+Indexing has three steps: for each chunk the LLM extracts entities and relationships, the LLM builds a key-value profile for each entity and relationship, and identical entities and relationships are merged. An entity's key is its name alone, while a relationship gets several keys, including the high-level keywords assigned by the extraction prompt. Entities, relationships and chunks each go into a vector store.
+
+At query time, one LLM call extracts low-level keywords (specific entities) and high-level keywords (themes) from the question. Low-level keywords are matched against entity vectors and high-level keywords against relationship vectors to find nodes and edges, and the result is expanded to the 1-hop neighbors of the found nodes and of both endpoints of the found edges. These profiles and source excerpts are concatenated, and the LLM answers once. The only LLM judgment during retrieval is the single keyword extraction; the retrieval after it is deterministic.
+
+The advantage the LightRAG paper stresses most is incremental update. New documents are indexed with the same steps and the union of the node sets and edge sets is taken, so nothing is recomputed in full. However, when descriptions pile up on one entity or relationship, the LLM re-summarizes and merges them ([LightRAG merge code](https://github.com/HKUDS/LightRAG/blob/8c75ca60537482a4a2c66c9267c44c8a2afef0eb/lightrag/operate.py)). Each time a document is added, the descriptions of knowledge that was already indexed also change stochastically, so there is no guarantee that adding the same documents in the same order again yields the same graph.
+
+The evaluation used 125 generated global questions for each of four UltraDomain sets: Agriculture, CS, Legal and Mix. With no reference answers, GPT-4o-mini both generated the answers and judged them. The overall win rates against Microsoft GraphRAG were 54.8%, 52.0%, 52.8% and 49.6%, close to a draw, and LightRAG lost on Mix.
+
+### PPR passage ranking in HippoRAG 1 and 2
+
+In multi-hop questions, the evidence passage for the second step does not resemble the question, so vector search rarely catches it. Doing it the IRCoT way (alternating retrieval and step-by-step reasoning, with the LLM choosing the next search query) means calling the LLM many times. HippoRAG ([Ohio State University, NeurIPS 2024](https://arxiv.org/abs/2405.14831)) builds a schemaless graph in advance and, at query time, runs Personalized PageRank (PPR, a random-walk score that diffuses relevance from seed nodes across the graph) once from the question's entities to get passage scores.
+
+HippoRAG 1's indexing calls the LLM twice per passage. First it extracts proper nouns with NER (named entity recognition: finding proper nouns such as people, organizations and places in a sentence), then it feeds that result into open information extraction (OpenIE) to extract triples. Noun phrases are nodes and relations are edges. Synonym edges are added between phrases whose embeddings are very similar, and a matrix $$\mathbf{C}$$ of size 'number of phrases × number of passages' records how many times each phrase appears in each passage.
+
+At query time, NER extracts entities from the question and links them to the most similar nodes, and a restart vector is built with equal mass on those nodes. The mass is multiplied by node specificity. With $$D_i$$ the set of passages from which node $$i$$ was extracted,
+
+$$s_i = \lvert D_i \rvert^{-1}$$
+
+This is a local IDF: the more passages a phrase appears in, the smaller its seed weight. PPR is run with restart probability 0.5 to get the node scores $$\vec{n}'$$, the passage scores are computed as $$\vec{d} = \vec{n}'\mathbf{C}$$, and the top 5 go to the reader LLM. The only LLM judgment during retrieval is one NER pass over the question, and PPR does the ranking deterministically.
+
+HippoRAG 2 ([Ohio State University, ICML 2025](https://arxiv.org/abs/2502.14802)) changed three things. First, it makes a passage node for every passage and links it to the phrases extracted from that passage with 'contains' edges. Second, instead of NER on the question, it embeds the whole question to find the top 5 triples (query-to-triple). Third, a single LLM call, which the authors call recognition memory, keeps only the relevant triples; if none remain, it skips the graph and returns the dense retrieval result. The seeds are the phrase nodes that appear in the remaining triples, plus all passage nodes.
+
+<a href="/assets/images/hipporag2-methodology.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: Official HippoRAG 2 methodology diagram. Offline indexing combines LLM OpenIE triples, embedding synonym edges and passage nodes; online retrieval filters triples with recognition memory, assigns seed weights and runs PPR graph search to select passages for QA">
+  <img src="/assets/images/hipporag2-methodology.png" alt="HippoRAG 2 official methodology diagram. Top (Offline Indexing): Passages -> OpenIE by LLM -> Triples -> Synonym detection by embedding -> Knowledge Graph -> Dense-sparse integration with Passage Nodes and Context Edges. Bottom (Online Retrieval & QA): Query -> Ranked Passages and Ranked Triples -> Recognition memory (triple filtering) -> Assigning seed node weights -> PPR graph search -> QA reading with selected passages -> Answer." />
+</a>
+
+*Figure: Gutiérrez et al., [From RAG to Memory: Non-Parametric Continual Learning for Large Language Models (HippoRAG 2)](https://arxiv.org/abs/2502.14802) (ICML 2025) ([OSU-NLP-Group/HippoRAG](https://github.com/OSU-NLP-Group/HippoRAG)). [MIT License](https://github.com/OSU-NLP-Group/HippoRAG/blob/main/LICENSE).*
+
+With $$\hat{\sigma}$$ the embedding similarity to the question, a phrase $$p$$ gets the mean score of the remaining triples $$T'_p$$ that contain it, and a passage $$d$$ gets its similarity multiplied by a weight of 0.05.
+
+$$r_p = \frac{1}{\lvert T'_p \rvert} \sum_{t \in T'_p} \hat{\sigma}(q, t), \qquad r_d = 0.05 \cdot \hat{\sigma}(q, d)$$
+
+PPR is then run over all phrase and passage nodes, and the passages are ranked directly by the scores of their passage nodes. The only LLM judgment during retrieval is the single triple filter.
+
+In an evaluation with GPT-3.5-turbo on 1,000 questions each from MuSiQue, 2WikiMultiHopQA and HotpotQA, HippoRAG 1 with ColBERTv2 as the retriever had an average R@5 (the share of gold evidence passages that appear in the top 5 retrieval results) of 72.9, higher than ColBERTv2's 65.6. Using only the query nodes without PPR dropped it to 56.2. Of 100 errors, 48% came from NER, 28% from OpenIE and 24% from PPR.
+
+HippoRAG 2 used Llama-3.3-70B-Instruct for extraction, filtering and QA alike, and NV-Embed-v2 as the retriever, and reran the baselines under the same conditions. Its average QA F1 was 59.8, higher than NV-Embed-v2's 57.0. In the authors' own ablation, the recognition memory filter accounted for 0.7 points of Recall@5, while replacing query-to-triple with query-node linking or removing the passage nodes caused large drops; most of the gain therefore comes from triple-level linking and the passage nodes. With no summaries or communities, it is not strong on overall summary questions. Its NarrativeQA F1 was 25.9, on a par with NV-Embed-v2's 25.7.
+
+### RAPTOR's summary tree
+
+Questions about a single long document often ask for detailed facts and the flow of the whole document together. Top-k chunk retrieval returns only short, contiguous pieces. RAPTOR ([Stanford University, ICLR 2024](https://arxiv.org/abs/2401.18059)) builds a tree by recursively clustering and summarizing chunks, and at query time pulls nodes from any level.
+
+<a href="/assets/images/raptor-recursive-abstractive-processing-for-tree-organized-retrieval-1.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: RAPTOR recursive summary tree. Text chunks are embedded, soft-clustered and summarized by an LLM layer by layer up to the root, then searched across all layers at query time">
+  <img src="/assets/images/raptor-recursive-abstractive-processing-for-tree-organized-retrieval-1.png" alt="RAPTOR Figure 1 diagram showing the tree from Leaf layer to Root layer on the left, clustering and LLM summarization forming one layer in the middle, and the contents of a single summary node (index, child nodes, summary text and text embedding) on the right." />
+</a>
+
+*Figure: Sarthi et al., [RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval](https://arxiv.org/abs/2401.18059) (ICLR 2024), Figure 1. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+
+Indexing starts by embedding chunks of about 100 tokens with SBERT (Sentence-BERT, a sentence-level embedding model). Clustering reduces the dimensions with UMAP (non-linear dimensionality reduction from high-dimensional to low-dimensional vectors) and then does soft clustering with a Gaussian mixture model (GMM, a model that treats the data as a sum of several normal distributions and gives each point a probability of belonging to each one), so one chunk can belong to several clusters. Each cluster is summarized with gpt-3.5-turbo, the summaries are embedded again, and this repeats until no further clustering is possible.
+
+For retrieval, the collapsed tree approach worked better: it flattens the nodes of all levels into one set, ranks them by cosine similarity to the question and adds them until the token budget is full. Retrieval has no LLM calls, so, as in Microsoft GraphRAG's local search, the LLM is called only once, to write the answer.
+
+The widely cited "20% absolute accuracy improvement on QuALITY" compares RAPTOR with GPT-4 as the answer-generation model (reader) (test 82.6%) against CoLISA (62.3%), the previous best system, based on DeBERTaV3-large. The reader models are of different generations, so I take most of the difference to come from the reader (my interpretation). Compared with the same GPT-3 reader, the figures are RAPTOR 62.4%, DPR 60.4% and BM25 57.3%. All three datasets evaluated contain questions about a single document, and the per-level analysis built a separate tree for each story. Behavior on a corpus mixing many documents was not verified in this paper.
+
+### The techniques the four methods share and their structural limits
 
 The four methods rest on older techniques: clustering algorithms, diffusion scores, query-focused summarization and the serialization of graphs into text. The limits of these techniques remain whichever method you choose.
 
@@ -1215,90 +1320,11 @@ $$P$$ is a transition matrix whose rows each sum to 1, $$\mathbf{v}$$ is the res
 
 #### Global questions and query-focused summarization
 
-Query-focused summarization (QFS) is the task of synthesizing several documents into one answer for a given question. [Edge et al. (Microsoft Research, 2024)](https://arxiv.org/abs/2404.16130) treat global questions such as 'What are the main themes in this dataset?' as a QFS task rather than a retrieval task. Retrieval that pulls only the top k chunks cannot gather signals scattered across the whole corpus, and summarizing the full source text every time is too expensive. That led to the design of writing the summaries in advance, at indexing time.
+Query-focused summarization (QFS) is the task of synthesizing several documents into one answer for a given question. [Edge et al. (Microsoft Research, 2024)](https://arxiv.org/abs/2404.16130) treat global questions such as "What are the main themes in this dataset?" as a QFS task rather than a retrieval task. Retrieval that pulls only the top k chunks cannot gather signals scattered across the whole corpus, and summarizing the full source text every time is too expensive. That led to the design of writing the summaries in advance, at indexing time.
 
 #### How a graph is written out as text, and accuracy
 
 GraphRAG finally serializes entities, relationships and reports into text and passes them to the LLM. [Talk like a Graph (Google Research, 2023)](https://arxiv.org/abs/2310.04560) reported that changing only the encoding function $$g(G)$$ that turns a graph into tokens raised performance by 4.8% to 61.8%, depending on the task. On counting tasks in zero-shot, no encoding got above 25%. With PaLM 62B zero-shot, the average over nine encodings was 21.7% for node count and 12.4% for edge count. In few-shot, node count reached 51.2% with one encoding, but edge count stayed at an average of 12.0%. Even with the graph in the prompt, the LLM cannot count nodes and edges accurately. This is one piece of indirect evidence that graph retrieval may be weak on aggregation questions.
-
-### Community reports in Microsoft GraphRAG
-
-Microsoft GraphRAG ([Edge et al., Microsoft Research, 2024](https://arxiv.org/abs/2404.16130)) writes an LLM report for every community at indexing time so that it can answer global questions. Summarizing the full source text with map-reduce (making a partial answer for each piece and then combining them) means reading every source token for every question, and vector search fetches only some of the pieces. Community reports compress the source level by level in advance, so at query time only the reports need to be read. The repository has been in maintenance mode since August 2026 and takes no new features ([Microsoft GraphRAG README](https://github.com/microsoft/graphrag/blob/51363e0f7f32c0ae74d2c0e3d84f40c08676541d/README.md)).
-
-#### Indexing from extraction to reports
-
-1. Split the documents into text units (TextUnit). The paper's experiments used 600 tokens with a 100-token overlap, and GPT-4 extracted almost twice as many entity references from 600-token chunks as from 2,400-token chunks.
-2. For each chunk, the LLM extracts entities (name, type, description) and relationships (source, target, description, strength) in one prompt.
-3. Gleaning extracts what was missed. The LLM is asked yes or no whether it missed any entities, and if 'yes' it continues the extraction.
-4. Entities with the same name and type are merged into one. This is exact string matching, the simplest form of entity resolution. The number of times the same relationship appears becomes the edge weight.
-5. For each entity and relationship, the LLM summarizes the collected list of descriptions into one.
-6. Hierarchical Leiden finds sub-communities recursively. Each level is a partition that covers everything without overlap. The paper calls these levels C0 to C3. C0 is the root level with the fewest communities, and C3 is the most finely divided level.
-7. For each community, the LLM writes a report, starting from the lower levels. For an upper-level report, when the element summaries exceed the token limit, the reports of its sub-communities are used instead. A report contains a title, a summary, an impact rating from 0 to 10 and detailed findings.
-8. Entity descriptions, text units and reports are embedded.
-
-#### Global, local and DRIFT search
-
-Global search is the paper's method. It picks one level, shuffles the community reports at that level at random and divides them into batches of a fixed token size. The shuffle keeps relevant information from being concentrated in one batch and cut off. In the map step, the LLM produces an intermediate answer and a helpfulness score from 0 to 100 for each batch, and answers scoring 0 are discarded. In the reduce step, the remaining intermediate answers are filled in descending order of score up to the token limit, and the final answer is written. Because the map-step LLM decides what goes on to reduce, the LLM makes as many judgments during retrieval as there are batches.
-
-The number of map calls is proportional to the volume of reports at the chosen level, so the choice of level sets the cost. On the paper's Podcast corpus (about 1 million tokens), the context tokens for one query were 26,657 at C0 and 746,100 at C3, against 1,014,611 for map-reduce over the full source. Divided simply into 8,000-token batches, C0 takes 4 map calls and C3 takes 94.
-
-Local search starts from entities. It compares the query with the entity description embeddings to pick the top entities, expands from them to text units, community reports, neighbouring entities and relationships, and then trims the result to a fixed context size. Retrieval runs deterministically, using only embedding comparison and graph traversal, so the LLM is called only once, to write the answer.
-
-DRIFT search ([Microsoft Research's introduction to DRIFT](https://www.microsoft.com/en-us/research/blog/introducing-drift-search-combining-global-and-local-search-methods-to-improve-quality-and-efficiency/), 2024) uses community reports to make a first answer and follow-up questions, repeats local search for each follow-up question and combines the results. So it has far more LLM judgments and calls during retrieval than local search.
-
-#### Variants that cut query cost
-
-Dynamic community selection (November 2024) puts a filtering step in front of global search ([Microsoft Research's introduction to dynamic community selection](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)). Starting from the root level, the LLM rates each report's relevance from 0 to 5, and irrelevant reports are dropped along with their sub-communities. On 50 global questions over AP news articles, cost fell by 77% compared with global search fixed at level 1, and the win rates for comprehensiveness, diversity and empowerment were similar at 49.5%, 46.0% and 48.0%. The filtering judgment is also made by the LLM, so it is still the LLM that decides which reports enter the retrieval result.
-
-LazyGraphRAG (November 2024) moves the cost from indexing to querying ([Microsoft Research's introduction to LazyGraphRAG](https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/)). Indexing builds a noun-phrase co-occurrence graph and hierarchical communities without an LLM, so there is no build-time boundary; at query time the LLM checks relevance within a budget, descends into sub-communities and answers with map-reduce. Microsoft claims, on the basis of LLM judge win rates, that it delivers similar quality on global questions at a much lower query cost, but it has not been released as open source and cannot be reproduced ([GraphRAG issue #1512](https://github.com/microsoft/graphrag/issues/1512)).
-
-#### Evaluation: questions without fact lookup
-
-The paper's evaluation corpora are Podcast (about 1 million tokens) and News (the MultiHop-RAG corpus, about 1.7 million tokens). The questions are 125 per dataset, generated by an LLM that was told from the start to make questions that need no low-level fact retrieval. With no reference answers, an LLM judge compared pairs of answers and scored comprehensiveness, diversity, empowerment and, as a control criterion, directness. Global search beat vector RAG on comprehensiveness with win rates of 72-83% (Podcast) and 72-80% (News), while vector RAG scored highest on directness in every comparison. Against map-reduce over the source text, the middle- and lower-level reports came out slightly ahead on LLM-judged win rate for comprehensiveness, at 57% (Podcast) and 64% (News), but showed no significant difference on the claim-based metrics. C0 used over 97% fewer context tokens. The advantage of global search lies mainly in being cheaper than reading all of the source text, and its small quality gain showed up only in LLM judgments.
-
-### LightRAG's two-level keyword retrieval
-
-LightRAG ([HKU, BUPT, 2024](https://arxiv.org/abs/2410.05779)) builds no communities. The community structure has to be recomputed every time documents are added, and global search calls the LLM hundreds of times to read hundreds of reports (the comparison on the Legal data in the LightRAG paper). LightRAG attaches retrieval keys and values to the entities and relationships themselves and looks them up directly with keywords taken from the question.
-
-Indexing has three steps: for each chunk the LLM extracts entities and relationships, the LLM builds a key-value profile for each entity and relationship, and identical entities and relationships are merged. An entity's key is its name alone, while a relationship gets several keys, including the high-level keywords assigned by the extraction prompt. Entities, relationships and chunks each go into a vector store.
-
-At query time, one LLM call extracts low-level keywords (specific entities) and high-level keywords (themes) from the question. Low-level keywords are matched against entity vectors and high-level keywords against relationship vectors to find nodes and edges, and the result is expanded to the 1-hop neighbours of the found nodes and of both endpoints of the found edges. These profiles and source excerpts are concatenated, and the LLM answers once. The only LLM judgment during retrieval is the single keyword extraction; the retrieval after it is deterministic.
-
-The advantage the LightRAG paper stresses most is incremental update. New documents are indexed with the same steps and the union of the node sets and edge sets is taken, so nothing is recomputed in full. However, when descriptions pile up on one entity or relationship, the LLM re-summarizes and merges them ([LightRAG merge code](https://github.com/HKUDS/LightRAG/blob/8c75ca60537482a4a2c66c9267c44c8a2afef0eb/lightrag/operate.py)). Each time a document is added, the descriptions of knowledge that was already indexed also change stochastically, so there is no guarantee that adding the same documents in the same order again yields the same graph.
-
-The evaluation used 125 generated global questions for each of four UltraDomain sets: Agriculture, CS, Legal and Mix. With no reference answers, GPT-4o-mini both generated the answers and judged them. The overall win rates against Microsoft GraphRAG were 54.8%, 52.0%, 52.8% and 49.6%, close to a draw, and LightRAG lost on Mix.
-
-### PPR passage ranking in HippoRAG 1 and 2
-
-In multi-hop questions, the evidence passage for the second step does not resemble the question, so vector search rarely catches it. Doing it the IRCoT way (alternating retrieval and step-by-step reasoning, with the LLM choosing the next search query) means calling the LLM many times. HippoRAG ([Ohio State University, NeurIPS 2024](https://arxiv.org/abs/2405.14831)) builds a schemaless graph in advance and, at query time, runs PPR once from the question's entities to get passage scores.
-
-HippoRAG 1's indexing calls the LLM twice per passage. First it extracts proper nouns with NER (named entity recognition: finding proper nouns such as people, organizations and places in a sentence), then it feeds that result into open information extraction (OpenIE) to extract triples. Noun phrases are nodes and relations are edges. Synonym edges are added between phrases whose embeddings are very similar, and a matrix $$\mathbf{C}$$ of size 'number of phrases × number of passages' records how many times each phrase appears in each passage.
-
-At query time, NER extracts entities from the question and links them to the most similar nodes, and a restart vector is built with equal mass on those nodes. The mass is multiplied by node specificity. With $$D_i$$ the set of passages from which node $$i$$ was extracted,
-
-$$s_i = \lvert D_i \rvert^{-1}$$
-
-This is a local IDF: the more passages a phrase appears in, the smaller its seed weight. PPR is run with restart probability 0.5 to get the node scores $$\vec{n}'$$, the passage scores are computed as $$\vec{d} = \vec{n}'\mathbf{C}$$, and the top 5 go to the reader LLM. The only LLM judgment during retrieval is one NER pass over the question, and PPR does the ranking deterministically.
-
-HippoRAG 2 ([Ohio State University, ICML 2025](https://arxiv.org/abs/2502.14802)) changed three things. First, it makes a passage node for every passage and links it to the phrases extracted from that passage with 'contains' edges. Second, instead of NER on the question, it embeds the whole question to find the top 5 triples (query-to-triple). Third, a single LLM call, which the authors call recognition memory, keeps only the relevant triples; if none remain, it skips the graph and returns the dense retrieval result. The seeds are the phrase nodes that appear in the remaining triples, plus all passage nodes. With $$\hat{\sigma}$$ the embedding similarity to the question, a phrase $$p$$ gets the mean score of the remaining triples $$T'_p$$ that contain it, and a passage $$d$$ gets its similarity multiplied by a weight of 0.05.
-
-$$r_p = \frac{1}{\lvert T'_p \rvert} \sum_{t \in T'_p} \hat{\sigma}(q, t), \qquad r_d = 0.05 \cdot \hat{\sigma}(q, d)$$
-
-PPR is then run over all phrase and passage nodes, and the passages are ranked directly by the scores of their passage nodes. The only LLM judgment during retrieval is the single triple filter.
-
-In an evaluation with GPT-3.5-turbo on 1,000 questions each from MuSiQue, 2WikiMultiHopQA and HotpotQA, HippoRAG 1 with ColBERTv2 as the retriever had an average R@5 (the share of gold evidence passages that appear in the top 5 retrieval results) of 72.9, higher than ColBERTv2's 65.6. Using only the query nodes without PPR dropped it to 56.2. Of 100 errors, 48% came from NER, 28% from OpenIE and 24% from PPR.
-
-HippoRAG 2 used Llama-3.3-70B-Instruct for extraction, filtering and QA alike, and NV-Embed-v2 as the retriever, and reran the baselines under the same conditions. Its average QA F1 was 59.8, higher than NV-Embed-v2's 57.0. In the authors' own ablation, the recognition memory filter accounted for 0.7 points of Recall@5, while replacing query-to-triple with query-node linking or removing the passage nodes caused large drops; most of the gain therefore comes from triple-level linking and the passage nodes. With no summaries or communities, it is not strong on overall summary questions. Its NarrativeQA F1 was 25.9, on a par with NV-Embed-v2's 25.7.
-
-### RAPTOR's summary tree
-
-Questions about a single long document often ask for detailed facts and the flow of the whole document together. Top-k chunk retrieval returns only short, contiguous pieces. RAPTOR ([Stanford University, ICLR 2024](https://arxiv.org/abs/2401.18059)) builds a tree by recursively clustering and summarizing chunks, and at query time pulls nodes from any level.
-
-Indexing starts by embedding chunks of about 100 tokens with SBERT (Sentence-BERT, a sentence-level embedding model). Clustering reduces the dimensions with UMAP (non-linear dimensionality reduction from high-dimensional to low-dimensional vectors) and then does soft clustering with a Gaussian mixture model (GMM, a model that treats the data as a sum of several normal distributions and gives each point a probability of belonging to each one), so one chunk can belong to several clusters. Each cluster is summarized with gpt-3.5-turbo, the summaries are embedded again, and this repeats until no further clustering is possible.
-
-For retrieval, the collapsed tree approach worked better: it flattens the nodes of all levels into one set, ranks them by cosine similarity to the question and adds them until the token budget is full. Retrieval has no LLM calls, so, as in Microsoft GraphRAG's local search, the LLM is called only once, to write the answer.
-
-The widely cited '20% absolute accuracy improvement on QuALITY' compares RAPTOR with GPT-4 as the answer-generation model (reader) (test 82.6) against CoLISA (62.3), the previous best system, based on DeBERTaV3-large. The reader models are of different generations, so I take most of the difference to come from the reader (my interpretation). Compared with the same GPT-3 reader, the figures are RAPTOR 62.4, DPR 60.4 and BM25 57.3. All three datasets evaluated contain questions about a single document, and the per-level analysis built a separate tree for each story. Behaviour on a corpus mixing many documents was not verified in this paper.
 
 ### Where the four methods put their boundaries, and which questions they fit
 
@@ -1317,13 +1343,15 @@ None of the four fits aggregation or rule checks. Neither the graphs nor the sum
 
 ### The insurance example: a ranking is not a set
 
+Applying graph retrieval to Q2 and Q4 of the insurance example makes the difference between a ranked retrieval result and a complete query set concrete.
+
 #### Q2's memo path: entity linking and PPR ranking
 
-When Q2's two conditions, the repair shop and the adjuster, are in the `shop_id` and `adjuster_id` columns of the `claim` table, a knowledge graph built from mappings answers it exactly. The example data has claims whose repair shop link survives only in a memo, as in "the tow driver directed the vehicle to Daesung Motors #7 (S07)". If entity linking extracts this link by reading the code next to the name with a rule, stores it in a `claim_shop_link` table and maps it to `graph/extracted` with R2RML, the same A-1 query retrieves it (the setup is covered in 'Fact-level provenance: named graphs and triple terms'). The 9 claims whose link exists only in a memo then come back as unverified extractions with their provenance attached. To say the 9 are complete, no memo may be left unlinked and the links made must be correct, as the memo path of Q2 showed earlier.
+Q2 conditions recorded in the tables are answered exactly over the mapped knowledge graph (`graph/mapped`). The 9 claims whose repair-shop link survives only in memos can be retrieved through the `claim_shop_link` → `graph/extracted` path covered earlier, coming back as unverified extractions with provenance attached.
 
-Graph retrieval is for links that have neither a code nor an exact name, so finding them means searching across many documents. HippoRAG 2 would use the question embedding to find triples containing the two names, run PPR with those phrases as seeds and push the memos that reach both phrases to the top of the ranking.
+Graph retrieval, by contrast, is for links that have neither a code nor an exact name, so finding them means searching across many documents. HippoRAG 2 would use the question embedding to find triples containing the two names, run PPR with those phrases as seeds and push the memos that reach both phrases to the top of the ranking.
 
-Below is a small example made for illustration. The phrase nodes are Daesung Motors #7 (S), adjuster Kim Juwon (K) and tow driver (T), and four memos (M1 to M4) are the passage nodes. The six edges each link a memo to a phrase it contains: M1–T, M1–S, M2–S, M2–K, M3–K and M4–T. The edges are undirected, and at each step one neighbour is chosen with equal probability. At each step the walk returns to the seeds with probability 0.5, and the seeds S and K get a mass of 0.5 each. The scores come from solving Haveliwala et al.'s equation for the seven nodes, leaving out the seed weight of passage nodes and node specificity. The scores sum to 1, and the mass outside the passages sits on the phrase nodes (S 0.311, K 0.332, T 0.024).
+Below is a small example made for illustration. The phrase nodes are Daesung Motors #7 (S), adjuster Kim Juwon (K) and tow driver (T), and four memos (M1 to M4) are the passage nodes. The six edges each link a memo to a phrase it contains: M1–T, M1–S, M2–S, M2–K, M3–K and M4–T. The edges are undirected, and at each step one neighbor is chosen with equal probability. At each step the walk returns to the seeds with probability 0.5, and the seeds S and K get a mass of 0.5 each. The scores come from solving Haveliwala et al.'s equation for the seven nodes, leaving out the seed weight of passage nodes and node specificity. The scores sum to 1, and the mass outside the passages sits on the phrase nodes (S 0.311, K 0.332, T 0.024).
 
 | Passage | Phrases it contains | PPR score |
 |---|---|---|
@@ -1340,7 +1368,7 @@ M2, which reaches both seeds, ranks first, and M1 and M3, which each reach only 
 
 #### Q4: finding scheme candidates, and global search
 
-For Q4, "What schemes recur in this year's fraud-suspect claims?", the job graph retrieval can take on is finding scheme candidates in scattered memos. The engine filters the memos by `claim.fraud_suspect` and `loss_date` down to 116 in the synthetic data, and for 116 three-line memos it is cheaper and simpler for the LLM to read the source in one pass or with map-reduce. Global search is for a corpus too large to read in full, and even then only the filtered memos should be indexed separately. The reports of communities built from all memos carry no attributes such as the year or `fraud_suspect`, and the relevance rating in dynamic community selection is also an LLM judgment, not a condition filter. The steps after finding candidates, labeling, auditing and counting, are covered in 'Paths for the four insurance questions'.
+For Q4, "What schemes recur in this year's fraud-suspect claims?", the job graph retrieval can take on is finding scheme candidates in scattered memos. The engine filters the memos by `claim.fraud_suspect` and `loss_date` down to 116 in the synthetic data, and for 116 three-line memos it is cheaper and simpler for the LLM to read the source in one pass or with map-reduce. Global search is for a corpus too large to read in full, and even then only the filtered memos should be indexed separately. The reports of communities built from all memos carry no attributes such as the year or `fraud_suspect`, and the relevance rating in dynamic community selection is also an LLM judgment, not a condition filter. The steps after finding candidates, labeling, auditing and counting, are covered in "Paths for the four insurance questions".
 
 ## 8. GraphRAG's advantage shrinks when the conditions are matched
 
@@ -1353,13 +1381,37 @@ Much of the GraphRAG advantage that papers report comes from the conditions of t
 | Answers always shown to the judge in the same order | Averaging over both orders removes the comprehensiveness lead (Han et al.). |
 | Questions that link or gather several facts | On fact retrieval questions, RAG leads (GraphRAG-Bench). |
 
+### Accuracy converges at equal tokens
+
+[Han et al. (Michigan State University and others, with Meta and IBM Research, 2025, v4 2026-11-07)](https://arxiv.org/abs/2502.11371), published at KDD '26, is one of the most controlled comparisons. It separated retrieval from generation, stored the retrieval results and produced the answers with the same generation script. Every method uses chunks of about 256 tokens, text-embedding-ada-002 and the top 10; the graphs are built with GPT-4o-mini, and the generators are Llama-3.1-8B-Instruct and 70B-Instruct. The methods compared are vector RAG, LlamaIndex's KG-GraphRAG, Community-GraphRAG (Local, Global) from the Microsoft GraphRAG implementation, HippoRAG 2 and RAPTOR.
+
+In the default setting, the leading method differed by question type (Llama-3.1-8B generator). As Figure 1 of the paper shows below (y-axis: F1 on NQ, accuracy on MultiHop-RAG), vector RAG led on single-hop NQ (F1 64.78 vs 63.01 for Local), whereas on MultiHop-RAG overall accuracy ran HippoRAG 2 (70.27), Local (69.01), RAPTOR (68.78), RAG (67.02) and Global (64.40). Adding reranking lifted every method together. On questions with no answer (Null), Global scored 19.27, far below RAG's 96.01, which the authors read as a sign of higher hallucination risk.
+
+<a href="/assets/images/ai-ready-data-semantic-layer-knowledge-graph-5.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: Controlled comparison in Han et al. (KDD 2026) on single-hop (NQ) and multi-hop (MultiHop-RAG) QA. Vector RAG leads across Rerank, Vanilla and IRCoT on single-hop QA, while HippoRAG 2 leads on multi-hop QA">
+  <img src="/assets/images/ai-ready-data-semantic-layer-knowledge-graph-5.png" alt="Han et al. KDD 2026 Figure 1. On NQ (Single-hop QA) on the left, RAG achieves higher Overall F1 than RaptorRAG, Community-GraphRAG (Local) and HippoRAG 2 across Rerank, Vanilla and IRCoT. On MultiHop-RAG (Multi-hop QA) on the right, HippoRAG 2 leads across all three variants, and reranking raises accuracy for all four methods over Vanilla." />
+</a>
+
+*Figure: Han et al., [RAG vs. GraphRAG: A Systematic Evaluation and Key Insights](https://arxiv.org/abs/2502.11371) (KDD 2026), Figure 1. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+
+The appendix experiment that matched token counts (Appendix C of v4), however, shows that much of this advantage was the amount of retrieved tokens. In the default setting, Community-GraphRAG fetched far more tokens per question than RAG (MultiHop-RAG 9,770 vs 3,631, ODSum-Story 10,244 vs 2,279). When RAG fetched more chunks to match the tokens, overall MultiHop-RAG accuracy with the Llama-3.1-70B generator became similar: 71.01 for RAG and 71.17 for Community-GraphRAG. Before matching, RAG had 65.77. By question type, GraphRAG led on temporal questions (RAG 43.74 vs GraphRAG 49.06) and RAG on inference questions (RAG 95.96 vs GraphRAG 92.03), while comparison questions were similar (RAG 59.58 vs GraphRAG 60.16). On the summarization dataset ODSum-Story, RAG with matched tokens stayed ahead (ROUGE-2 F1 RAG 11.34 vs GraphRAG 9.61, BERTScore F1 RAG 85.73 vs GraphRAG 84.71). The authors conclude that the difference between the two approaches "cannot be explained solely by retrieved input length". This comparison covered only two datasets, one graph construction model (GPT-4o-mini) and one generator (Llama-3.1-70B). The cost difference remains. On MultiHop-RAG, Community-GraphRAG spent 5,560 seconds on construction, about 41 times RAG's 135 seconds.
+
+### GraphRAG-Bench, split by task level
+
+GraphRAG-Bench ([Xiang et al., Xiamen University, Hong Kong Polytechnic University, 2025](https://arxiv.org/abs/2506.05690), ICLR '26 according to the repository) divides questions into four levels: fact retrieval, complex reasoning (linking facts across documents), contextual summarization (turning scattered pieces into a structured answer) and creative generation. The corpora are NCCN clinical guidelines and pre-20th-century Gutenberg novels, and the default generator is GPT-4o-mini.
+
+On the novel data, the accuracy ranking changes by level. On fact retrieval RAG led, with RAG with reranking at 60.92, HippoRAG 2 at 60.14 and Microsoft GraphRAG (Local) at 49.29. On complex reasoning the graph led, HippoRAG 2 53.38 vs RAG 42.93, and on contextual summarization, Microsoft GraphRAG (Local) 64.40 vs RAG 51.30. The simpler the question, the less the graph helps; the advantage appears when several facts have to be linked or gathered. This points the same way as the table comparing the four GraphRAG methods' boundaries and question types: PPR ranking helps relationship questions, and precomputed reports help overall summaries.
+
+### Swapping the order of the answers flips the verdict
+
+On summary questions with no reference answer, GraphRAG's lead is mostly reported as the win rate of an LLM judge comparing two answers. Han et al. v4 redid this judging in both orders. On QMSum, a GPT-4o judge gave GraphRAG-Local a comprehensiveness win rate of 0.97 in one order and 0.12 in the other, for the same answer pairs with only the order swapped. The average over both orders is 0.54, effectively a draw. A GPT-5.4 judge was less biased, but the bias did not disappear. The authors recommend evaluating both orders and reporting the average win rate, and in the summarization results averaged that way, Global led on diversity and RAG on comprehensiveness. The leads of PathRAG, LightRAG and LazyGraphRAG, reported only as judge win rates, are hard to use as grounds for comparison until this bias is corrected.
+
 ### Designed KGs and trained retrievers
 
-Of the methods in the table below, all except Graph-R1 use an existing, human-designed graph, so they have no build-time boundary. The query-time boundary always sits after the LLM writes the answer; what differs between methods is where the LLM makes judgments and whether training is needed. PCST (Prize-Collecting Steiner Tree), which appears in the table, is the problem of giving prizes to nodes and edges similar to the question and choosing the connected subgraph that maximizes the total prize minus the edge costs. GRPO (Group Relative Policy Optimization) is a reinforcement learning method that samples several answers to the same question and updates the policy with the relative reward within that group.
+Conversely, studies that report large gains for graph-based methods usually operate under different conditions. Of the methods in the table below, all except Graph-R1 use an existing, human-designed graph, so they have no build-time boundary. The query-time boundary always sits after the LLM writes the answer; what differs between methods is where the LLM makes judgments and whether training is needed. PCST (Prize-Collecting Steiner Tree), which appears in the table, is the problem of giving prizes to nodes and edges similar to the question and choosing the connected subgraph that maximizes the total prize minus the edge costs. GRPO (Group Relative Policy Optimization) is a reinforcement learning method that samples several answers to the same question and updates the policy with the relative reward within that group.
 
 | Method | Source of the graph | Where the LLM judges | Training |
 |---|---|---|---|
-| Think-on-Graph (ToG, [IDEA Research, 2023](https://arxiv.org/abs/2307.07697), ICLR 2024) | Designed KGs such as Freebase and Wikidata | Pruning relations and neighbouring entities at each hop, deciding whether it can answer, the answer | None |
+| Think-on-Graph (ToG, [IDEA Research, 2023](https://arxiv.org/abs/2307.07697), ICLR 2024) | Designed KGs such as Freebase and Wikidata | Pruning relations and neighboring entities at each hop, deciding whether it can answer, the answer | None |
 | ToG-2 ([IDEA Research, 2024](https://arxiv.org/abs/2407.10805)) | KG and document chunks | As in ToG, but entity pruning uses the chunks' dense retrieval scores | None |
 | RoG ([Monash University, Griffith University, 2023](https://arxiv.org/abs/2310.01061), ICLR 2024) | Designed KG | Relation path planning by a fine-tuned LLM. Traversal is deterministic breadth-first | LLaMA2-Chat-7B, 38 hours |
 | G-Retriever ([National University of Singapore, University of Notre Dame, Meta AI and others, 2024](https://arxiv.org/abs/2402.07630), NeurIPS 2024) | Graph with text on its nodes and edges | The answer. Subgraph selection is deterministic PCST optimization | GNN and projection layer |
@@ -1374,29 +1426,7 @@ Variants of the four GraphRAG methods, PathRAG ([BUPT, 2025](https://arxiv.org/a
 
 ### KAG: a verified layer and extractions in one type system
 
-KAG ([Ant Group, 2024](https://arxiv.org/abs/2409.13731)) builds a graph from documents while keeping a schema layer defined by experts alongside it. Knowledge sits in three layers: a layer curated by experts, a schemaless OpenIE layer and the source chunks. Its attempt to hold verified knowledge and unverified extractions in one type system is what relates most directly to the first criterion set out earlier. For queries, a planner breaks the question into a logical form of retrieval, computation and reasoning operators. Even with computation operators, their input is a set retrieved from the graph, so a fact missing from the extraction is also missing from the total. The schema for public benchmarks such as 2Wiki has only generic entity types and no domain relations ([KAG 2Wiki schema](https://github.com/OpenSPG/KAG/blob/e162ce1884ae9f5d7357091f18be9d2d722c5834/kag/open_benchmark/2wiki/schema/TwoWiki.schema)), so the measured gains came from the LLM's knowledge alignment and logical-form decomposition. The effect of the designed layer was reported only in two of Ant's internal cases. The e-government case was compared with NaiveRAG (492 items, precision 66.5 vs 91.6), and the e-health case has no baseline. Neither uses public data.
-
-### Accuracy converges at equal tokens
-
-[Han et al. (Michigan State University and others, with Meta and IBM Research, 2025, v4 2026-11-07)](https://arxiv.org/abs/2502.11371), published at KDD '26, is one of the most controlled comparisons. It separated retrieval from generation, stored the retrieval results and produced the answers with the same generation script. Every method uses chunks of about 256 tokens, text-embedding-ada-002 and the top 10; the graphs are built with GPT-4o-mini, and the generators are Llama-3.1-8B-Instruct and 70B-Instruct. The methods compared are vector RAG, LlamaIndex's KG-GraphRAG, Community-GraphRAG (Local, Global) from the Microsoft GraphRAG implementation, HippoRAG 2 and RAPTOR.
-
-In the default setting, the leading method differed by question type (Llama-3.1-8B generator). F1 on single-hop NQ was 64.78 for RAG and 63.01 for Local, and overall MultiHop-RAG accuracy was 70.27 for HippoRAG 2, 69.01 for Local, 68.78 for RAPTOR, 67.02 for RAG and 64.40 for Global. On questions with no answer (Null), Global scored 19.27, far below RAG's 96.01, and the authors read this as a sign of higher hallucination risk. The usual reason given for graphs leading on multi-hop questions is a case like the figure below. The evidence piece for the second hop does not contain the question's words and is pushed out of vector search, while the graph reaches that piece by following entities.
-
-<a href="/assets/images/vector-vs-graphrag.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: A typical two-hop question that the graph wins. Assuming a memo's header (the assignee) and body were cut into separate pieces, vector RAG misses the header piece that joins the two hops, and GraphRAG follows the entities to get part of the answer and the evidence path">
-  <img src="/assets/images/vector-vs-graphrag.png" alt="A contrast of vector RAG and GraphRAG. The question is a variant of Q2 (without the repair shop condition and the date window: other claims handled by the adjuster of the claim towed to Daesung Motors #7). The memo header and body are separate pieces. On the left, vector RAG fetches only the two pieces that mention Daesung Motors #7 (the CL00023 memo body saying the tow driver directed the vehicle to Daesung Motors #7 (S07), and the CL00010 memo recording that the vehicle came in at Daesung Motors #7), and misses the header piece 'CL00023 assigned: AJ03' because it does not mention Daesung Motors. The header pieces of CL00061 and CL00086 are not caught either. On the right, GraphRAG follows the path Daesung Motors #7 -> CL00023 -> adjuster Kim Juwon (AJ03) -> CL00061, CL00086, and the answer box shows part of the answer and the evidence path, as in 'Answer (excerpt): CL00061, CL00086, ...'." />
-</a>
-
-The appendix experiment that matched token counts (Appendix C of v4), however, shows that much of this advantage was the amount of retrieved tokens. In the default setting, Community-GraphRAG fetched far more tokens per question than RAG (MultiHop-RAG 9,770 vs 3,631, ODSum-Story 10,244 vs 2,279). When RAG fetched more chunks to match the tokens, overall MultiHop-RAG accuracy with the Llama-3.1-70B generator became similar: 71.01 for RAG and 71.17 for Community-GraphRAG. Before matching, RAG had 65.77. By question type, GraphRAG led on temporal questions (43.74 vs 49.06) and RAG on inference questions (95.96 vs 92.03), while comparison questions were similar (59.58 vs 60.16). On the summarization dataset ODSum-Story, RAG with matched tokens stayed ahead (ROUGE-2 F1 11.34 vs 9.61, BERTScore F1 85.73 vs 84.71). The authors conclude that the difference between the two approaches "cannot be explained solely by retrieved input length". This comparison covered only two datasets, one graph construction model (GPT-4o-mini) and one generator (Llama-3.1-70B). The cost difference remains. On MultiHop-RAG, Community-GraphRAG spent 5,560 seconds on construction, about 41 times RAG's 135 seconds.
-
-### GraphRAG-Bench, split by task level
-
-GraphRAG-Bench ([Xiang et al., Xiamen University, Hong Kong Polytechnic University, 2025](https://arxiv.org/abs/2506.05690), ICLR '26 according to the repository) divides questions into four levels: fact retrieval, complex reasoning (linking facts across documents), contextual summarization (turning scattered pieces into a structured answer) and creative generation. The corpora are NCCN clinical guidelines and pre-20th-century Gutenberg novels, and the default generator is GPT-4o-mini.
-
-On the novel data, the accuracy ranking changes by level. On fact retrieval RAG led, with RAG with reranking at 60.92, HippoRAG 2 at 60.14 and Microsoft GraphRAG (Local) at 49.29. On complex reasoning the graph led, HippoRAG 2 53.38 vs RAG 42.93, and on contextual summarization, Microsoft GraphRAG (Local) 64.40 vs RAG 51.30. The simpler the question, the less the graph helps; the advantage appears when several facts have to be linked or gathered. This points the same way as the table comparing the four GraphRAG methods' boundaries and question types: PPR ranking helps relationship questions, and precomputed reports help overall summaries.
-
-### Swapping the order of the answers flips the verdict
-
-On summary questions with no reference answer, GraphRAG's lead is mostly reported as the win rate of an LLM judge comparing two answers. Han et al. v4 redid this judging in both orders. On QMSum, a GPT-4o judge gave GraphRAG-Local a comprehensiveness win rate of 0.97 in one order and 0.12 in the other, for the same answer pairs with only the order swapped. The average over both orders is 0.54, effectively a draw. A GPT-5.4 judge was less biased, but the bias did not disappear. The authors recommend evaluating both orders and reporting the average win rate, and in the summarization results averaged that way, Global led on diversity and RAG on comprehensiveness. The leads of PathRAG, LightRAG and LazyGraphRAG, reported only as judge win rates, are hard to use as grounds for comparison until this bias is corrected.
+KAG ([Ant Group, 2024](https://arxiv.org/abs/2409.13731)) builds a graph from documents while keeping a schema layer defined by experts alongside it. Knowledge sits in three layers: a layer curated by experts, a schemaless OpenIE layer and the source chunks. Its attempt to hold verified knowledge and unverified extractions in one type system is what relates most directly to the first criterion set out earlier. For queries, a planner breaks the question into a logical form of retrieval, computation and reasoning operators. Even with computation operators, their input is a set retrieved from the graph, so a fact missing from the extraction is also missing from the total. The schema for public benchmarks such as 2Wiki has only generic entity types and no domain relations ([KAG 2Wiki schema](https://github.com/OpenSPG/KAG/blob/e162ce1884ae9f5d7357091f18be9d2d722c5834/kag/open_benchmark/2wiki/schema/TwoWiki.schema)), so the measured gains came from the LLM's knowledge alignment and logical-form decomposition. The effect of the designed layer was reported only in two of Ant's internal cases. The e-government case was compared with NaiveRAG (492 items, precision NaiveRAG 66.5% vs KAG 91.6%), and the e-health case has no baseline. Neither uses public data.
 
 ### Aggregation questions: a weakness no study has measured directly
 
@@ -1408,7 +1438,7 @@ Taken together, this evidence means a total or count over an extracted graph can
 
 ### Extractors not yet measured on Korean documents
 
-The numbers for GraphRAG methods come almost entirely from English data (MuSiQue, HotpotQA, MultiHop-RAG, UltraDomain). No benchmark comparing GraphRAG methods in Korean could be found. The Microsoft GraphRAG documentation states that the default noun-phrase extractor of the FastGraphRAG mode (NLTK and regular expressions) is mainly suited to English ([Microsoft GraphRAG indexing methods documentation](https://microsoft.github.io/graphrag/index/methods/)). Add the fact that Microsoft GraphRAG and LightRAG merge entities by exact string matching, and there is a high risk that spellings differing in spacing or suffix, such as '대성모터스 7호점', '대성모터스7호점' and '대성모터스 7호 정비소' (all Daesung Motors #7), remain separate nodes (an estimate). To use GraphRAG on Korean documents, first have people check the extraction results on a sample of your own documents, and define entity merge rules separately.
+The numbers for GraphRAG methods come almost entirely from English data (MuSiQue, HotpotQA, MultiHop-RAG, UltraDomain). No benchmark comparing GraphRAG methods in Korean could be found. The Microsoft GraphRAG documentation states that the default noun-phrase extractor of the FastGraphRAG mode (NLTK and regular expressions) is mainly suited to English ([Microsoft GraphRAG indexing methods documentation](https://microsoft.github.io/graphrag/index/methods/), checked 2026-12-14). Add the fact that Microsoft GraphRAG and LightRAG merge entities by exact string matching, and there is a high risk that spellings differing in spacing or suffix, such as '대성모터스 7호점', '대성모터스7호점' and '대성모터스 7호 정비소' (all Daesung Motors #7), remain separate nodes (an estimate). To use GraphRAG on Korean documents, first have people check the extraction results on a sample of your own documents, and define entity merge rules separately.
 
 ## 9. How to choose between the two paths and combine them
 
@@ -1440,7 +1470,7 @@ Most of the differences between the two columns come from who defines the schema
 
 The combinations tested in research fall into three broad kinds. All three leave the computation to a deterministic engine and leave the LLM only the work of choosing or reading.
 
-The first is **routing by question type**. In StructRAG (Institute of Software, Chinese Academy of Sciences, and Alibaba, 2024), a router looks at the question and chooses which structure to organize the knowledge into, among tables, graphs, algorithms, catalogs and chunks, and then answers with that structure ([Li et al., 2024](https://arxiv.org/abs/2410.08815)). Statistical questions go to tables and long chains of relationships go to graphs, for example. A staged router that first compiles metric questions without an LLM, then moves on to query generation and finally to document retrieval follows the same idea. COA, the ontology-building tool AWS has released (covered in [Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html), in Korean), uses such a staged router. However, no public data could be found on how accurately a router splits questions in a real service. If you use routing, you need to measure the router's selection accuracy separately first.
+The first is **routing by question type**. In StructRAG (Institute of Software, Chinese Academy of Sciences, and Alibaba, 2024), a router looks at the question and chooses which structure to organize the knowledge into, among tables, graphs, algorithms, catalogs and chunks, and then answers with that structure ([Li et al., 2024](https://arxiv.org/abs/2410.08815)). Statistical questions go to tables and long chains of relationships go to graphs, for example. A staged router that first handles metric questions without an LLM—through a stored query or a metric compiler—then moves on to query generation and finally to document retrieval follows the same idea. COA (Context Ontology Accelerator), the ontology-building tool AWS has released (covered in [Ontology, Knowledge Graphs, GraphRAG and Semantic Layers: From AWS Neptune to COA and AWS Context (Part 2)](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html), in Korean), uses such a staged router, executing registered raw SQL verbatim on its metric tier rather than compiling metrics. However, no public data could be found on how accurately a router splits questions in a real service. If you use routing, you need to measure the router's selection accuracy separately first.
 
 The second is **splitting operations within one query**. SUQL (Stanford, 2023) added free-text operations such as `SUMMARY` and `ANSWER` to SQL, so that SQL does the filtering and counting and the LLM reads the review text. In conversational queries, 90.3% of the restaurants returned met all of the user's conditions, against 63.4% for the approach that writes rows out as text and feeds them to retrieval ([Liu et al., 2023](https://arxiv.org/abs/2311.09818)). TAG (UC Berkeley, Stanford, 2024) reported that on 80 questions derived from BIRD, a pipeline that separates query synthesis, execution and generation scored 0.55 exact match, text-to-SQL 0.17, and RAG over row embeddings 0.00 ([Biswal et al., 2024](https://arxiv.org/abs/2408.14717)). The 0.55 is the score of pipelines a person wrote by hand for each question, and RAG's 0.00 is the result of retrieving the top 10 rows, so neither number measures aggregation ability on its own.
 
@@ -1454,7 +1484,7 @@ Sometimes there is no need to combine. If every question is about numbers in tab
 
 The two paths are also measured differently. Comparing them with a single accuracy number buries one path's failures in the average.
 
-Path A is measured by execution accuracy, which compares the result of running the query with the gold answer. Three outcomes are counted separately: correct answers, refusals or empty results, and answers that executed but are wrong. The last is the most dangerous. A person who sees a refusal looks for another way, but a wrong number that executed goes straight into the report. That is why SPC reported 'zero executed-but-wrong answers' separately, and why NaVQA measured the share of non-empty results separately. For a knowledge graph built from mappings, also look at how many results are empty in the virtual knowledge graph.
+Path A is measured by execution accuracy, which compares the result of running the query with the gold answer. Three outcomes are counted separately: correct answers, refusals or empty results, and answers that executed but are wrong. The last is the most dangerous. A person who sees a refusal looks for another way, but a wrong number that executed goes straight into the report. That is why SPC reported "zero executed-but-wrong answers" separately, and why NaVQA measured the share of non-empty results separately. For a knowledge graph built from mappings, also look at how many results are empty in the virtual knowledge graph.
 
 Path B is measured by whether the answer contains the gold string, or by F1, when a gold answer set exists. For overall summary questions with no gold answer, an LLM judge compares two answers, and as seen earlier, swapping only the order of the answers split the same answer's comprehensiveness score into 0.97 and 0.12. The numbers can be trusted only when judging is done twice with the order swapped, the judge is a different model from the one that wrote the text, and the comparison is against a baseline matched to the same token budget.
 
@@ -1466,6 +1496,8 @@ With a semantic layer or ontology in place, it may seem that the agent reaches d
 
 ### Paths for the four insurance questions
 
+Applying the criteria above to the four insurance questions splits what the engine and the LLM each handle as follows.
+
 | Question | Type | Path | Reason |
 |---|---|---|---|
 | Q1 Total claim payments by region last quarter | Aggregation | A-3 metric compilation | Once the metric and dimension are chosen, the engine handles joins and grain |
@@ -1474,7 +1506,7 @@ With a semantic layer or ontology in place, it may seem that the agent reaches d
 | Q4 Schemes that recur in this year's fraud-suspect claims | Overall summary | Narrow the target with a structured filter (A), find scheme candidates only in those memos (B), have the LLM label each memo from a list a person approved, and after a person audits the labels, count with SQL (A) | The list of schemes is not set in advance, and a community index built from all memos cannot be narrowed to the 116 claims |
 
 <a href="/assets/images/q4-hybrid-flow.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: The seven steps that solve Q4 by dividing it into engine, LLM and human stages (the numbers match the text). The query-time boundary comes after step 4, where the LLM labels the memos, and the counts are SQL counts of labels a person audited. The figures are from the synthetic insurance data; in this data every claim has exactly one scheme, so the total is 116">
-  <img src="/assets/images/q4-hybrid-flow.png" alt="A Q4 processing flow with steps numbered 1 to 7. In the left column, the engine filters 116 claims (1), and the LLM reads the memos of those 116 claims directly or with map-reduce to find scheme candidates (2; GraphRAG global search only when there are tens of thousands of memos). A person approves the list of schemes (3), and the LLM picks a label and an evidence sentence from that list for each memo (4). Past the query-time boundary, a vertical dotted line, in the right column a person audits the labels (5; here all 116, at scale a sample or two labellers), SQL produces counts per label of 33, 36 and 47 (6), and code reconciles the numbers, scheme names and quoted evidence sentences in the LLM-written summary against the rows (7). The legend explains the query-time boundary as the last point where an LLM judgment can change a number, list, verdict or evidence." />
+  <img src="/assets/images/q4-hybrid-flow.png" alt="A Q4 processing flow with steps numbered 1 to 7. In the left column, the engine filters 116 claims (1), and the LLM reads the memos of those 116 claims directly or with map-reduce to find scheme candidates (2; GraphRAG global search only when there are tens of thousands of memos). A person approves the list of schemes (3), and the LLM picks a label and an evidence sentence from that list for each memo (4). Past the query-time boundary, a vertical dotted line, in the right column a person audits the labels (5; here all 116, at scale a sample or two labelers), SQL produces counts per label of 33, 36 and 47 (6), and code reconciles the numbers, scheme names and quoted evidence sentences in the LLM-written summary against the rows (7). The legend explains the query-time boundary as the last point where an LLM judgment can change a number, list, verdict or evidence." />
 </a>
 
 Of the four questions, only Q1 is finished by a single path. The other three combine the paths in the same order: path A sets the scope and path B fills in the evidence in the documents.
@@ -1485,7 +1517,7 @@ Following Q4 step by step:
 2. Scheme candidates are sought only in the memos of those 116 claims. For 116 three-line memos, having the LLM read the source in one pass, or read it in parts and combine the results (map-reduce), is enough. GraphRAG global search is worth considering when there are tens of thousands of memos, and even then only the filtered memos should be re-indexed. A community index built from all memos cannot be narrowed to the 116 claims.
 3. A person approves the list of schemes. The list is kept as a SKOS concept scheme.
 4. For each memo, the LLM picks one label from the approved list and an evidence sentence. If it is ambiguous or more than one applies, the memo goes to unclassified. The query-time boundary comes after this step.
-5. A person audits the labels. With 116 claims, they can all be reviewed; with tens of thousands, review a sample stratified by scheme, or have two labellers label separately and review only the memos where they disagree. The audited label accuracy is reported along with the counts.
+5. A person audits the labels. With 116 claims, they can all be reviewed; with tens of thousands, review a sample stratified by scheme, or have two labelers label separately and review only the memos where they disagree. The audited label accuracy is reported along with the counts.
 6. SQL counts the claims per label.
 7. The LLM writes the summary. The summary quotes only the approved scheme names, the SQL counts and the evidence sentences picked in step 4. Code reconciles the numbers in the summary against the SQL rows, and the scheme names and quoted evidence sentences against the rows from step 4.
 
@@ -1498,7 +1530,7 @@ The counts from the synthetic data are in the following table. This data puts ex
 | Padded rental period | 47 | Rental period 9 days longer than the repair period; rental company at the same address as the repair shop |
 | Total | 116 | |
 
-A 'staged rear-end collision' is an accident that, judging from the circumstances in the memo, the other vehicle's side is suspected of having set up. This is a different case from Article 4 of the policy terms (Q3), which names the insured's intentional act as an exclusion, so the 33 claims here and the 12 intentional-act claims in Q3 are counted on different criteria. Following this order, the engine does the counting, and the LLM's judgment shrinks to a single label that a person can audit.
+A "staged rear-end collision" is an accident that, judging from the circumstances in the memo, the other vehicle's side is suspected of having set up. This is a different case from Article 4 of the policy terms (Q3), which names the insured's intentional act as an exclusion, so the 33 claims here and the 12 intentional-act claims in Q3 are counted on different criteria. Following this order, the engine does the counting, and the LLM's judgment shrinks to a single label that a person can audit.
 
 ## 10. Conclusion: what works and what is not yet proven
 
@@ -1506,7 +1538,7 @@ Summing up the evidence so far by the two criteria, whether an agent's answer ca
 
 The evidence has accumulated on path A. Most of it, though, comes from one insurance benchmark (the Sequeda line) and two preprints (SPC, OntologyBench), and I have not yet found an independent measurement of a semantic layer in production. Still, the direction is consistent. Define metrics in code and have the LLM choose only metrics and dimensions, and the engine computes the numbers and the same query can be rerun to check them. Build the mappings from keys and have people review the foreign keys, and relationship questions too can be answered with a complete list, limited to relationships recorded in the tables. SHACL checks, under a closed world, the data errors that OWL cannot catch because of the open-world assumption. What path B can take on today is finding candidates for links that exist only in documents, and summarizing a document set that has been narrowed in advance.
 
-What is not yet proven is also clear. First, there is no evidence that LLM-generated ontologies and semantic models help without verification, and CQ4OE, which looked at OWL ontologies, and OntologyBench, which looked at semantic layer YAML, both point the other way. OntologyBench's solving agent writes the code itself, so this result is evidence about the effect of giving verified meaning as context, not about deterministic compilation. Second, the claim that GraphRAG beats vector RAG shrinks once retrieved tokens are matched and the judge's order is corrected. The evidence, however, comes from two datasets (multi-hop questions and summarization), one graph construction model and one generation model, and on the summarization dataset vector RAG with matched tokens stayed ahead. The authors hold that the difference is not explained by the number of retrieved tokens alone. The remaining difference lies in temporal questions, some multi-hop questions and the diversity of summaries, and building the graph with a stronger model raised the scores further. On order-corrected comprehensiveness, no GraphRAG lead was confirmed. Third, there is no public measurement of how accurate a router that splits questions between the two paths is in a real service. Fourth, I found no study measuring the quality of entity and relationship extraction from Korean documents. Many methods use English-only extractors, so on Korean data it is safer to keep expectations low until you measure it yourself.
+What is not yet proven is also clear. First, there is no evidence that LLM-generated ontologies and semantic models help without verification, and CQ4OE, which looked at OWL ontologies, and OntologyBench, which looked at semantic layer YAML, both point the other way. OntologyBench's solving agent writes the code itself, so this result is evidence about the effect of giving verified meaning as context, not about deterministic compilation. Second, the claim that GraphRAG beats vector RAG shrinks once retrieved tokens are matched and the judge's order is corrected. The evidence, however, comes from two datasets (multi-hop questions and summarization), one graph construction model and one generation model, and on the summarization dataset vector RAG with matched tokens stayed ahead. The authors hold that the difference is not explained by the number of retrieved tokens alone. The remaining difference lies in temporal questions, some multi-hop questions and the diversity of summaries. On order-corrected comprehensiveness, no GraphRAG lead was confirmed. Third, there is no public measurement of how accurate a router that splits questions between the two paths is in a real service. Fourth, I found no study measuring the quality of entity and relationship extraction from Korean documents. Many methods use English-only extractors, so on Korean data it is safer to keep expectations low until you measure it yourself.
 
 In practical order:
 
@@ -1518,7 +1550,7 @@ In practical order:
 
 As the experience of Cyc and the Semantic Web shows, trying to model the whole world without setting a scope makes the cost of building and maintaining grow without end. The CQ methodology, which sets the scope with questions first, limits modeling to the questions that have to be answered. Deciding first what will be asked, then verifying only the meaning those questions need and keeping it next to the data, is still the safest order.
 
-[Part 2](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean) checks these principles against real AWS implementations. It follows, through code and run results, where Neptune, Bedrock Knowledge Bases, graphrag-toolkit, unified-kg-rag-on-aws, COA and AWS Context each put the two boundaries.
+[Ontology, Knowledge Graphs, GraphRAG and Semantic Layers: From AWS Neptune to COA and AWS Context (Part 2)](/insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html) (Korean) checks these principles against real AWS implementations. It traces, through official documentation and pinned source commits, where Neptune, Bedrock Knowledge Bases, graphrag-toolkit, COA and AWS Context each leave results to an LLM at build time and query time.
 
 ## References
 
