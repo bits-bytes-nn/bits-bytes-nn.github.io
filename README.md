@@ -31,7 +31,7 @@ merge deploys.
 1. **Ruby 3.3 or newer and Bundler.** The repo pins the version in
    `.ruby-version`, so rbenv or asdf picks it up; macOS's system Ruby is too old.
 2. **Install the gems:** `bundle install`
-3. **Serve with live reload** at `http://localhost:4000`:
+3. **Serve, rebuilding on save,** at `http://localhost:4000`:
    `bundle exec jekyll serve`. Restart it after changing `_config.yml`.
 4. **Check a change the way CI does:** the commands are in
    [docs/operations.md](docs/operations.md#checks-before-pushing). Besides

@@ -12,14 +12,16 @@ description: >-
 		{% if site.cover %}{% include cover.html src=site.cover sizes="(max-width: 767px) 260vw, max(100vw, 1330px)" %}{% endif %}
 		<div class="scrim {% if site.cover %}has-cover{% endif %}">
 			<header class="site-header" lang="{{ site.ui_lang }}">
-				<h1 class="title">{{ site.title }}</h1>
+				<h1 class="title">{{ site.title | escape }}</h1>
 				{% if site.subtitle %}
-				<p class="subtitle">{{ site.subtitle }}</p>
+				<p class="subtitle">{{ site.subtitle | escape }}</p>
 				{% endif %}
 			</header>
 		</div>
 	</div>
 	<div class="wrapper">
+		{%- comment -%} A new site has no posts and so no paginator (paginate is on in _config.yml). {%- endcomment -%}
+		{% if paginator.posts.size > 0 %}
 		<ul class="post-list">
 			{% for post in paginator.posts %}
 			<li lang="{{ post.lang | default: site.lang }}">
@@ -86,5 +88,8 @@ description: >-
 				{% endif %}
 			</p>
 		</nav>
+		{% else %}
+		<p lang="{{ site.ui_lang }}"><em>No posts yet.</em></p>
+		{% endif %}
 	</div>
 </div>

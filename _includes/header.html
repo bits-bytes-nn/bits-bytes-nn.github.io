@@ -9,10 +9,10 @@
 			<img
 				loading="eager"
 				src="{{ site.logo | prepend: site.baseurl }}"
-				alt="{{ site.title }}"
+				alt="{{ site.title | escape }}"
 			/>
 			{% else %}
-			<span>{{ site.title }}</span>
+			<span>{{ site.title | escape }}</span>
 			{% endif %}
 		</a>
 		<button type="button" id="js-mobile-menu" class="navigation-menu-button"

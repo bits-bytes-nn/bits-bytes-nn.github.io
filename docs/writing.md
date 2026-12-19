@@ -111,7 +111,8 @@ the one it went up. It moves the post's
 `<lastmod>` in the sitemap, `dateModified` in the structured data and the
 feed's `<updated>`, which is what tells search engines to recrawl it; it does
 not move the post in any listing. Set it in the PR that makes the change, to
-that day; the lint holds it to a date between the posting day and today, and
+that day; the lint holds it to a date between the posting day and tomorrow (a time
+zone's slack), and
 one on the posting day itself changes nothing.
 scholar-lens sets it when it replaces a published post.
 
@@ -126,8 +127,8 @@ and the feed's `<summary>`. Omit it and `_plugins/post_description.rb` derives
 one from the first prose paragraph, which is usually fine. Write it by hand
 when that paragraph is a pull quote or a disclosure note (most Insights posts).
 
-It must be unique across the site and longer than the page title; the build
-fails otherwise. It ships as plain text, so the lint rejects `$$`, `*emphasis*`,
+It must be unique across the site and longer than the page title;
+`script/validate-site.sh` fails otherwise. It ships as plain text, so the lint rejects `$$`, `*emphasis*`,
 backticks, links and tags in it.
 
 ## Categories, URLs and covers
@@ -136,8 +137,8 @@ Categories are two levels:
 
 - **`categories[0]`, the type:** `Paper Reviews`, `Paper Summaries`,
   `Paper Surveys`, `Tech Guides` or `Insights`. It picks the nav tab. The Paper
-  Reviews page groups its posts by topic; the others list them flat and show an
-  empty-state line while they have none.
+  Reviews page groups its posts by topic; the others list them flat. Each shows
+  an empty-state line while it has none.
 - **`categories[1]`, the topic:** one of `topics` in
   [`_data/post_conventions.yml`](../_data/post_conventions.yml). The lint
   rejects anything else.
@@ -157,7 +158,8 @@ URL to the post's front matter, `redirect_from: [/old/path/slug.html]`;
 
 **Link to another post** by its root-relative URL, copied from the built site
 (`[DeepSeek-V3](/paper-reviews/language-models/2024/12/27/deepseek-v3-technical-report.html)`).
-Posts are not rendered as Liquid, so `{% post_url %}` is rejected by the lint.
+Posts use no Liquid (the lint rejects a tag outside `{% raw %}`), so
+`{% post_url %}` is rejected too.
 
 **Covers.** The cover is fixed by the conventions: the type's image when it has
 one (`insights.jpg` for Insights), else the topic's. To add a topic:

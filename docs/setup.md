@@ -136,7 +136,7 @@ Every post shows a cover: its type's, else its topic's
    `cwebp`). Elsewhere, make the same files with ImageMagick, for each width
    of 960 and 1280:
    `magick <name>.jpg -resize 960x -quality 85 -interlace JPEG <name>-960.jpg`,
-   and `cwebp -q 82 -resize 960 0 <name>.jpg -o <name>-960.webp` (width 0 keeps
+   and `cwebp -q 82 -resize 960 0 <name>.jpg -o <name>-960.webp` (height 0 keeps
    the ratio; without `-resize` for `<name>.webp`).
 2. Credit it in `_data/covers.yml`: `title`, `credit` and `url` are required and
    printed under the hero; `license` (and `license_url`, to link it) are printed
@@ -162,9 +162,15 @@ credits; their entries already carry the license.
   sections of docs/operations.md and docs/writing.md are this site's.
 - **The write-post skill** (`.claude/skills/write-post/`) drafts this site's
   Korean posts with Claude Code. Delete it, or adapt it; it reads the
-  scholar-lens checkout only if one exists (`$SCHOLAR_LENS`).
+  scholar-lens checkout only if one exists (`$SCHOLAR_LENS`, else
+  `../scholar-lens`).
 - **The weekly link check** (`external-links.yml`) reads the site's origin from
   `url` and the hosts to skip from `script/external-links-ignore.txt`.
+- **The secret scan** (`secret-scan.yml`) runs as is on a fork owned by a
+  user account. One owned by an organization needs a free gitleaks license
+  saved as the repository secret `GITLEAKS_LICENSE`, or the job fails every
+  run; get one from gitleaks.io, or delete the workflow. A PR from someone
+  else's fork gets no secrets, so its scan fails there even with the license.
 - **Dependabot auto-merge** needs "Allow auto-merge" in the repository settings
   and a branch protection rule (or ruleset) on `main` that requires the status
   checks (at least `build` from `jekyll.yml`): without required checks, GitHub

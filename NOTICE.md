@@ -22,6 +22,11 @@ header images, except under the terms above (CC BY 4.0 with credit for the
 writing; the header image's source is not recorded, so it is not licensed for
 reuse at all). [docs/setup.md](docs/setup.md) lists what to replace.
 
+## Third-party code
+
+The Korean writing lexicon in .claude/skills/write-post/third_party/im-not-ai/
+is (c) 2026 epoko77-ai under the MIT License; its own LICENSE file is beside it.
+
 ## Font Awesome
 
 The icon paths in _includes/icon.html are from Font Awesome Free 6.5.1

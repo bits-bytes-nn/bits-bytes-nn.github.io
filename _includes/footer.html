@@ -5,7 +5,7 @@
     <!-- h2, not h3: the footer is a top-level section of the page, and on pages
          whose body has no h2 (e.g. /search/) an h3 here made the outline jump
          h1 -> h3. `.footer-heading` keeps the h3 size it has always rendered at. -->
-    <h2 class="footer-heading">{{ site.title }}</h2>
+    <h2 class="footer-heading">{{ site.title | escape }}</h2>
 
     <div class="site-navigation">
 
@@ -41,8 +41,8 @@
     </div>
 
     <div class="site-signature">
-      <p class="rss-subscribe text"><strong><a href="{{ "/feed.xml" | prepend: site.baseurl }}">Subscribe via RSS</a></strong>{% if site.privacy_url %} · <a href="{{ site.privacy_url | prepend: site.baseurl }}">Privacy</a>{% endif %}</p>
-      <p class="text">{{ site.description }}</p>
+      <p class="rss-subscribe text"><strong><a href="{{ "/feed.xml" | prepend: site.baseurl }}">Subscribe via RSS</a></strong>{% if site.privacy_url %} · <a href="{% unless site.privacy_url contains '://' %}{{ site.baseurl }}{% endunless %}{{ site.privacy_url }}">Privacy</a>{% endif %}</p>
+      <p class="text">{{ site.description | escape }}</p>
     </div>
 
   </div>

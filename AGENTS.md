@@ -79,7 +79,7 @@ checks all of these (the bar only in tables, where `\|` breaks too: write `\lVer
 
 Run every gate in `docs/operations.md`, "Checks before pushing": the one list,
 in CI's order (tests, node tests, lint, build, htmlproofer, validate-site,
-shellcheck and actionlint).
+shellcheck and actionlint, gitleaks).
 
 A local build shows no citation counts unless `bundle exec ruby
 script/fetch-citations.rb` ran first (CI runs it); the browser fetches them.

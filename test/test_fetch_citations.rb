@@ -175,10 +175,28 @@ class TestFetchCitations < Minitest::Test
   end
 
   def test_a_refused_key_is_an_error_and_is_asked_again_without_it
-    _, file, notes = run_with(response(403), response(200, JSON.generate([nil, nil])), key: "k")
+    _, file, notes = run_with(response(403), response(200, JSON.generate([{ "paperId" => S2, "citationCount" => 9 }, nil])), key: "k")
     assert_equal %w[k] + [nil], @asked.map { |r| r["x-api-key"] }
     assert_equal "error", notes.first[0]
-    assert_equal({}, file["papers"])
+    assert_equal 9, file.dig("papers", "arXiv:1", "count")
+  end
+
+  def test_an_answer_counting_no_paper_keeps_the_published_counts
+    _, file, notes = run_with(response(200, JSON.generate([nil, nil])), published("2026-11-16T20:41:00Z"))
+    assert_equal "2026-11-16T20:41:00Z", file["fetched_at"]
+    assert_equal 3, file.dig("papers", "arXiv:1", "count")
+    assert_equal ["warning", "Semantic Scholar counted none of the 2 papers"], notes.first
+  end
+
+  # A site whose papers have no count yet is not an outage: the empty set is
+  # written and dated, so it never goes stale.
+  def test_no_count_with_none_published_writes_the_empty_set
+    empty = response(200, JSON.generate("fetched_at" => "2026-11-01T00:00:00Z", "papers" => {}))
+    [empty, response(404)].each do |live|
+      _, file, notes = run_with(response(200, JSON.generate([nil, nil])), live)
+      assert_equal({ "fetched_at" => "2026-11-17T12:00:00Z", "papers" => {} }, file)
+      refute(notes.any? { |l, _| l == "error" })
+    end
   end
 
   def test_without_an_answer_the_published_counts_are_kept
