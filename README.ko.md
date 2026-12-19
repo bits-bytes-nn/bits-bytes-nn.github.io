@@ -30,7 +30,7 @@ Summaries, Paper Surveys, Tech Guides, Insights 다섯 개입니다. 논문 글�
    알아서 맞춥니다. macOS 기본 Ruby는 너무 오래됐습니다.
 2. **의존성 설치:** `bundle install`
 3. **개발 서버**(저장하면 다시 빌드, `http://localhost:4000`):
-   `bundle exec jekyll serve`. `_config.yml`을 바꾸면 다시 시작합니다.
+   `bundle exec jekyll serve`. `_config.yml`을 바꾸면 서버를 다시 시작해야 합니다.
 4. **CI와 같은 검사:** 명령은
    [docs/operations.md](docs/operations.md#checks-before-pushing)에 있습니다. Ruby 외에
    Node.js 21 이상(`node --test`에 glob 패턴을 넘깁니다), `shellcheck`, `actionlint`, `gitleaks`가
@@ -39,7 +39,7 @@ Summaries, Paper Surveys, Tech Guides, Insights 다섯 개입니다. 논문 글�
 ## 내 블로그로 쓰기
 
 엔진(레이아웃, 플러그인, 검사, 워크플로)은 MIT 라이선스라 포크해서 쓸 수 있습니다. 글과
-이미지는 이 사이트의 것이므로 가져가지 않습니다. 순서는 [docs/setup.md](docs/setup.md)에
+이미지는 이 사이트의 것이라 [NOTICE.md](NOTICE.md)의 조건 안에서만 다시 쓸 수 있습니다. 순서는 [docs/setup.md](docs/setup.md)에
 있습니다. GitHub Pages 설정(Source를 GitHub Actions로), `_config.yml`의 `url`·`title`·`author`
 등 바꿀 키, 비우거나 지울 파일(`_posts/`, 글 이미지, 검증 파일, `script/published-urls.txt`),
 `_data/post_conventions.yml`과 `_data/i18n.yml`, 끄거나 남길 기능(논문 인용 수, 번역본,

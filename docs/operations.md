@@ -31,8 +31,8 @@ shellcheck script/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.y
 gitleaks git --redact .                                     # secret-scan.yml: no secret in any commit
 ```
 
-- `test/` covers the pure logic in `_plugins/` (one file per plugin) and
-  `script/lint-posts.rb`; the plugins guard their Jekyll registrations behind
+- `test/` covers the pure logic in `_plugins/` (one file per plugin), the
+  scripts, `_config.yml` and the write-post skill's precheck; the plugins guard their Jekyll registrations behind
   `defined?`, so the tests load them without a site. **A change in `_plugins/` changes every page**, so add a test case first.
 - `script/htmlproofer.sh` checks the site the way Pages serves it. For a site
   built under a base path (a project site; `BASE_PATH` when set, else
@@ -57,7 +57,7 @@ gitleaks git --redact .                                     # secret-scan.yml: n
 |---|---|---|
 | `jekyll.yml` | PRs to `main`, pushes to `main`, daily 20:41 UTC, manual | tests → node tests → lint → citation counts → production build → htmlproofer → validate-site; on `main` only, deploys to GitHub Pages (the daily run refreshes the citation counts). A scheduled run reports to a [health issue](#site-health-issues) |
 | `workflow-lint.yml` | PRs and pushes to `main`, manual | actionlint and shellcheck |
-| `secret-scan.yml` | PRs and pushes to `main`, manual | gitleaks over the full Git history |
+| `secret-scan.yml` | PRs and pushes to `main`, Mondays, manual | gitleaks over a PR's or push's commits; the Monday and manual runs scan the full history |
 | `external-links.yml` | Mondays, manual | htmlproofer with external links on (a failing check runs once more a minute later), and that the daily build succeeded in the last three days; reports to a health issue, blocks nothing |
 | Dependabot | weekly, a release at least 3 days old | PRs for GitHub Actions and gems |
 | `dependabot-auto-merge.yml` | Dependabot PRs | turns on auto-merge for a grouped minor or patch update, which merges once the required checks pass; majors and security updates wait for review. Needs "Allow auto-merge" in the repository settings |

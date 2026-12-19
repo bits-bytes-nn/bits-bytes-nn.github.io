@@ -117,6 +117,13 @@ module CitationFetch
       rescue JSON::ParserError, ArgumentError => e
         note.("unusable answer from Semantic Scholar (#{e.message.lines.first.strip})", "warning")
       end
+      # Not one paper counted is an outage, not a site without counts: writing
+      # it would wipe every count with a fresh fetched_at, which the staleness
+      # check never flags.
+      if papers&.empty?
+        note.("Semantic Scholar counted none of the #{ids.size} papers", "warning")
+        papers = nil
+      end
     end
 
     if papers

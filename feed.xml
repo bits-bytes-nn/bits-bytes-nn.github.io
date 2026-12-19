@@ -22,9 +22,10 @@ layout: null
   {%- assign cdata_end_token_escaped = "]]]]><![CDATA[>" %}
   {%- comment -%} site.posts is newest first by posted_at, ties by `date:`. {%- endcomment %}
   {%- for post in site.posts limit: site.feed.posts_limit %}
-  {%- assign post_title = post.title | smartify | strip_html | normalize_whitespace | xml_escape %}
+  {%- comment -%} Plain text: an HTML title would show a `&` as `&amp;` and drop a `<tag>`. {%- endcomment %}
+  {%- assign post_title = post.title | normalize_whitespace | xml_escape %}
   <entry{% if post.lang %} xml:lang="{{ post.lang | xml_escape }}"{% endif %}>
-    <title type="html">{{ post_title }}</title>
+    <title type="text">{{ post_title }}</title>
     <link href="{{ post.url | absolute_url }}" rel="alternate" type="text/html" title="{{ post_title }}" />
     <published>{{ post.posted_at | date_to_xmlschema }}</published>
     <updated>{{ post.last_modified_at | default: post.posted_at | date_to_xmlschema }}</updated>

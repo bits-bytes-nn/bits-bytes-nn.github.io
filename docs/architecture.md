@@ -259,8 +259,8 @@ one. The count is in the HTML, so it shows without JavaScript.
 one, and asks Semantic Scholar itself only when the build's is two days old
 and the browser has not asked for a day (`decide`, tested in
 `test/js/citations.test.js`). The API answers 429 often, to a batch too and
-with a key, so the script retries with backoff. A failed fetch
-keeps the counts the live site published last (`/citations.json`) when it can
+with a key, so the script retries with backoff. A failed fetch, or
+an answer that counts none of the papers, keeps the counts the live site published last (`/citations.json`) when it can
 read them; with none, it warns and builds without them.
 A failed browser request keeps the count shown, or hides the field. A zero hides it too: Semantic Scholar returns 0 for a paper's
 duplicate records.
