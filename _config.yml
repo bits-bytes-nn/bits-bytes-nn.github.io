@@ -20,6 +20,8 @@ exclude:
   - LICENSE
   - NOTICE.md
   - CONTRIBUTING.md
+  - AGENTS.md
+  - CLAUDE.md
   # Diagram sources are authoring inputs, not site assets (their render script
   # is in script/). Without these they get copied into _site and served publicly.
   - "**/*.excalidraw"
