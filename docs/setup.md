@@ -169,7 +169,8 @@ credits; their entries already carry the license.
 - **The secret scan** (`secret-scan.yml`) runs as is on a fork owned by a
   user account. One owned by an organization needs a free gitleaks license
   saved as the repository secret `GITLEAKS_LICENSE`, or the job fails every
-  run; get one from gitleaks.io, or delete the workflow.
+  run; get one from gitleaks.io, or delete the workflow. A PR from someone
+  else's fork gets no secrets, so its scan fails there even with the license.
 - **Dependabot auto-merge** needs "Allow auto-merge" in the repository settings
   and a branch protection rule (or ruleset) on `main` that requires the status
   checks (at least `build` from `jekyll.yml`): without required checks, GitHub
