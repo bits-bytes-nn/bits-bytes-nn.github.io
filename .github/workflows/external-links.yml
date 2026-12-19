@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+# A manual run during the scheduled one waits: two would report at once.
+concurrency:
+  group: external-links
+  cancel-in-progress: false
+
 jobs:
   external-links:
     permissions:

@@ -28,6 +28,7 @@ script/htmlproofer.sh /tmp/site-verify --disable-external \
   --allow-hash-href --no-ignore-empty-alt                   # internal links, images, anchors, https, alt text
 script/validate-site.sh /tmp/site-verify                    # sitemap, feed, metadata, JSON-LD, plugin output
 shellcheck script/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.yml
+gitleaks git --redact .                                     # secret-scan.yml: no secret in any commit
 ```
 
 - `test/` covers the pure logic in `_plugins/` (one file per plugin) and
@@ -56,6 +57,7 @@ shellcheck script/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.y
 |---|---|---|
 | `jekyll.yml` | PRs to `main`, pushes to `main`, daily 20:41 UTC, manual | tests → node tests → lint → citation counts → production build → htmlproofer → validate-site; on `main` only, deploys to GitHub Pages (the daily run refreshes the citation counts). A scheduled run reports to a [health issue](#site-health-issues) |
 | `workflow-lint.yml` | PRs and pushes to `main`, manual | actionlint and shellcheck |
+| `secret-scan.yml` | PRs and pushes to `main`, manual | gitleaks over the full Git history |
 | `external-links.yml` | Mondays, manual | htmlproofer with external links on (a failing check runs once more a minute later), and that the daily build succeeded in the last three days; reports to a health issue, blocks nothing |
 | Dependabot | weekly, a release at least 3 days old | PRs for GitHub Actions and gems |
 | `dependabot-auto-merge.yml` | Dependabot PRs | turns on auto-merge for a grouped minor or patch update, which merges once the required checks pass; majors and security updates wait for review. Needs "Allow auto-merge" in the repository settings |
@@ -66,8 +68,9 @@ shellcheck script/*.sh && actionlint .github/workflows/*.yml   # workflow-lint.y
   `deploy` holds Pages write and the OIDC token. Actions are pinned to commit
   SHAs.
 - `jekyll.yml` runs are grouped per ref: a new commit cancels the PR's previous
-  run, and a started `main` run always finishes. `workflow-lint.yml` cancels
-  any superseded run.
+  run, and a started `main` run always finishes. `workflow-lint.yml` and
+  `secret-scan.yml` cancel any superseded run; `external-links.yml` queues a
+  second run behind the first, so the two never report at once.
 - `external-links.yml` ignores 403/429/999 (bot walls and rate limits), the
   site's own origin (`url` in `_config.yml`), and the hosts listed in
   `script/external-links-ignore.txt`, which fail any scripted request while
