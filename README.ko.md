@@ -33,8 +33,8 @@ Summaries, Paper Surveys, Tech Guides, Insights 다섯 개입니다. 논문 글�
    `bundle exec jekyll serve`. `_config.yml`을 바꾸면 다시 시작합니다.
 4. **CI와 같은 검사:** 명령은
    [docs/operations.md](docs/operations.md#checks-before-pushing)에 있습니다. Ruby 외에
-   Node.js 21 이상(`node --test`에 glob 패턴을 넘깁니다), `shellcheck`, `actionlint`가
-   필요합니다(macOS: `brew install node shellcheck actionlint`).
+   Node.js 21 이상(`node --test`에 glob 패턴을 넘깁니다), `shellcheck`, `actionlint`, `gitleaks`가
+   필요합니다(macOS: `brew install node shellcheck actionlint gitleaks`).
 
 ## 내 블로그로 쓰기
 
