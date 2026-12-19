@@ -188,6 +188,17 @@ class TestFetchCitations < Minitest::Test
     assert_equal ["warning", "Semantic Scholar counted none of the 2 papers"], notes.first
   end
 
+  # A site whose papers have no count yet is not an outage: the empty set is
+  # written and dated, so it never goes stale.
+  def test_no_count_with_none_published_writes_the_empty_set
+    empty = response(200, JSON.generate("fetched_at" => "2026-11-01T00:00:00Z", "papers" => {}))
+    [empty, response(404)].each do |live|
+      _, file, notes = run_with(response(200, JSON.generate([nil, nil])), live)
+      assert_equal({ "fetched_at" => "2026-11-17T12:00:00Z", "papers" => {} }, file)
+      refute(notes.any? { |l, _| l == "error" })
+    end
+  end
+
   def test_without_an_answer_the_published_counts_are_kept
     _, file, notes = run_with(*Array.new(5) { response(429) }, published("2026-11-16T20:41:00Z"))
     assert_equal "2026-11-16T20:41:00Z", file["fetched_at"]

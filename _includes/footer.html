@@ -42,7 +42,7 @@
 
     <div class="site-signature">
       <p class="rss-subscribe text"><strong><a href="{{ "/feed.xml" | prepend: site.baseurl }}">Subscribe via RSS</a></strong>{% if site.privacy_url %} · <a href="{% unless site.privacy_url contains '://' %}{{ site.baseurl }}{% endunless %}{{ site.privacy_url }}">Privacy</a>{% endif %}</p>
-      <p class="text">{{ site.description }}</p>
+      <p class="text">{{ site.description | escape }}</p>
     </div>
 
   </div>

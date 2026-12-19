@@ -117,13 +117,14 @@ module CitationFetch
       rescue JSON::ParserError, ArgumentError => e
         note.("unusable answer from Semantic Scholar (#{e.message.lines.first.strip})", "warning")
       end
-      # Not one paper counted is an outage, not a site without counts: writing
-      # it would wipe every count with a fresh fetched_at, which the staleness
-      # check never flags.
-      if papers&.empty?
-        note.("Semantic Scholar counted none of the #{ids.size} papers", "warning")
-        papers = nil
-      end
+    end
+    # Not one paper counted, while the live site shows counts, is an outage:
+    # writing it would wipe them with a fresh fetched_at, which the staleness
+    # check never flags. A site whose papers have no counts yet writes it.
+    pub = published(published_url) if papers.nil? || papers.empty?
+    if papers&.empty? && pub && !pub["papers"].empty?
+      note.("Semantic Scholar counted none of the #{ids.size} papers", "warning")
+      papers = nil
     end
 
     if papers
@@ -131,7 +132,7 @@ module CitationFetch
       puts "fetch-citations: #{papers.size} of #{ids.size} papers counted"
       missing = ids - papers.keys
       note.("no count for #{missing.join(", ")} (not found, or 0: see _data/citation_ids.yml)", "warning") unless missing.empty?
-    elsif (data = published(published_url))
+    elsif (data = pub)
       age = now - (Time.iso8601(data["fetched_at"]) rescue Time.at(0))
       note.("no usable answer from Semantic Scholar; kept the published counts of #{data["fetched_at"]}",
             age > STALE ? "error" : "warning")

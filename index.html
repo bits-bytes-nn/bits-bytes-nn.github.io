@@ -14,13 +14,13 @@ description: >-
 			<header class="site-header" lang="{{ site.ui_lang }}">
 				<h1 class="title">{{ site.title | escape }}</h1>
 				{% if site.subtitle %}
-				<p class="subtitle">{{ site.subtitle }}</p>
+				<p class="subtitle">{{ site.subtitle | escape }}</p>
 				{% endif %}
 			</header>
 		</div>
 	</div>
 	<div class="wrapper">
-		{%- comment -%} A new site has no posts and no paginator yet. {%- endcomment -%}
+		{%- comment -%} A new site has no posts and so no paginator (paginate is on in _config.yml). {%- endcomment -%}
 		{% if paginator.posts.size > 0 %}
 		<ul class="post-list">
 			{% for post in paginator.posts %}
