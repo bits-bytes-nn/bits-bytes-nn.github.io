@@ -64,9 +64,10 @@ citations.json       the counts the build printed, published for the next build
 test/                minitest for _plugins/, the scripts and _config.yml (fixtures/
                      a minimal built site); js/ node tests for the browser scripts
 .claude/skills/      the write-post skill (its precheck tests run with test/)
+AGENTS.md CLAUDE.md  the instructions for coding agents; CLAUDE.md imports AGENTS.md
 docs/                these documents and their diagrams
-.github/             workflows (deploy, workflow lint, external links, Dependabot
-                     auto-merge), Dependabot
+.github/             workflows (deploy, workflow lint, secret scan, external links,
+                     Dependabot auto-merge), Dependabot
 ```
 
 Top-level pages: `index.html` (home), the five section pages

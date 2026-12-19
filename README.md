@@ -35,8 +35,9 @@ merge deploys.
    `bundle exec jekyll serve`. Restart it after changing `_config.yml`.
 4. **Check a change the way CI does:** the commands are in
    [docs/operations.md](docs/operations.md#checks-before-pushing). Besides
-   Ruby they need Node.js 21 or newer (`node --test` with a glob), `shellcheck`
-   and `actionlint` (on macOS: `brew install node shellcheck actionlint`).
+   Ruby they need Node.js 21 or newer (`node --test` with a glob), `shellcheck`,
+   `actionlint` and `gitleaks` (on macOS:
+   `brew install node shellcheck actionlint gitleaks`).
 
 ## Run your own blog
 
