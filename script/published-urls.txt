@@ -7,6 +7,7 @@
 /insights/agentic-ai/2026/04/05/evolution-of-ai-agentic-patterns-en.html
 /insights/agentic-ai/2026/04/05/evolution-of-ai-agentic-patterns.html
 /insights/agentic-ai/2026/04/12/agentcore-harness-engineering-analysis.html
+/insights/agentic-ai/2026/12/20/personal-ai-agents-memory-skills-proactivity.html
 /insights/data-architecture/2026/07/27/ai-ready-data-semantic-layer-knowledge-graph-en.html
 /insights/data-architecture/2026/07/27/ai-ready-data-semantic-layer-knowledge-graph.html
 /insights/data-architecture/2026/12/15/aws-ai-ready-data-catalog-semantic-layer-context.html
