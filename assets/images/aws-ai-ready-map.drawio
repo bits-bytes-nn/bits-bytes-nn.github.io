@@ -1,101 +1,95 @@
 <mxfile host="drawio">
 <diagram id="aws_map" name="AWS AI-Ready Data Map">
-<mxGraphModel dx="1420" dy="960" grid="0" gridSize="10" guides="1" page="0" pageScale="1" background="#FFFFFF" math="0" shadow="0">
+<mxGraphModel dx="1380" dy="820" grid="0" gridSize="10" guides="1" page="0" pageScale="1" background="#FFFFFF" math="0" shadow="0">
 <root>
 <mxCell id="0" />
 <mxCell id="1" parent="0" />
-<mxCell id="t1" value="&lt;b&gt;AWS AI-Ready Data Architecture Map: Four Pillars &amp;amp; Two Boundaries&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontSize=25;align=left;verticalAlign=top;fontColor=#212529;" vertex="1" parent="1">
-<mxGeometry x="20" y="14" width="980" height="34" as="geometry" />
+<mxCell id="t1" value="&lt;b&gt;AWS AI-Ready Data Architecture Map: Four Pillars&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontSize=25;align=left;verticalAlign=top;fontColor=#212529;" vertex="1" parent="1">
+<mxGeometry x="20" y="14" width="880" height="34" as="geometry" />
 </mxCell>
-<mxCell id="t2" value="Verified against AWS documentation and pinned commits (2026-12). Shows where LLM judgment ends and Seoul availability." style="text;html=1;whiteSpace=wrap;fontSize=15.5;align=left;verticalAlign=top;fontColor=#495057;" vertex="1" parent="1">
-<mxGeometry x="20" y="50" width="980" height="26" as="geometry" />
+<mxCell id="t2" value="Core AWS services &amp; open-source tools mapped to the four pillars (2026-12). Color marks who decides at query time." style="text;html=1;whiteSpace=wrap;fontSize=15.5;align=left;verticalAlign=top;fontColor=#495057;" vertex="1" parent="1">
+<mxGeometry x="20" y="50" width="900" height="24" as="geometry" />
 </mxCell>
-<mxCell id="leg" value="&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; deterministic&lt;/font&gt; &amp;nbsp;&amp;nbsp;&amp;nbsp; &lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; model decides&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#6741D9&quot;&gt;&lt;b&gt;[person]&lt;/b&gt; steward gate&lt;/font&gt; &amp;nbsp; &lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;[No Seoul]&lt;/b&gt; not in ap-northeast-2&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#adb5bd;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="1004" y="14" width="396" height="66" as="geometry" />
+<mxCell id="leg" value="&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; deterministic&lt;/font&gt; &amp;nbsp;&amp;nbsp; &lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; model decides&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#6741D9&quot;&gt;&lt;b&gt;[steward]&lt;/b&gt; human gate&lt;/font&gt; &amp;nbsp; &lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;[No Seoul]&lt;/b&gt; not in ap-northeast-2&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#adb5bd;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="950" y="14" width="410" height="62" as="geometry" />
 </mxCell>
-<mxCell id="p1" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#ced4da;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="20" y="102" width="1380" height="176" as="geometry" />
+<mxCell id="p1" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#ced4da;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="20" y="96" width="1340" height="154" as="geometry" />
 </mxCell>
-<mxCell id="p1h" value="PILLAR 1 — CATALOG &amp;amp; BUSINESS CONTEXT (Discovery &amp;amp; Governance)" style="text;html=1;whiteSpace=wrap;fontSize=16;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
-<mxGeometry x="36" y="112" width="700" height="24" as="geometry" />
+<mxCell id="p1h" value="PILLAR 1 — CATALOG &amp;amp; BUSINESS CONTEXT (Discovery &amp;amp; Governance)" style="text;html=1;whiteSpace=wrap;fontSize=15.5;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="36" y="106" width="700" height="24" as="geometry" />
 </mxCell>
-<mxCell id="gdc_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#8C4FFF;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="36" y="146" width="444" height="116" as="geometry" />
+<mxCell id="gdc_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#8C4FFF;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="36" y="138" width="428" height="96" as="geometry" />
 </mxCell>
-<mxCell id="gdc" value="&lt;b&gt;AWS Glue Data Catalog (2026-11 GA)&lt;/b&gt;&lt;br&gt;Auto-discovery, Glossaries, Forms, Ref Links&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; GetAsset / SearchAssets (Seoul OK)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;Feeds AWS Context directly (glue:SendMetadata)&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.glue_data_catalog;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="52" y="180" width="48" height="48" as="geometry" />
+<mxCell id="gdc" value="&lt;b&gt;AWS Glue Data Catalog (2026-11 GA)&lt;/b&gt;&lt;br&gt;Auto-discovery, glossaries, forms, ref links&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; GetAsset / SearchAssets (Seoul OK)&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.glue_data_catalog;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxGeometry x="52" y="162" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="sm_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#01A88D;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="498" y="146" width="448" height="116" as="geometry" />
+<mxCell id="sm_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#01A88D;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="484" y="138" width="434" height="96" as="geometry" />
 </mxCell>
-<mxCell id="sm" value="&lt;b&gt;SageMaker Unified Studio / Catalog&lt;/b&gt;&lt;br&gt;DataZone-backed domains, OpenLineage, Cedar&lt;br&gt;&lt;font color=&quot;#6741D9&quot;&gt;&lt;b&gt;[person]&lt;/b&gt; publish/subscribe + AI metadata (Seoul OK)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;COA creates DataZone project (scans Glue GetTables)&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sagemaker;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="514" y="180" width="48" height="48" as="geometry" />
+<mxCell id="sm" value="&lt;b&gt;SageMaker Unified Studio / Catalog&lt;/b&gt;&lt;br&gt;DataZone domains, publish/subscribe, OpenLineage&lt;br&gt;&lt;font color=&quot;#6741D9&quot;&gt;&lt;b&gt;[steward]&lt;/b&gt; enterprise governance (Seoul OK)&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sagemaker;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxGeometry x="500" y="162" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="lf_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#DD344C;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="964" y="146" width="420" height="116" as="geometry" />
+<mxCell id="lf_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#DD344C;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="938" y="138" width="406" height="96" as="geometry" />
 </mxCell>
-<mxCell id="lf" value="&lt;b&gt;AWS Lake Formation &amp;amp; IAM Identity Center&lt;/b&gt;&lt;br&gt;Table / column / row-level access control&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; enforces caller permissions at engine&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;Required for TIP end-user authorization&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lake_formation;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="980" y="180" width="48" height="48" as="geometry" />
+<mxCell id="lf" value="&lt;b&gt;Lake Formation &amp;amp; IAM Identity Center&lt;/b&gt;&lt;br&gt;Table / column / row authorization&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; enforces end-user TIP at engine&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lake_formation;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxGeometry x="954" y="162" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="p2" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#ced4da;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="20" y="294" width="1380" height="178" as="geometry" />
+<mxCell id="p2" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#ced4da;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="20" y="266" width="1340" height="154" as="geometry" />
 </mxCell>
-<mxCell id="p2h" value="PILLAR 2 — SEMANTIC LAYER &amp;amp; STRUCTURED QUERY (Aggregations: Q1)" style="text;html=1;whiteSpace=wrap;fontSize=16;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
-<mxGeometry x="36" y="304" width="750" height="24" as="geometry" />
+<mxCell id="p2h" value="PILLAR 2 — SEMANTIC LAYER &amp;amp; STRUCTURED QUERY (Aggregation: Q1)" style="text;html=1;whiteSpace=wrap;fontSize=15.5;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="36" y="276" width="700" height="24" as="geometry" />
 </mxCell>
-<mxCell id="dbt_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="36" y="338" width="444" height="118" as="geometry" />
+<mxCell id="dbt_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="36" y="308" width="646" height="96" as="geometry" />
 </mxCell>
-<mxCell id="dbt" value="&lt;b&gt;dbt MetricFlow on Amazon Redshift&lt;/b&gt;&lt;br&gt;Open-source SQL compiler (no managed AWS svc)&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; Build: steward YAML | Query: deterministic SQL&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;Strongest Q1 reproducibility guarantee&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.redshift;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="52" y="372" width="48" height="48" as="geometry" />
+<mxCell id="dbt" value="&lt;b&gt;dbt MetricFlow on Amazon Redshift (Open Source)&lt;/b&gt;&lt;br&gt;Compiles steward-approved YAML metrics into deterministic SQL&lt;br&gt;(no AWS-managed metric compiler yet)&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; strongest reproducibility for finance-grade aggregations (Q1)&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.redshift;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxGeometry x="54" y="332" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="bks_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="498" y="338" width="448" height="118" as="geometry" />
+<mxCell id="bks_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="702" y="308" width="642" height="96" as="geometry" />
 </mxCell>
-<mxCell id="bks" value="&lt;b&gt;Bedrock KB Structured (Redshift / Glue)&lt;/b&gt;&lt;br&gt;Up to 50 tables + 10 best-effort curated SQL examples&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; rewrites SQL on every query; single KB cred&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#E03131&quot;&gt;Seoul OK, but auto cross-region inference (non-geo)&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="514" y="372" width="48" height="48" as="geometry" />
+<mxCell id="bks" value="&lt;b&gt;Amazon Bedrock Knowledge Bases — Structured Retrieval (Redshift / Glue)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; generates SQL per query using curated SQL hints; single KB credential&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#E03131&quot;&gt;Seoul supported, but automatic cross-region inference applies&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxGeometry x="720" y="332" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="qk_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="964" y="338" width="420" height="118" as="geometry" />
+<mxCell id="p3" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#ced4da;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="20" y="436" width="1340" height="174" as="geometry" />
 </mxCell>
-<mxCell id="qk" value="&lt;b&gt;AWS Quick Topics (BI &amp;amp; Generative BI)&lt;/b&gt;&lt;br&gt;Human-curated table joins &amp;amp; topic instructions&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; chat agent writes SQL per question&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#E03131&quot;&gt;Seoul: Generative BI only (agent features off)&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.quicksight;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="980" y="372" width="48" height="48" as="geometry" />
+<mxCell id="p3h" value="PILLAR 3 — ONTOLOGY, VKG &amp;amp; MANAGED CONTEXT GRAPH (Relations &amp;amp; Rules: Q2, Q3)" style="text;html=1;whiteSpace=wrap;fontSize=15.5;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="36" y="446" width="860" height="24" as="geometry" />
 </mxCell>
-<mxCell id="p3" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#ced4da;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="20" y="488" width="1380" height="214" as="geometry" />
+<mxCell id="coa_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#6741D9;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="36" y="478" width="646" height="116" as="geometry" />
 </mxCell>
-<mxCell id="p3h" value="PILLAR 3 — ONTOLOGY, VKG &amp;amp; MANAGED CONTEXT GRAPH (Relations &amp;amp; Rules: Q2, Q3)" style="text;html=1;whiteSpace=wrap;fontSize=16;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
-<mxGeometry x="36" y="498" width="860" height="24" as="geometry" />
+<mxCell id="coa" value="&lt;b&gt;COA v0.4.0 (Open-Source Reference, 17 CDK Stacks)&lt;/b&gt;&lt;br&gt;OWL + R2RML + Ontop VKG (Athena) + Runtime SHACL (Rules store)&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;Tier 1 fast path: 0 LLM&lt;/b&gt;&lt;/font&gt; | &lt;font color=&quot;#D9480F&quot;&gt;Tier 2/3/Hybrid: LLM&lt;/font&gt; | Self-deploy (~$1.6k/mo idle)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock_agentcore;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxGeometry x="54" y="512" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="coa_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#6741D9;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
-<mxGeometry x="36" y="532" width="668" height="154" as="geometry" />
+<mxCell id="ctx_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#D9480F;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="702" y="478" width="642" height="116" as="geometry" />
 </mxCell>
-<mxCell id="coa" value="&lt;b&gt;COA v0.4.0 (Context Ontology Accelerator — Apache-2.0, 17 CDK stacks)&lt;/b&gt;&lt;br&gt;Generates OWL + R2RML + SHACL; Ontop VKG over Athena; Cognito JWT + Cedar&lt;br&gt;&lt;font color=&quot;#6741D9&quot;&gt;&lt;b&gt;Build:&lt;/b&gt; steward approves catalog &amp;amp; proposal&lt;/font&gt; (same-source FKs ride along!)&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;Query:&lt;/b&gt; Tier 1 fast path = 0 LLM&lt;/font&gt; | &lt;font color=&quot;#D9480F&quot;&gt;Tier 2/3/Deep/Hybrid = LLM router + writers&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;Runtime SHACL from Rules store only | Idle ~$1,600/mo (us-east-1) | Self-deploy&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock_agentcore;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="54" y="584" width="48" height="48" as="geometry" />
+<mxCell id="ctx" value="&lt;b&gt;AWS Context (2026-12 GA)&lt;/b&gt; &amp;nbsp;&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;[No Seoul: 3 regions]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Managed Neptune context graph + Glue / KB / Snowflake &amp;amp; Databricks (preview)&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;Default auto-publish &amp;amp; LLM SQL&lt;/font&gt; | &lt;font color=&quot;#1864AB&quot;&gt;TIP engine auth + ExecuteSql verify&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.neptune;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxGeometry x="720" y="512" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="ctx_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#D9480F;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
-<mxGeometry x="724" y="532" width="660" height="154" as="geometry" />
+<mxCell id="p4" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#ced4da;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="20" y="626" width="1340" height="168" as="geometry" />
 </mxCell>
-<mxCell id="ctx" value="&lt;b&gt;AWS Context (2026-12-01 GA)&lt;/b&gt; &amp;nbsp;&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;[No Seoul: us-east-1/west-2/eu-west-1]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Managed Neptune Analytics context graph + Glue/KB/Snowflake/Databricks(preview)&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;Build:&lt;/b&gt; default policy auto-publishes imports, extraction &amp;amp; ER&lt;/font&gt;; &lt;font color=&quot;#6741D9&quot;&gt;grounding/traces wait&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;Query:&lt;/b&gt; AgenticRetrieve LLM writes SQL (50-row cap)&lt;/font&gt;; &lt;font color=&quot;#1864AB&quot;&gt;verify via ExecuteSql (Glue)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;SHACL = prompt text only (not executed) | TIP enforces engine auth | $0.04/unit&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.neptune;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="742" y="584" width="48" height="48" as="geometry" />
+<mxCell id="p4h" value="PILLAR 4 — GRAPH STORAGE &amp;amp; UNSTRUCTURED GRAPHRAG BRIDGE (Q2 notes, Q4)" style="text;html=1;whiteSpace=wrap;fontSize=15.5;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="36" y="636" width="880" height="24" as="geometry" />
 </mxCell>
-<mxCell id="p4" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#ced4da;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="20" y="718" width="1380" height="198" as="geometry" />
+<mxCell id="nep_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#C925D1;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="36" y="668" width="646" height="110" as="geometry" />
 </mxCell>
-<mxCell id="p4h" value="PILLAR 4 — GRAPH STORAGE FOUNDATION &amp;amp; UNSTRUCTURED GRAPHRAG BRIDGE (Q2 notes, Q4)" style="text;html=1;whiteSpace=wrap;fontSize=16;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
-<mxGeometry x="36" y="728" width="920" height="24" as="geometry" />
+<mxCell id="nep" value="&lt;b&gt;Amazon Neptune DB &amp;amp; Analytics (Seoul OK)&lt;/b&gt;&lt;br&gt;&lt;b&gt;Key Constraints:&lt;/b&gt; (1) LPG/RDF query split (2) 1 fixed-dim vector index&lt;br&gt;(3) Cluster/graph-level IAM (4) No built-in OWL reasoner" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.neptune;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxGeometry x="54" y="699" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="nep_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#C925D1;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="36" y="762" width="710" height="138" as="geometry" />
+<mxCell id="gr_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#E03131;fillColor=#FFF5F5;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+<mxGeometry x="702" y="668" width="642" height="110" as="geometry" />
 </mxCell>
-<mxCell id="nep" value="&lt;b&gt;Amazon Neptune Database &amp;amp; Neptune Analytics (Seoul OK)&lt;/b&gt;&lt;br&gt;&lt;b&gt;4 Physical Constraints shaping upper layers:&lt;/b&gt;&lt;br&gt;1. Model/query separation (no cross-model SPARQL/openCypher; Analytics = openCypher only)&lt;br&gt;2. Vector index: 1 fixed-dim index per Analytics graph, non-atomic updates (none in DB)&lt;br&gt;3. IAM boundary = cluster / graph (no graph-label IAM) &amp;nbsp; 4. No built-in OWL reasoner" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.neptune;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="54" y="806" width="48" height="48" as="geometry" />
-</mxCell>
-<mxCell id="gr_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#E03131;fillColor=#FFF5F5;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
-<mxGeometry x="766" y="762" width="618" height="138" as="geometry" />
-</mxCell>
-<mxCell id="gr" value="&lt;b&gt;Unstructured GraphRAG (Detailed in Complete GraphRAG Guide)&lt;/b&gt;&lt;br&gt;&lt;b&gt;Bedrock KB GraphRAG:&lt;/b&gt; S3 -&gt; locked 5-step pipeline &lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;[No Seoul, 7 regions]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;graphrag-toolkit:&lt;/b&gt; lexical-graph (v3.21.1) + BYOKG-RAG (v3.21.0)&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; Unverified extraction at build end; ranked top-k (not counts)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;Used by COA Tier 3 (lexical-graph 3.21.0) &amp;amp; standalone document pipelines&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
-<mxGeometry x="784" y="806" width="48" height="48" as="geometry" />
+<mxCell id="gr" value="&lt;b&gt;Unstructured GraphRAG (Covered in Part 3)&lt;/b&gt;&lt;br&gt;&lt;b&gt;Bedrock KB GraphRAG&lt;/b&gt; &lt;font color=&quot;#E03131&quot;&gt;[No Seoul]&lt;/font&gt; &amp;amp; &lt;b&gt;graphrag-toolkit&lt;/b&gt; (lexical-graph / BYOKG-RAG)&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; Unverified text extraction; ranked evidence (never exact counts)&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxGeometry x="720" y="699" width="48" height="48" as="geometry" />
 </mxCell>
 </root>
 </mxGraphModel>

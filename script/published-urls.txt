@@ -11,6 +11,7 @@
 /insights/data-architecture/2026/07/27/ai-ready-data-semantic-layer-knowledge-graph.html
 /insights/data-architecture/2026/12/15/aws-ai-ready-data-catalog-semantic-layer-context.html
 /insights/data-architecture/2026/12/15/aws-semantic-layer-graphrag-internals.html
+/insights/data-architecture/2026/12/20/knowledge-graph-and-graphrag-complete-guide.html
 /paper%20reviews/finetuning/2022/12/15/constitutional-ai-harmlessness-from-ai-feedback.html
 /paper%20reviews/finetuning/2023/05/23/qlora-efficient-finetuning-of-quantized-llms.html
 /paper%20reviews/finetuning/2023/05/29/direct-preference-optimization-your-language-model-is-secretly-a-reward-model.html

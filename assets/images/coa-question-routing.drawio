@@ -1,138 +1,138 @@
 <mxfile host="drawio">
 <diagram id="coa_route" name="COA Question Routing">
-<mxGraphModel dx="1440" dy="860" grid="0" gridSize="10" guides="1" page="0" pageScale="1" background="#FFFFFF" math="0" shadow="0">
+<mxGraphModel dx="1380" dy="790" grid="0" gridSize="10" guides="1" page="0" pageScale="1" background="#FFFFFF" math="0" shadow="0">
 <root>
 <mxCell id="0" />
 <mxCell id="1" parent="0" />
-<mxCell id="title1" value="&lt;b&gt;COA v0.4.0 Query Routing: Fast Path, Classifier &amp;amp; Five Serving Paths&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontSize=25;align=left;verticalAlign=top;fontColor=#212529;" vertex="1" parent="1">
-<mxGeometry x="20" y="14" width="1080" height="34" as="geometry" />
+<mxCell id="title1" value="&lt;b&gt;COA Query Routing: Fast Path, Classifier &amp;amp; Five Serving Paths&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontSize=24;align=left;verticalAlign=top;fontColor=#212529;" vertex="1" parent="1">
+<mxGeometry x="20" y="14" width="1100" height="34" as="geometry" />
 </mxCell>
-<mxCell id="title2" value="Verified from commit 9318d98 (route.py, classifier.py, athena.py, synthesizer.py, hybrid/engine.py). Path choice moves the query-time boundary." style="text;html=1;whiteSpace=wrap;fontSize=15;align=left;verticalAlign=top;fontColor=#495057;" vertex="1" parent="1">
-<mxGeometry x="20" y="50" width="1340" height="26" as="geometry" />
+<mxCell id="title2" value="How COA routes each question type and where LLM judgment ends along each path." style="text;html=1;whiteSpace=wrap;fontSize=15;align=left;verticalAlign=top;fontColor=#495057;" vertex="1" parent="1">
+<mxGeometry x="20" y="50" width="1100" height="24" as="geometry" />
 </mxCell>
-<mxCell id="usr" value="&lt;b&gt;Question&lt;/b&gt;&lt;br&gt;+ Cognito JWT" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.user;strokeColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=4;" vertex="1" parent="1">
-<mxGeometry x="36" y="367" width="48" height="48" as="geometry" />
+<mxCell id="usr" value="&lt;b&gt;Question&lt;/b&gt;&lt;br&gt;+ Cognito JWT" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.user;strokeColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=5;" vertex="1" parent="1">
+<mxGeometry x="34" y="340" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="rtr" value="&lt;b&gt;Router (Context Manager)&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code] Fast Path Check&lt;/b&gt;&lt;/font&gt;&lt;br&gt;1 exact/synonym metric match (sim &gt;= 0.88),&lt;br&gt;no extra words (or explicit dimensions),&lt;br&gt;no related documents -&gt; &lt;b&gt;0 LLM calls&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM] Haiku 5.5 Classifier&lt;/b&gt;&lt;/font&gt;&lt;br&gt;All other queries; default sampling params&lt;br&gt;(same text can pick another path).&lt;br&gt;Pin critical flows via &lt;b&gt;tierOverride&lt;/b&gt;." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#343a40;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
-<mxGeometry x="142" y="236" width="262" height="310" as="geometry" />
+<mxCell id="rtr" value="&lt;b&gt;Context Manager Router&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code] Fast Path&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Exact/synonym metric match,&lt;br&gt;no doc needed -&gt; &lt;b&gt;0 LLM&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM] Haiku Classifier&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Routes all other queries.&lt;br&gt;Pin KPIs with &lt;b&gt;tierOverride&lt;/b&gt;." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#343a40;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="136" y="224" width="242" height="280" as="geometry" />
 </mxCell>
-<mxCell id="t1" value="&lt;b&gt;Tier 1: Governed Metric (Q1)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; Runs stored Athena SQL verbatim (0 LLM on fast path / tierOverride: 1)&lt;/font&gt;&lt;br&gt;Confidence 1.0 | Fragment metrics = English only | Check &lt;b&gt;trace.truncated&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="454" y="104" width="502" height="108" as="geometry" />
+<mxCell id="t1" value="&lt;b&gt;Tier 1: Governed Metric (Q1)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; Runs stored Athena SQL verbatim (0 LLM on fast path / tierOverride: 1)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="432" y="100" width="470" height="96" as="geometry" />
 </mxCell>
-<mxCell id="t2" value="&lt;b&gt;Tier 2: Structured Query (Q2)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; Mapped-class gate (R2RML only; blocks silent unmapped 0-row failures)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; nl_to_sql_first (Sonnet 5) -&gt; fallback Ontop SPARQL-&gt;SQL -&gt; SQL agent&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="454" y="226" width="502" height="108" as="geometry" />
+<mxCell id="t2" value="&lt;b&gt;Tier 2: Structured Query (Q2)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;[code]&lt;/font&gt; R2RML mapped-class gate -&gt; &lt;font color=&quot;#D9480F&quot;&gt;[LLM]&lt;/font&gt; NL-to-SQL or Ontop SPARQL" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="432" y="210" width="470" height="96" as="geometry" />
 </mxCell>
-<mxCell id="t3" value="&lt;b&gt;Tier 3: Lexical Graph Documents&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; topic_beam (graphrag-toolkit 3.21.0) on Neptune + OpenSearch&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; Synthesizes answer from ranked statements (top-k, not full counts)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="454" y="348" width="502" height="108" as="geometry" />
+<mxCell id="t3" value="&lt;b&gt;Tier 3: Lexical Graph Docs&lt;/b&gt;&lt;br&gt;graphrag-toolkit topic_beam over Neptune + OpenSearch (ranked top-k)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="432" y="320" width="470" height="96" as="geometry" />
 </mxCell>
-<mxCell id="t4" value="&lt;b&gt;Deep Reasoning (Agent Loop)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; Iterates SQL + document retrieval (110s / 5-step budget; SSE/MCP)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;Warning:&lt;/b&gt; Synthesizer truncates SQL rows at default 20 rows silently&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="454" y="470" width="502" height="108" as="geometry" />
+<mxCell id="t4" value="&lt;b&gt;Deep Reasoning (Agent Loop)&lt;/b&gt;&lt;br&gt;Iterative SQL + document retrieval for complex multi-step questions" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="432" y="430" width="470" height="96" as="geometry" />
 </mxCell>
-<mxCell id="t5" value="&lt;b&gt;Hybrid (SQL Filter -&gt; Doc Yes/No)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt; Candidate ID SQL (&lt;=1,000 rows) -&gt; per-doc yes/no (&lt;=300 docs)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; Counts confirmed matches deterministically (&quot;at least&quot; if &gt;300)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#6741D9;fillColor=#F3F0FF;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="454" y="592" width="502" height="108" as="geometry" />
+<mxCell id="t5" value="&lt;b&gt;Hybrid (SQL Filter -&gt; Doc Check)&lt;/b&gt;&lt;br&gt;SQL narrows candidates -&gt; LLM checks each note -&gt; deterministic code counts" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#6741D9;fillColor=#F3F0FF;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="432" y="540" width="470" height="96" as="geometry" />
 </mxCell>
-<mxCell id="fw" value="&lt;b&gt;SQL Firewall + Cedar&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt;&lt;/font&gt; SELECT only; blocks&lt;br&gt;information_schema; enforces&lt;br&gt;table/column lists on restricted&lt;br&gt;profiles (Cognito JWT)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="1014" y="114" width="210" height="152" as="geometry" />
+<mxCell id="fw" value="&lt;b&gt;SQL Firewall + Cedar&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;[code]&lt;/font&gt; SELECT-only;&lt;br&gt;blocks cross-namespace;&lt;br&gt;enforces profile allow/deny" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="960" y="108" width="200" height="134" as="geometry" />
 </mxCell>
-<mxCell id="ath" value="&lt;b&gt;Athena&lt;/b&gt;&lt;br&gt;Shared runtime role&lt;br&gt;Auto LIMIT 1000" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.athena;strokeColor=#ffffff;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=4;" vertex="1" parent="1">
-<mxGeometry x="1306" y="166" width="48" height="48" as="geometry" />
+<mxCell id="ath" value="&lt;b&gt;Athena&lt;/b&gt;&lt;br&gt;Shared role&lt;br&gt;Auto LIMIT 1000" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.athena;strokeColor=#ffffff;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=5;" vertex="1" parent="1">
+<mxGeometry x="1244" y="152" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="sh" value="&lt;b&gt;Runtime SHACL (pyshacl)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt;&lt;/font&gt; Validates result rows&lt;br&gt;from Rules store &lt;b&gt;latest/&lt;/b&gt; only&lt;br&gt;(skips Tier 1; ~296-row cap&lt;br&gt;per cross-field rule)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="1014" y="306" width="210" height="152" as="geometry" />
+<mxCell id="sh" value="&lt;b&gt;Runtime SHACL&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;[code]&lt;/font&gt; Validates rows&lt;br&gt;using published Rules store&lt;br&gt;(skips Tier 1 metrics)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="960" y="290" width="200" height="134" as="geometry" />
 </mxCell>
-<mxCell id="ontop" value="&lt;b&gt;Ontop 5.5.0&lt;/b&gt;&lt;br&gt;SPARQL -&gt; SQL&lt;br&gt;(no data, H2 DDL)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecs;strokeColor=#ffffff;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=4;" vertex="1" parent="1">
-<mxGeometry x="1306" y="466" width="48" height="48" as="geometry" />
+<mxCell id="ontop" value="&lt;b&gt;Ontop 5.5.0&lt;/b&gt;&lt;br&gt;SPARQL -&gt; SQL&lt;br&gt;(virtual KG)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecs;strokeColor=#ffffff;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=5;" vertex="1" parent="1">
+<mxGeometry x="1244" y="444" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="nep" value="&lt;b&gt;Neptune + OS&lt;/b&gt;&lt;br&gt;Lexical graph &amp;amp;&lt;br&gt;topic vectors" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.neptune;strokeColor=#ffffff;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=4;" vertex="1" parent="1">
-<mxGeometry x="1096" y="594" width="48" height="48" as="geometry" />
+<mxCell id="nep" value="&lt;b&gt;Neptune + OS&lt;/b&gt;&lt;br&gt;Lexical graph&lt;br&gt;&amp;amp; vectors" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.neptune;strokeColor=#ffffff;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=5;" vertex="1" parent="1">
+<mxGeometry x="1036" y="548" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="usr" target="rtr">
+<mxCell id="e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="usr" target="rtr">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.15;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t1">
+<mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.14;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t1">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t2">
+<mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.34;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t2">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.55;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t3">
+<mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.54;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t3">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t4">
+<mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.74;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t4">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.9;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t5">
+<mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.9;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="rtr" target="t5">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="ef1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="t1" target="fw">
+<mxCell id="ef1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="t1" target="fw">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="ef2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.55;entryDx=0;entryDy=0;" edge="1" parent="1" source="t2" target="fw">
+<mxCell id="ef2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.55;entryDx=0;entryDy=0;" edge="1" parent="1" source="t2" target="fw">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="ef4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="t4" target="fw">
+<mxCell id="ef4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="t4" target="fw">
 <mxGeometry relative="1" as="geometry">
 <Array as="points">
-<mxPoint x="986" y="497" />
-<mxPoint x="986" y="236" />
+<mxPoint x="932" y="454" />
+<mxPoint x="932" y="215" />
 </Array>
 </mxGeometry>
 </mxCell>
-<mxCell id="ef5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.92;entryDx=0;entryDy=0;" edge="1" parent="1" source="t5" target="fw">
+<mxCell id="ef5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.92;entryDx=0;entryDy=0;" edge="1" parent="1" source="t5" target="fw">
 <mxGeometry relative="1" as="geometry">
 <Array as="points">
-<mxPoint x="996" y="619" />
-<mxPoint x="996" y="254" />
+<mxPoint x="942" y="564" />
+<mxPoint x="942" y="232" />
 </Array>
 </mxGeometry>
 </mxCell>
-<mxCell id="eo" value="SPARQL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.78;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t2" target="ontop">
+<mxCell id="eo" value="SPARQL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.78;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t2" target="ontop">
 <mxGeometry relative="1" as="geometry">
 <Array as="points">
-<mxPoint x="978" y="310" />
-<mxPoint x="978" y="490" />
+<mxPoint x="924" y="285" />
+<mxPoint x="924" y="468" />
 </Array>
 <mxPoint x="110" y="-12" as="offset" />
 </mxGeometry>
 </mxCell>
-<mxCell id="ea" value="SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="fw" target="ath">
+<mxCell id="ea" value="SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="fw" target="ath">
 <mxGeometry relative="1" as="geometry">
 <mxPoint x="0" y="-14" as="offset" />
 </mxGeometry>
 </mxCell>
-<mxCell id="esh" value="rows" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.8;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ath" target="sh">
+<mxCell id="esh" value="rows" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.8;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ath" target="sh">
 <mxGeometry relative="1" as="geometry">
 <Array as="points">
-<mxPoint x="1264" y="204" />
-<mxPoint x="1264" y="382" />
+<mxPoint x="1196" y="190" />
+<mxPoint x="1196" y="357" />
 </Array>
-<mxPoint x="0" y="-16" as="offset" />
+<mxPoint x="-20" y="12" as="offset" />
 </mxGeometry>
 </mxCell>
-<mxCell id="en3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="t3" target="nep">
+<mxCell id="en3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="t3" target="nep">
 <mxGeometry relative="1" as="geometry">
 <Array as="points">
-<mxPoint x="970" y="402" />
-<mxPoint x="970" y="611" />
+<mxPoint x="916" y="368" />
+<mxPoint x="916" y="565" />
 </Array>
 </mxGeometry>
 </mxCell>
-<mxCell id="en4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.78;exitDx=0;exitDy=0;entryX=0;entryY=0.65;entryDx=0;entryDy=0;" edge="1" parent="1" source="t4" target="nep">
+<mxCell id="en4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.78;exitDx=0;exitDy=0;entryX=0;entryY=0.65;entryDx=0;entryDy=0;" edge="1" parent="1" source="t4" target="nep">
 <mxGeometry relative="1" as="geometry">
 <Array as="points">
-<mxPoint x="970" y="554" />
-<mxPoint x="970" y="625" />
+<mxPoint x="916" y="505" />
+<mxPoint x="916" y="579" />
 </Array>
 </mxGeometry>
 </mxCell>
 <mxCell id="qbl" value="" style="endArrow=none;html=1;strokeColor=#E03131;strokeWidth=2;dashed=1;dashPattern=8 6;" edge="1" parent="1">
 <mxGeometry relative="1" as="geometry">
-<mxPoint x="20" y="742" as="sourcePoint" />
-<mxPoint x="1420" y="742" as="targetPoint" />
+<mxPoint x="20" y="678" as="sourcePoint" />
+<mxPoint x="1360" y="678" as="targetPoint" />
 </mxGeometry>
 </mxCell>
-<mxCell id="qbt" value="&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;Query-Time Stochastic Boundary:&lt;/b&gt;&lt;/font&gt; &lt;b&gt;Tier 1 fast path:&lt;/b&gt; none (0 LLM) | &lt;b&gt;Tier 2:&lt;/b&gt; right after final SQL/SPARQL | &lt;b&gt;Tier 3 &amp;amp; Deep Reasoning:&lt;/b&gt; after answer synthesis (20-row cap) | &lt;b&gt;Hybrid:&lt;/b&gt; after per-document yes/no (counts are deterministic code). Always verify numeric answers against &lt;b&gt;queryUsed&lt;/b&gt;." style="text;html=1;whiteSpace=wrap;fontSize=15;align=left;verticalAlign=top;fontColor=#343a40;" vertex="1" parent="1">
-<mxGeometry x="20" y="754" width="1400" height="76" as="geometry" />
+<mxCell id="qbt" value="&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;Query-Time Boundary:&lt;/b&gt;&lt;/font&gt; &lt;b&gt;Tier 1 fast path:&lt;/b&gt; none (0 LLM) | &lt;b&gt;Tier 2:&lt;/b&gt; after final SQL/SPARQL | &lt;b&gt;Tier 3 &amp;amp; Deep Reasoning:&lt;/b&gt; after answer synthesis (verify numbers via &lt;b&gt;queryUsed&lt;/b&gt;) | &lt;b&gt;Hybrid:&lt;/b&gt; after per-doc yes/no check." style="text;html=1;whiteSpace=wrap;fontSize=15;align=left;verticalAlign=top;fontColor=#343a40;" vertex="1" parent="1">
+<mxGeometry x="20" y="692" width="1340" height="68" as="geometry" />
 </mxCell>
 </root>
 </mxGraphModel>
