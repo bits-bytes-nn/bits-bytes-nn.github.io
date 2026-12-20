@@ -25,7 +25,7 @@ translation_id: ai-ready-data-semantic-layer-knowledge-graph
 - Two questions clarify almost every architecture choice: whether a human or executable check has verified the knowledge (verification), and where the LLM's last output-changing decision ends—along with how narrow its choice space is there (the stochastic boundary).
 - A live question starts in the catalog for schema linking, then branches by type: aggregations go to semantic-layer compilation, relationships and rule checks go to mapped KGs / OBDA / SHACL, and text-only clues or corpus summaries go to GraphRAG after structured filtering narrows the scope.
 
-*Reading guide: For the conceptual big picture, read sections 1–4 and 7–8 first, then revisit sections 5–6 and the OBDA walkthrough in section 7 whenever you want the formal mechanics.*
+*Reading guide: For the conceptual big picture, read sections 1–4 and 7–8 first, then revisit sections 5–6 whenever you want the formal OWL/SHACL and OBDA rewriting mechanics.*
 
 ## 1. Why schema-only agents stumble on enterprise data
 
@@ -119,6 +119,8 @@ First, **knowledge graphs split into two very different branches depending on ho
 
 Second, **ontologies and semantic layers rest on opposite logical assumptions.** OWL assumes an **Open World** ("unrecorded means unknown," [W3C OWL 2 Primer](https://www.w3.org/TR/owl2-primer/)), whereas SQL, semantic layers, and SHACL assume a **Closed World** ("absent means does not exist"). Emerging standards such as [Apache Ossie](https://ossie.apache.org/updates/ossie-enters-apache-incubator/) (incubating) place both worlds side by side in one open YAML spec.
 
+As you read Sections 3–6, keep two lenses in mind: **verification** (has a human or executable test confirmed this knowledge, or is it an unverified LLM draft?) and the **stochastic boundary** (where is the last point an LLM judgment can alter the answer, and how narrow is its choice space there?). Section 7 pulls those two lenses together into a single decision map.
+
 ## 3. Catalogs and glossaries: the starting line for agent discovery
 
 Before an agent writes a query or selects a metric, it must solve a harder first-mile problem: out of hundreds of warehouse tables, which tables and columns actually apply?
@@ -151,7 +153,7 @@ Traditional catalogs auto-harvest **technical metadata** (table names, column ty
 
 ### Why schema linking matters—and where catalogs stop
 
-Mapping natural-language words to tables, columns, and code values (**schema linking**) is the first bottleneck. Schema linking accounted for 35.2% of failures in [BEAVER v3 (2026)](https://arxiv.org/abs/2409.02038), naturalizing cryptic column names lifted SQL accuracy across real databases ([SNAILS, SIGMOD 2025](https://doi.org/10.1145/3709727)), and actively querying lineage, quality metrics, and glossaries lifted KramaBench table discovery to 88.6% F1—10.7 points above Agentic SQL ([An Agentic Approach to Metadata Reasoning, 2026](https://arxiv.org/abs/2604.20144)).
+Mapping natural-language words to tables, columns, and code values (**schema linking**) is the first bottleneck. For example, when the question *"total paid claim amount by region last quarter"* arrives, the catalog links the SKOS synonym (`Paid Claim Amount` -> `payment.paid_amount`) and lineage (excluding the upstream staging table `claim_raw`, selecting curated `claim` and `payment`) to narrow the eight core tables down to two tables and three business columns (`payment.paid_amount`, `payment.paid_date`, `claim.loss_region`, plus join key `claim_id`). Schema linking accounted for 35.2% of failures in [BEAVER v3 (2026)](https://arxiv.org/abs/2409.02038), naturalizing cryptic column names lifted SQL accuracy across real databases ([SNAILS, SIGMOD 2025](https://doi.org/10.1145/3709727)), and actively querying lineage, quality metrics, and glossaries lifted KramaBench table discovery to 88.6% F1—10.7 points above Agentic SQL ([An Agentic Approach to Metadata Reasoning, 2026](https://arxiv.org/abs/2604.20144)).
 
 Yet catalogs leave three gaps open: they cannot prevent join fan-out (fan traps), their prose hints still leave SQL generation stochastic, and they know nothing about relationships inside unstructured adjuster notes. Semantic layers, ontologies, and knowledge graphs fill those three gaps.
 
@@ -177,7 +179,7 @@ models:
     semantic_model:
       enabled: true
       name: payment
-    agg_time_dimension: paid_date
+      agg_time_dimension: paid_date
     columns:
       - name: payment_id
         entity:
@@ -273,7 +275,7 @@ Its twin is the **chasm trap** ([SAP BusinessObjects](https://help.sap.com/docs/
 | **Naive join** (`claim ⋈ policy ⋈ coverage`) | `2 × 3 = 6 rows` | 6M KRW (3x actual 2M) | 60M KRW (2x actual 30M) |
 | **Separate satellite CTEs** (joined to `policy` spine) | `1 row` | 2M KRW (exact) | 30M KRW (exact) |
 
-Compiling each metric in its own satellite CTE eliminates both traps structurally. Models must also declare **additivity**—additive `paid_amount`, semi-additive month-end reserves, and non-additive loss ratios ([Kimball Group](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/)).
+Compiling each metric in its own satellite CTE eliminates both traps structurally. Models must also declare **additivity**—additive `paid_amount`, semi-additive month-end reserves, and non-additive loss ratios ([Kimball Group](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/)). For example, if the Seoul branch has a 40% loss ratio (400M / 1,000M KRW) and the Jeju branch has 100% (100M / 100M KRW), averaging the two ratios gives 70%, whereas the true combined loss ratio is `(400M + 100M) / (1,000M + 100M) = 45.5%`. Declaring the ratio in the semantic model guarantees the compiler always sums numerator and denominator before dividing (`SUM(paid) / SUM(premium)`).
 
 ### Only verified models help, and name selection still needs tests
 
@@ -291,7 +293,11 @@ While a semantic layer governs table aggregations, an **ontology** supplies a sh
 
 ### A 30-second primer on RDF and T-Box, R-Box, A-Box
 
-In Turtle syntax, every fact is an RDF triple (`subject predicate object .`), `@prefix ins: <...>` shortens global IRIs, `a` means `rdf:type`, `;` reuses the subject, and `[ ... ]` creates an anonymous blank node. Description Logic organizes ontology axioms into three boxes ([Krötzsch et al., 2012](https://arxiv.org/abs/1201.4089)): **T-Box** (classes, properties, and constraints), **R-Box** (rules linking properties, such as `claimOf` + `heldBy` -> `claimant`), and **A-Box** (concrete facts).
+In Turtle syntax, every fact is an RDF triple (`subject predicate object .`), `@prefix ins: <...>` shortens global IRIs, `a` means `rdf:type`, `;` reuses the subject, and `[ ... ]` creates an anonymous blank node. Description Logic organizes ontology axioms into three boxes ([Krötzsch et al., 2012](https://arxiv.org/abs/1201.4089)):
+
+- **T-Box (Terminological Box):** The schema layer defining classes, properties, and constraints.
+- **R-Box (Role Box):** Rules linking properties, such as `claimOf` + `heldBy` -> `claimant`.
+- **A-Box (Assertional Box):** Concrete facts about individual entities (`CL00044`, `P00757`, `C0034`).
 
 ```turtle
 @prefix ins:    <https://example.com/insurance#> .
@@ -367,6 +373,8 @@ Running `owlrl` beside `pyshacl` splits responsibilities cleanly: OWL entails `c
 | **Unlicensed driving** | License status (adjuster notes & reports, e.g., `CL09004`) | SHACL check requiring W3C provenance vocabulary ([PROV-O](https://www.w3.org/TR/prov-o/) `prov:wasDerivedFrom`) |
 | **Racing / Intentional act** | Driving purpose & intent (notes) | Evidence passages surfaced by LLM -> adjuster decides |
 
+Below, `ins:LossInPeriodShape` (SHACL-SPARQL) flags loss dates outside the policy period, and `ins:LicenseFindingShape` (property shape) flags extracted license findings missing `prov:wasDerivedFrom`. When no `ins:licenseFinding` triple exists at all, `sh:targetObjectsOf` matches zero target nodes and passes silently—so returning "pending for lack of evidence" must be handled in application logic.
+
 ```turtle
 @prefix ins:  <https://example.com/insurance#> .
 @prefix prov: <http://www.w3.org/ns/prov#> .
@@ -394,11 +402,13 @@ ins:LicenseFindingShape a sh:NodeShape ;
     ] .
 ```
 
-*(Engine note: `<` on `xsd:date` extends SPARQL 1.1's `xsd:dateTime` operator table and runs in `pyshacl`.)* Because SHACL reports violations without writing new facts and clause interpretation remains human work, a sound Q3 answer returns decided checks, pending checks, and verbatim clause and note quotes together.
+*(Engine note: `<` on `xsd:date` extends SPARQL 1.1's `xsd:dateTime` operator table and runs in `pyshacl`.)* Watch out for missing dates: the `SELECT` pattern in `LossInPeriodShape` matches only when `lossDate`, `startDate`, and `endDate` are all present, so a missing date silently passes with zero violations unless paired with an explicit `sh:minCount 1` required-date shape. Because SHACL reports violations without writing new facts and clause interpretation remains human work, a sound Q3 answer returns decided checks, pending checks, and verbatim clause and note quotes together.
 
 ### Scoping with Competency Questions (CQs) and five release gates
 
-Modeling the entire world upfront collapses under maintenance ([Hitzler, 2021](https://cacm.acm.org/research/a-review-of-the-semantic-web-field/)). Modern methodologies ([Grüninger & Fox, 1995](https://eil.mie.utoronto.ca/wp-content/uploads/enterprise-modelling/papers/gruninger-ijcai95.pdf); [eXtreme Design, 2016](https://www.diva-portal.org/smash/get/diva2:1040714/FULLTEXT01.pdf)) scope ontologies like test-driven development (TDD) using **Competency Questions (CQs)** compiled into executable SPARQL unit tests:
+Modeling the entire world upfront collapses under maintenance ([Hitzler, 2021](https://cacm.acm.org/research/a-review-of-the-semantic-web-field/)). Modern methodologies ([Grüninger & Fox, 1995](https://eil.mie.utoronto.ca/wp-content/uploads/enterprise-modelling/papers/gruninger-ijcai95.pdf); [eXtreme Design, 2016](https://www.diva-portal.org/smash/get/diva2:1040714/FULLTEXT01.pdf)) scope ontologies like test-driven development (TDD) using **Competency Questions (CQs)** compiled into executable SPARQL unit tests.
+
+You first fix the exact questions to answer—such as *"Which claims have a loss date outside their policy period?"* (CQ2) or *"Which back-to-back claims for the same policyholder share both a repair shop and an adjuster?"* (CQ3)—and lock each one as an executable SPARQL test over a small fixture:
 
 ```sparql
 # CQ2 unit test: claims with loss date outside policy period (expected: CL09003)
@@ -410,7 +420,15 @@ SELECT ?claim WHERE {
 }
 ```
 
-LLMs speed up vocabulary drafting but struggle with hierarchies and domains/ranges: in [CQ4OE (2026)](https://arxiv.org/abs/2609.26029) class F1 averaged ~60% while hierarchy-closure F1 fell to 16.7% and full CQ axiom coverage was 2.1%, and [Lippolis et al. (ESWC 2025)](https://arxiv.org/abs/2503.05388) found multiple-domain intersection errors ([OOPS!](https://oops.linkeddata.es/catalogue.jsp) P19) as the #1 critical pitfall. Gate every release through five CI stages: (1) curated CQs, (2) LLM draft, (3) five automated checks (RDF syntax, reasoner consistency, OOPS!, CQ SPARQL tests, sample SHACL), (4) human review, and (5) versioned release tags (`2026Q3`).
+LLMs speed up vocabulary drafting but struggle with hierarchies and domains/ranges: in [CQ4OE (2026)](https://arxiv.org/abs/2609.26029) class F1 averaged ~60% while hierarchy-closure F1 fell to 16.7% and full CQ axiom coverage was 2.1%, and [Lippolis et al. (ESWC 2025)](https://arxiv.org/abs/2503.05388) found treating **`rdfs:domain`/`rdfs:range` as validation constraints rather than open-world inference axioms**—specifically multiple-domain intersection ([OOPS!](https://oops.linkeddata.es/catalogue.jsp) P19)—as the #1 critical pitfall:
+
+```turtle
+# Pitfall (OOPS! P19): multiple rdfs:domain axioms infer intersection (Policy ∩ Claim), not union
+ins:hasNote rdfs:domain ins:Policy , ins:Claim .
+# Use owl:unionOf for union semantics, or separate SHACL sh:or for validation
+```
+
+Gate every release through a five-stage release pipeline: (1) curated CQs, (2) LLM draft, (3) numbered automated machine gates 1–5 (RDF syntax, reasoner consistency, OOPS!, CQ SPARQL tests, sample SHACL), (4) human review, and (5) versioned release tags (`2026Q3`).
 
 <a href="/assets/images/ontology-release-gates.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: Ontology release gates. An LLM draft must clear five automated gates plus human review before receiving a release tag; any failure loops back to the draft">
   <img src="/assets/images/ontology-release-gates.png" alt="Flowchart of ontology release gates: curated CQs and an LLM draft pass five automated checks (RDF syntax, reasoner consistency, OOPS! pitfalls, SPARQL CQ tests, SHACL sample checks) and human review before earning a 2026Q3 release tag." />
@@ -478,6 +496,40 @@ SELECT ?other ?d WHERE {
 }
 ```
 
+### Materialized vs. virtual knowledge graphs (OBDA): SQL rewriting, NaVQA and OBQC
+
+The same R2RML mapping can be executed in two ways: loading mapped triples into a graph store (**Materialized KG**), or leaving data in relational tables and translating SPARQL to SQL on the fly (**Virtual KG / OBDA**, [Calvanese et al., 2007](https://doi.org/10.1007/s10817-007-9078-x)):
+
+| Criterion | Materialized KG | Virtual KG (OBDA) |
+|---|---|---|
+| **Data storage** | Separate graph store loaded via R2RML | No copy; queries live relational tables / data lake |
+| **Freshness** | Lags by ETL sync cadence | Live with source tables |
+| **Reasoning & scope** | OWL 2 RL materialization; strong for multi-hop + text KG joins | OWL 2 QL (non-recursive SQL rewriting); ideal for large structured tables |
+| **Representative engines** | Amazon Neptune, GraphDB, RDFox | Ontop (embedded in AWS COA serving layer) |
+
+An OBDA engine expands a query backward over OWL 2 QL axioms (**PerfectRef**), unfolds each branch through R2RML into SQL, and minimizes redundant `UNION` branches. For `Policy(x)` under our insurance axioms (I1 auto policy ⊆ policy, I2 `claimOf` range is policy, I3 `heldBy` domain is policy, I4 every policy has a holder), four branches simplify into two scans—surfacing orphan `policy_id` values present only in `claim`:
+
+```sql
+-- Step 1: Four UNION branches unfolded from PerfectRef via R2RML (using 'AUTO' as in the figure)
+SELECT policy_id FROM policy                                      -- Policy(x)
+UNION SELECT policy_id FROM policy WHERE product = 'AUTO'         -- AutoPolicy(x) -> redundant
+UNION SELECT policy_id FROM claim WHERE policy_id IS NOT NULL     -- claimOf(*, x) -> retained
+UNION SELECT policy_id FROM policy WHERE customer_id IS NOT NULL; -- heldBy(x, *)  -> redundant
+
+-- Step 2: Minimized live SQL
+SELECT policy_id FROM policy
+UNION
+SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
+```
+
+Ontop pre-compiles ontology axioms into its mapping layer (T-mappings) to keep real SQL compact ([Rodríguez-Muro et al., 2013](https://doi.org/10.1007/978-3-642-41335-3_35)).
+
+<a href="/assets/images/perfectref-tree.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: Rewriting tree for Policy(x). Axioms I1, I2 and I3 expand three branches while I4 loops back and terminates; minimization retains only the policy and claim scans">
+  <img src="/assets/images/perfectref-tree.png" alt="Rewriting tree expanding Policy(x) via I1, I2 and I3, terminating at I4, mapped to four UNION SQL SELECTs of which minimization retains policy and claim." />
+</a>
+
+Because unmapped concepts in OBDA silently return zero rows, recent work adds guardrails at two points: **[NaVQA (IJCAI 2026)](https://www.ijcai.org/proceedings/2026/455)** restricts generation *up front* to the active (actually mapped) ontology—cutting multi-hop silent failures by roughly 10x—while **[OBQC (2024)](https://arxiv.org/abs/2405.11706)** runs eight deterministic type-checking rules *after* generation with up to three retries and "I don't know" abstention, lifting accuracy from 42.9% to 72.6% (plus 8% "I don't know").
+
 ### Linking notes safely with provenance (Q2 Step 2)
 
 Because LLM-extracted graphs suffer from schema explosion, fragmentation, and ~1/3 missing entities, keep text links safe with three rules:
@@ -516,37 +568,14 @@ Inside structured Path A, three approaches progressively narrow what the LLM cho
 | Method | What the LLM writes | Pre-execution control / check | Query-time boundary & choice scope |
 |---|---|---|---|
 | **A-1. OBDA (Virtual KG)** | Full SPARQL query | None (unmapped concepts silently return empty) | After writing SPARQL (free-form query) |
-| **A-2. Ontology query control & checking** | Full SPARQL or SQL query | Pre-gen active-ontology scoping (NaVQA below) or post-gen type check & repair (OBQC below) | After last passing query (free-form query) |
+| **A-2. Ontology query control & checking** | Full SPARQL or SQL query | Pre-gen active-ontology scoping (NaVQA, Sec. 6) or post-gen type check & repair (OBQC, Sec. 6) | After last passing query (free-form query) |
 | **A-3. Semantic layer metric compilation** | Governed metric/dimension/filter names | Static validation of names, joins & grain (refuses out-of-scope) | Right after name selection, before SQL (closed list) |
 
-<a href="/assets/images/semantic-layer-vs-graph.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: Three structured paths over the same insurance tables. A-1 lets the LLM write free-form SPARQL, A-2 adds pre-execution checking and retries, and A-3 restricts the LLM to picking governed names while the compiler builds SQL">
-  <img src="/assets/images/semantic-layer-vs-graph.png" alt="Side-by-side flowchart comparing A-1 OBDA, A-2 ontology-checked queries, and A-3 semantic layer compilation over the insurance tables, showing where the query-time stochastic boundary sits." />
+<a href="/assets/images/semantic-layer-vs-graph.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: Three structured paths over the same insurance tables. A-1 lets the LLM write free-form SPARQL, A-2 adds NaVQA active-ontology scoping or OBQC checking and retries, and A-3 restricts the LLM to picking governed names while the compiler builds SQL">
+  <img src="/assets/images/semantic-layer-vs-graph.png" alt="Side-by-side flowchart comparing A-1 OBDA, A-2 ontology-checked queries (NaVQA pre-gen scoping or OBQC validation/retries), and A-3 semantic layer compilation over the insurance tables, showing where the query-time stochastic boundary sits." />
 </a>
 
-#### How OBDA rewrites SPARQL into live SQL—and how NaVQA & OBQC guard it
-
-**OBDA (Ontology-Based Data Access)** answers ontology queries over live relational tables without copying data ([Calvanese et al., 2007](https://doi.org/10.1007/s10817-007-9078-x)). It expands a query backward over OWL 2 QL axioms (**PerfectRef**), unfolds each branch through R2RML into SQL, and minimizes redundant `UNION` branches. For `Policy(x)` under our insurance axioms (I1 auto policy ⊆ policy, I2 `claimOf` range is policy, I5 `heldBy` domain is policy, I6 every policy has a holder), four branches simplify into two scans—surfacing orphan `policy_id` values present only in `claim`:
-
-```sql
--- Step 1: Four UNION branches unfolded from PerfectRef via R2RML (using 'AUTO' as in the figure)
-SELECT policy_id FROM policy                                    -- Policy(x)
-UNION SELECT policy_id FROM policy WHERE product = 'AUTO'       -- AutoPolicy(x) -> redundant
-UNION SELECT policy_id FROM claim WHERE policy_id IS NOT NULL   -- claimOf(*, x) -> retained
-UNION SELECT policy_id FROM policy WHERE customer_id IS NOT NULL; -- heldBy(x, *)  -> redundant
-
--- Step 2: Minimized live SQL
-SELECT policy_id FROM policy
-UNION
-SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
-```
-
-Ontop pre-compiles ontology axioms into its mapping layer (T-mappings) to keep real SQL compact ([Rodríguez-Muro et al., 2013](https://doi.org/10.1007/978-3-642-41335-3_35)).
-
-<a href="/assets/images/perfectref-tree.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: Rewriting tree for Policy(x). Axioms I1, I2 and I5 expand three branches while I6 loops back and terminates; minimization retains only the policy and claim scans">
-  <img src="/assets/images/perfectref-tree.png" alt="Rewriting tree expanding Policy(x) via I1, I2 and I5, terminating at I6, mapped to four UNION SQL SELECTs of which minimization retains policy and claim." />
-</a>
-
-Because unmapped concepts in A-1 silently return zero rows, A-2 adds guardrails at two points: **[NaVQA (IJCAI 2026)](https://www.ijcai.org/proceedings/2026/455)** restricts generation *up front* to the active (actually mapped) ontology—cutting multi-hop silent failures by roughly 10x—while **[OBQC (2024)](https://arxiv.org/abs/2405.11706)** runs eight deterministic type-checking rules *after* generation with up to three retries and "I don't know" abstention, lifting accuracy from 42.9% to 72.6% (plus 8% "I don't know").
+Comparing OBDA rewriting and NaVQA/OBQC (Section 6) against semantic-layer compilation (Section 4) across five protection mechanisms shows how much more the engine guarantees as you move toward A-3:
 
 | Protection mechanism | A-1 OBDA | A-2 Ontology query control & checking | A-3 Semantic layer |
 |---|---|---|---|
@@ -596,7 +625,7 @@ Only Q1 finishes inside one path; Q2, Q3, and Q4 all use Path A to bound scope a
   <img src="/assets/images/q4-hybrid-flow.png" alt="Seven-step Q4 hybrid flowchart: (1) SQL filters 116 claims, (2) LLM discovers candidate fraud schemes, (3) human approves SKOS taxonomy, (4) LLM labels each note with quote, (5) human audits labels, (6) SQL counts 33/36/47, (7) code verifies LLM summary numbers and quotes." />
 </a>
 
-1. **Structured filter (engine):** Filter 2026 `fraud_suspect = true` claims (116 rows).
+1. **Structured filter (engine):** Filter claims with `loss_date` in 2026 and `fraud_suspect = true` (116 rows).
 2. **Scheme discovery (LLM):** Read those 116 notes directly or via map-reduce (reserve global GraphRAG for filtered sets in the tens of thousands).
 3. **Taxonomy approval (human):** Lock approved schemes as SKOS concepts.
 4. **Per-note labeling (LLM, query-time boundary):** Assign one approved label + verbatim quote.
@@ -684,6 +713,10 @@ Modeling the entire world upfront never finishes. Start from the questions your 
 ### 6. Knowledge graphs: the fork between mapped tables and extracted text
 
 - [R2RML: RDB to RDF Mapping Language](https://www.w3.org/TR/r2rml/) — W3C, 2012
+- [Tractable Reasoning and Efficient Query Answering in Description Logics: The DL-Lite Family](https://doi.org/10.1007/s10817-007-9078-x) — Calvanese et al., JAR 2007
+- [Ontology-Based Data Access: Ontop of Databases](https://doi.org/10.1007/978-3-642-41335-3_35) — Rodríguez-Muro, Kontchakov & Zakharyaschev, ISWC 2013
+- [Mitigating Silent Failures in Question Answering over Virtual Knowledge Graph (NaVQA)](https://www.ijcai.org/proceedings/2026/455) — Xiao et al., IJCAI 2026
+- [Increasing the LLM Accuracy for Question Answering: Ontologies to the Rescue!](https://arxiv.org/abs/2405.11706) — Allemang & Sequeda, 2024
 - [Knowledge graph validation by integrating LLMs and human-in-the-loop](https://doi.org/10.1016/j.ipm.2025.104145) — Tsaneva et al., IP&M 2025
 - [What is a Semantic Layer?](https://enterprise-knowledge.com/what-is-a-semantic-layer-components-and-enterprise-applications/) — Enterprise Knowledge, checked 2026-12-14
 - [Retrieval-Augmented Generation with Knowledge Graphs for Customer Service Question Answering](https://arxiv.org/abs/2404.17723) — LinkedIn, SIGIR 2024
@@ -691,10 +724,6 @@ Modeling the entire world upfront never finishes. Start from the questions your 
 ### 7. Two design criteria and one question's end-to-end journey
 
 - [Bounded Semantic Planning and Deterministic Compilation for Reliable Enterprise Text-to-SQL](https://arxiv.org/abs/2608.16663) — SPC, 2026
-- [Tractable Reasoning and Efficient Query Answering in Description Logics: The DL-Lite Family](https://doi.org/10.1007/s10817-007-9078-x) — Calvanese et al., JAR 2007
-- [Ontology-Based Data Access: Ontop of Databases](https://doi.org/10.1007/978-3-642-41335-3_35) — Rodríguez-Muro, Kontchakov & Zakharyaschev, ISWC 2013
-- [Mitigating Silent Failures in Question Answering over Virtual Knowledge Graph (NaVQA)](https://www.ijcai.org/proceedings/2026/455) — Xiao et al., IJCAI 2026
-- [Increasing the LLM Accuracy for Question Answering: Ontologies to the Rescue!](https://arxiv.org/abs/2405.11706) — Allemang & Sequeda, 2024
 - [RAG vs. GraphRAG: A Systematic Evaluation and Key Insights (v4)](https://arxiv.org/abs/2502.11371) — Han et al., KDD 2026
 - [When to use Graphs in RAG (GraphRAG-Bench)](https://arxiv.org/abs/2506.05690) — ICLR 2026
 - [Talk like a Graph: Encoding Graphs for Large Language Models](https://arxiv.org/abs/2310.04560) — Google Research, 2023

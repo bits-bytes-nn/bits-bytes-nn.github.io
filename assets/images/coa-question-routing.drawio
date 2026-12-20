@@ -13,7 +13,7 @@
 <mxCell id="usr" value="&lt;b&gt;Question&lt;/b&gt;&lt;br&gt;+ Cognito JWT" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3D;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.user;strokeColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=5;" vertex="1" parent="1">
 <mxGeometry x="34" y="340" width="48" height="48" as="geometry" />
 </mxCell>
-<mxCell id="rtr" value="&lt;b&gt;Context Manager Router&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code] Fast Path&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Exact/synonym metric match,&lt;br&gt;no doc needed -&gt; &lt;b&gt;0 LLM&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM] Haiku Classifier&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Routes all other queries.&lt;br&gt;Pin KPIs with &lt;b&gt;tierOverride&lt;/b&gt;." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#343a40;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxCell id="rtr" value="&lt;b&gt;Context Manager Router&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code] Fast Path&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Exact/synonym metric match,&lt;br&gt;no doc needed -&gt; &lt;b&gt;0 LLM&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM] Lightweight Classifier&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Routes all other queries.&lt;br&gt;Pin KPIs with &lt;b&gt;tierOverride&lt;/b&gt;." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#343a40;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
 <mxGeometry x="136" y="224" width="242" height="280" as="geometry" />
 </mxCell>
 <mxCell id="t1" value="&lt;b&gt;Tier 1: Governed Metric (Q1)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt; Runs stored Athena SQL verbatim (0 LLM on fast path / tierOverride: 1)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=8;strokeWidth=1.5;" vertex="1" parent="1">
@@ -117,11 +117,19 @@
 </Array>
 </mxGeometry>
 </mxCell>
-<mxCell id="en4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.78;exitDx=0;exitDy=0;entryX=0;entryY=0.65;entryDx=0;entryDy=0;" edge="1" parent="1" source="t4" target="nep">
+<mxCell id="en4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.78;exitDx=0;exitDy=0;entryX=0;entryY=0.55;entryDx=0;entryDy=0;" edge="1" parent="1" source="t4" target="nep">
 <mxGeometry relative="1" as="geometry">
 <Array as="points">
 <mxPoint x="916" y="505" />
-<mxPoint x="916" y="579" />
+<mxPoint x="916" y="574" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="en5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#6741D9;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.72;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="t5" target="nep">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="932" y="609" />
+<mxPoint x="932" y="586" />
 </Array>
 </mxGeometry>
 </mxCell>

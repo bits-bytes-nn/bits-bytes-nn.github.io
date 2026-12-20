@@ -35,7 +35,7 @@ redirect_from:
 
 **GraphRAG**(그래프나 계층 트리로 문서 속 지식을 미리 구조화해 두고 질의 시 경로를 따라 근거를 모으는 RAG 기법 전반, 서베이 [Peng et al., 2024](https://arxiv.org/abs/2408.08921); [Han et al., 2025](https://arxiv.org/abs/2501.00309))는 이 두 한계를 넘기 위해 등장했습니다. 문서를 평평한 청크 목록으로만 두지 않고 개체(entity)와 관계(relationship), 또는 계층 요약으로 연결해 두면 질문에서 출발해 여러 문서를 건너뛰거나 전체 주제를 요약할 길이 열립니다.
 
-다만 GraphRAG를 실무에 안전하게 쓰려면 두 가지를 분명히 나눠 이해해야 합니다. 첫째, 밑바탕이 되는 **지식 그래프와 Graph DB의 원리(RDB vs Graph DB, LPG vs RDF)**를 알아야 저장소와 질의어 선택에서 헛걸음을 줄입니다. 둘째, 파트 1에서 세운 기준대로 **정형 테이블에서 매핑한 검증된 지식 그래프**와 **문서에서 LLM이 추출한 미검증 지식 그래프**의 신뢰 경계를 섞지 말아야 합니다. 이 글 전체에서도 파트 1·2와 동일한 자동차 보험사 예제(청구 `CL00044`, 정비업체 `S07` 대성모터스 7호점, 손해사정인 `AJ03`)로 모든 개념과 알고리즘을 따라가 보겠습니다.
+다만 GraphRAG를 실무에 안전하게 쓰려면 두 가지를 분명히 나눠 이해해야 합니다. 첫째, 밑바탕이 되는 **지식 그래프와 Graph DB의 원리(RDB vs Graph DB, LPG vs RDF)**를 알아야 저장소와 질의어 선택에서 헛걸음을 줄입니다. 둘째, 파트 1에서 세운 기준대로 **정형 테이블에서 매핑한 검증된 지식 그래프**와 **문서에서 LLM이 추출한 미검증 지식 그래프**의 신뢰 경계를 섞지 말아야 합니다. 이 글 전체에서도 파트 1·2와 동일한 자동차 보험사 합성 데이터(총 청구 1,200건, 그중 정형 테이블에 정비업체가 비어 있고 손해사정 메모에만 남은 184건; 대표 예시 청구 `CL00044`, 정비업체 `S07` 대성모터스 7호점, 손해사정인 `AJ03`)로 모든 개념과 알고리즘을 따라가 보겠습니다.
 
 ## 2. 지식 그래프와 Graph DB 기초: RDB vs 그래프 DB, LPG vs RDF
 
@@ -109,9 +109,9 @@ SELECT ?other ?d WHERE {
 
 ```groovy
 g.V().has('Claim', 'claim_id', 'CL00044').as('c0')
-  .out('REPAIRED_AT').in('REPAIRED_AT').where(neq('c0')).as('other')
+  .out('REPAIRED_AT').in('REPAIRED_AT').hasLabel('Claim').where(neq('c0')).as('other')
   .out('HANDLED_BY').in('HANDLED_BY').where(eq('c0'))
-  .select('other')
+  .select('other').dedup()
   .has('report_date', P.gte('2025-01-14').and(P.lte('2027-01-14')))
   .valueMap('claim_id', 'report_date')
 ```
@@ -127,15 +127,16 @@ g.V().has('Claim', 'claim_id', 'CL00044').as('c0')
 
 *(Amazon Neptune의 세부 제약과 Graph Sessions 과금 구조는 [AI-Ready Data의 네 가지 축: AWS Glue·SageMaker Catalog부터 COA, AWS Context까지 (파트 2)](/insights/data-architecture/2026/12/15/aws-ai-ready-data-catalog-semantic-layer-context.html)의 "그래프 바닥층 Amazon Neptune" 절에서 자세히 다룹니다.)*
 
-## 3. GraphRAG 설계 패턴 5가지와 LLM 추출 그래프의 세 결함
+## 3. GraphRAG 설계 패턴 6가지와 LLM 추출 그래프의 세 결함
 
-실무에서 GraphRAG를 설계할 때는 특정 라이브러리 이름보다 먼저 "우리 질문에 맞는 그래프-문서 연결 패턴이 무엇인가"를 고르는 편이 좋습니다. 지금까지 등장한 대부분의 구현은 다섯 가지 설계 패턴으로 정리됩니다.
+실무에서 GraphRAG를 설계할 때는 특정 라이브러리 이름보다 먼저 "우리 질문에 맞는 그래프-문서 연결 패턴이 무엇인가"를 고르는 편이 좋습니다. 지금까지 등장한 대부분의 구현은 여섯 가지 설계 패턴으로 정리됩니다.
 
 1. **엔티티 지역 확장(Local Entity-Neighborhood):** 질문에서 개체를 찾아 1~2홉 이웃 개체·관계·원문 청크를 모아 답변합니다(Microsoft GraphRAG Local, LightRAG Low-level).
 2. **계층 커뮤니티 요약(Hierarchical Community Summarization):** 그래프의 밀집 군집(Leiden 등)마다 요약 보고서를 미리 만들어 두고, 전역 질문 시 보고서를 map-reduce로 종합합니다(Microsoft GraphRAG Global).
 3. **재귀 요약 트리(Recursive Summary Tree, 비그래프 대안):** 개체-관계 추출 없이 청크를 임베딩 군집화해 다층 요약 트리를 쌓고, 질의 시 모든 층을 함께 벡터 검색합니다(RAPTOR).
 4. **그래프 확산 순위화(Graph Diffusion / PPR):** 개체와 문단 노드를 한 그래프에 두고 개인화 PageRank(PPR)로 여러 홉에 걸쳐 관련도를 퍼뜨려 문단 순위를 매깁니다(HippoRAG 2).
-5. **기존·동적 지식 그래프 탐색(BYOKG / Temporal KG):** 이미 검증된 도메인 지식 그래프를 에이전트가 탐색하거나(SPARQL을 SQL로 번역하는 온톨로지 기반 데이터 접근 **OBDA**, AWS `BYOKG-RAG`), 시간에 따라 바뀌는 에이전트 메모리를 이중 시간 그래프로 관리합니다(Zep / Graphiti).
+5. **기존 검증 지식 그래프 탐색(BYOKG / OBDA):** 문서에서 그래프를 새로 뽑지 않고 이미 검증된 도메인 지식 그래프를 에이전트가 탐색하거나(AWS `BYOKG-RAG`), SPARQL을 SQL로 번역해 관계형 테이블을 직접 조회합니다(온톨로지 기반 데이터 접근 **OBDA**).
+6. **동적·이중 시간 에이전트 메모리(Temporal KG):** 시간에 따라 사실이 바뀌는 대화와 업무 상태를 사건·트랜잭션 두 시간축으로 비손실 갱신합니다(Zep / Graphiti).
 
 <a href="/assets/images/kg-two-routes.png" class="glightbox" data-gallery="kg-graphrag-guide" data-glightbox="title: 파트 1 보험사 합성 데이터(총 1,200건 중 메모 전용 184건)에서 테이블 매핑(graph/mapped, 왼쪽)과 손해사정 메모 LLM 추출(graph/extracted, 오른쪽) 두 경로를 비교한 도식. 비정형 추출 그래프는 출처와 검토 큐를 거쳐야 운영 지식으로 승격됩니다">
   <img src="/assets/images/kg-two-routes.png" alt="테이블-온톨로지 매핑(R2RML)으로 검증된 그래프를 만드는 왼쪽 경로와 손해사정 메모에서 규칙·LLM으로 엔티티를 추출해 출처와 함께 미검증 그래프를 만들고 사람 검토 큐로 원본 테이블을 보완하는 오른쪽 경로를 비교한 Excalidraw 도식." />
@@ -207,7 +208,7 @@ Han 등(Michigan State Univ. 등, KDD 2026 v4)이 `KG-GraphRAG`(LlamaIndex 트�
 - **Local Search:** 질문과 가까운 엔티티를 찾아 그 이웃과 관련 커뮤니티 보고서를 모아 LLM 1회 호출로 답합니다.
 - **DRIFT / 동적 커뮤니티 선택:** [DRIFT](https://www.microsoft.com/en-us/research/blog/introducing-drift-search-combining-global-and-local-search-methods-to-improve-quality-and-efficiency/)는 커뮤니티 보고서에서 후속 질문을 뽑아 Local Search를 반복하고 [동적 커뮤니티 선택](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)은 트리 뿌리부터 관련 없는 가지를 잘라내 전역 검색 비용을 크게 줄입니다. (명사구 공출현으로 인덱싱 LLM 호출을 없앤 [LazyGraphRAG](https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/)는 2026년 12월 기준 코드 비공개 상태입니다, [issue #1512](https://github.com/microsoft/graphrag/issues/1512).)
 
-**핵심 수식과 해상도 한계:** Leiden([2019](https://arxiv.org/abs/1810.08473))은 기존 Louvain([2008](https://arxiv.org/abs/0803.0476))의 단절 커뮤니티 결함을 고치며 아래 모듈성 $$Q$$를 최대화합니다(Microsoft GraphRAG는 기본 해상도 $$\gamma = 1$$ 사용).
+**핵심 수식과 해상도 한계:** Leiden([2019](https://arxiv.org/abs/1810.08473))은 기존 Louvain([2008](https://arxiv.org/abs/0803.0476))에서 군집 내부가 둘로 끊기는 단절 커뮤니티 결함을 세분화(refinement) 단계로 보완하며 아래 모듈성 $$Q$$를 최대화합니다(Microsoft GraphRAG는 기본 해상도 $$\gamma = 1$$ 사용).
 
 $$Q = \frac{1}{2m} \sum_{i,j} \left( A_{ij} - \gamma \frac{k_i k_j}{2m} \right) \delta(c_i, c_j)$$
 
@@ -225,7 +226,7 @@ $$Q = \frac{1}{2m} \sum_{i,j} \left( A_{ij} - \gamma \frac{k_i k_j}{2m} \right) 
 
 *그림: Guo et al., [LightRAG: Simple and Fast Retrieval-Augmented Generation](https://arxiv.org/abs/2410.05779)(2024), 공식 저장소 [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG) Figure 1 이미지. [MIT License](https://github.com/HKUDS/LightRAG/blob/main/LICENSE).*
 
-**동작 원리:** 인덱싱 시 개체와 관계를 뽑은 뒤, 각 노드와 간선에 "검색용 키워드(Key)"와 "요약 설명(Value)" 쌍을 붙여 벡터 인덱스에 올립니다. 새 문서가 추가되면 전체 커뮤니티를 다시 묶지 않고 새 노드·간선을 기존 그래프와 합집합으로 병합합니다(단, 설명이 누적되면 LLM으로 다시 요약하므로 증분 적재도 확률적입니다, [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG)).
+**동작 원리:** 인덱싱 시 개체와 관계를 뽑은 뒤, 각 노드와 간선에 "검색용 키워드(Key)"와 "요약 설명(Value)" 쌍을 붙여 엔티티·관계 벡터 인덱스에 올리고, 원문 청크 자체는 별도 청크 벡터 인덱스에 저장해 **세 가지 벡터 인덱스(엔티티·관계·원문 청크)**를 함께 운영합니다. 새 문서가 추가되면 전체 커뮤니티를 다시 묶지 않고 새 노드·간선을 기존 그래프와 합집합으로 병합합니다(단, 설명이 누적되면 LLM으로 다시 요약하므로 증분 적재도 확률적입니다, [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG)).
 
 **보험 예제(이중 키워드 분해):** 사용자가 *"대성모터스 7호점이 연루된 반복 부품 과다 청구 패턴을 알려 줘"*라고 물으면, LightRAG는 질의 시작 시 LLM을 1회 호출해 두 층의 키워드를 뽑습니다.
 
@@ -251,13 +252,13 @@ $$Q = \frac{1}{2m} \sum_{i,j} \left( A_{ij} - \gamma \frac{k_i k_j}{2m} \right) 
 
 *그림: Gutiérrez et al., [From RAG to Memory: Non-Parametric Continual Learning for Large Language Models (HippoRAG 2)](https://arxiv.org/abs/2502.14802)(ICML 2025), 공식 저장소 [OSU-NLP-Group/HippoRAG](https://github.com/OSU-NLP-Group/HippoRAG) 방법론 도식. [MIT License](https://github.com/OSU-NLP-Group/HippoRAG/blob/main/LICENSE).*
 
-**핵심 수식:** 필터를 통과한 트리플 집합을 바탕으로 구 노드 시드 $$r_p$$와 문단 노드 사전 시드 $$r_d$$를 아래와 같이 정합니다($$T'_p = \emptyset$$이면 $$r_p = 0$$).
+**핵심 수식:** 필터를 통과한 트리플 집합을 바탕으로 구 노드 시드 $$r_p$$와 문단 노드 사전 시드 $$r_d$$를 아래와 같이 정합니다($$T'_p = \emptyset$$이면 $$r_p = 0$$; 문단 가중치 `0.05`는 직접 어휘 일치 문단이 멀티홉 경로 점수를 덮지 않도록 억제하는 장치입니다).
 
 $$r_p = \frac{1}{\lvert T'_p \rvert} \sum_{t \in T'_p} \hat{\sigma}(q, t), \qquad r_d = 0.05 \cdot \hat{\sigma}(q, d)$$
 
-여기서 $$T'_p$$는 필터를 통과해 구 $$p$$를 포함하는 트리플 집합, $$\hat{\sigma}(q, t)$$와 $$\hat{\sigma}(q, d)$$는 최소-최대 정규화된 질의 유사도입니다. 이 시드들을 정규화한 선호 벡터 $$\mathbf{v}$$, 행-확률 전이 행렬 $$P$$, 감쇠 계수 $$c$$(재시작 확률 $$1-c$$)로 PPR 정상 점수 벡터 $$\mathbf{x}$$를 구합니다([Haveliwala et al., 2003](https://nlp.stanford.edu/pubs/haveliwala2003personalizing.pdf)).
+여기서 $$T'_p$$는 필터를 통과해 구 $$p$$를 포함하는 트리플 집합, $$\hat{\sigma}(q, t)$$와 $$\hat{\sigma}(q, d)$$는 최소-최대 정규화된 질의 유사도입니다. 이 시드들을 정규화한 선호 벡터 $$\mathbf{v}$$, 행-확률 전이 행렬 $$P$$, 감쇠 계수 $$c$$(재시작 확률 $$1-c$$)로 반복 확산 갱신(power iteration)을 수렴시켜 PPR 정상 점수 벡터 $$\mathbf{x}$$를 구합니다([Haveliwala et al., 2003](https://nlp.stanford.edu/pubs/haveliwala2003personalizing.pdf)).
 
-$$\mathbf{x} = c\,P^{\top}\mathbf{x} + (1-c)\,\mathbf{v}, \qquad \mathbf{x} = (1-c)\,(I - cP^{\top})^{-1}\,\mathbf{v}$$
+$$\mathbf{x}^{(t+1)} = c\,P^{\top}\mathbf{x}^{(t)} + (1-c)\,\mathbf{v}, \qquad \mathbf{x} = (1-c)\,(I - cP^{\top})^{-1}\,\mathbf{v}$$
 
 **보험 예제(4-메모 PPR 계산으로 보는 '순위' vs '집합'):** 구 세 개(`S` 대성모터스 7호점, `K` 손해사정인 김주원, `T` 견인 기사)와 메모 네 개(`M1`~`M4`)가 여섯 간선(`M1–T`, `M1–S`, `M2–S`, `M2–K`, `M3–K`, `M4–T`)으로 이어진 작은 무방향 이분 그래프를 생각해 보겠습니다. 인접 노드로 균등 확률 이동을 가정하고 `S`와 `K`에 시드 0.5씩(재시작 확률 0.5) 넣어 PPR 정상 분포를 계산하면 아래와 같습니다. (이때 구 노드의 정상 점수는 `S 0.311`, `K 0.332`, `T 0.024`입니다.)
 
@@ -294,9 +295,9 @@ $$\mathbf{x} = c\,P^{\top}\mathbf{x} + (1-c)\,\mathbf{v}, \qquad \mathbf{x} = (1
   <img src="/assets/images/zep-bitemporal-timeline.png" alt="청구 CL00044의 담당 손해사정인이 2026-01-20 김주원(AJ03)에서 박지훈(AJ09)으로 바뀌고 시스템에는 2026-01-25 입력된 상황을 사건 타임라인 T(t_valid, t_invalid)와 트랜잭션 타임라인 T'(t'_created, t'_expired) 두 축으로 표현한 Excalidraw 도식. 하단 3개 질의 카드가 현재 상태 조회(박지훈), 1월 18일 시점 조회(김주원), 1월 22일 감사 조회(시스템은 아직 김주원으로 인지)를 구분해 보여 준다." />
 </a>
 
-덕분에 에이전트는 세 가지 질문에 모순 없이 답할 수 있습니다. "현재 담당자"를 물으면 `t_invalid == null`인 박지훈(`AJ09`)을, "1월 18일 시점 담당자"를 물으면 `t_valid <= 01-18 < t_invalid`인 김주원(`AJ03`)을, "1월 22일 감사 당시 시스템이 알고 있던 담당자"를 물으면 `t'_created <= 01-22 < t'_expired`인 김주원(`AJ03`)을 정확히 구분해 냅니다.
+덕분에 에이전트는 세 가지 질문에 모순 없이 답할 수 있습니다. "현재 담당자"를 물으면 `t_invalid == null`이자 시스템 만료도 되지 않은(`t'_expired == null`) 박지훈(`AJ09`)을, "1월 18일 시점 담당자"를 물으면 `t_valid <= 01-18 < t_invalid`인 김주원(`AJ03`)을, "1월 22일 감사 당시 시스템이 알고 있던 담당자"를 물으면 `t'_created <= 01-22 < t'_expired`인 김주원(`AJ03`)을 정확히 구분해 냅니다. 잘못 입력된 과거 기록을 소급 정정할 때도 기존 간선의 `t'_expired`만 닫고 정정된 새 간선을 추가하므로 감사 이력이 지워지지 않습니다.
 
-**검색 구조와 벤치마크 주의점:** Zep은 구축 시점(추출·모순 탐지)에 LLM 호출을 집중하고 기본 질의 경로에서는 임베딩 코사인 유사도·BM25 전문 검색·그래프 너비 우선 탐색(BFS)을 병렬로 돌린 뒤 순위 융합(RRF)·다양성 재순위(MMR)나 비생성형 인코더(`BGE-m3`)로 결과를 정렬합니다(선택형 LLM 교차 인코더를 켤 때만 검색 LLM 비용 추가). 주요 벤치마크 결과는 아래와 같습니다.
+**검색 구조와 벤치마크 주의점:** Zep은 구축 시점(추출·모순 탐지)에 LLM 호출을 집중하고 기본 질의 경로에서는 임베딩 코사인 유사도·BM25 전문 검색·그래프 너비 우선 탐색(BFS)을 병렬로 돌린 뒤 순위 기반 융합(RRF, Reciprocal Rank Fusion)·중복 억제 다양성 재순위(MMR, Maximal Marginal Relevance)나 비생성형 인코더(`BGE-m3`)로 결과를 정렬합니다(선택형 LLM 교차 인코더를 켤 때만 검색 LLM 비용 추가). 주요 벤치마크 결과는 아래와 같습니다.
 
 | 벤치마크 (모델) | 기준선 | Zep / Graphiti | 비고 |
 |---|---|---|---|
@@ -316,7 +317,7 @@ $$\mathbf{x} = c\,P^{\top}\mathbf{x} + (1-c)\,\mathbf{v}, \qquad \mathbf{x} = (1
 
 *그림: Sarthi et al., [RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval](https://arxiv.org/abs/2401.18059)(ICLR 2024), Figure 1. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
-**동작 원리:** 약 100토큰 원문 청크를 임베딩한 뒤 UMAP 차원 축소와 GMM(가우시안 혼합 모델) **소프트 군집화**를 적용합니다. 일반 k-means와 달리 소프트 군집화는 하나의 약관 조항(예: "음주운전 면책 및 자기부담금 특약")이 "면책 사유" 군집과 "자기부담금" 군집 양쪽에 동시에 속할 수 있게 허용합니다. 각 군집을 LLM으로 요약해 상위 노드를 만들고 이 과정을 뿌리까지 반복한 뒤, 질의할 때는 트리의 모든 층을 한꺼번에 펼쳐(collapsed tree) 일반 벡터 검색만 실행합니다(검색 단계 LLM 호출 0회).
+**동작 원리:** 약 100토큰 원문 청크를 임베딩한 뒤 고차원 벡터에서 거리 변별력이 무뎌지는 차원의 저주를 완화하기 위해 UMAP으로 차원을 축소하고, GMM(가우시안 혼합 모델) **소프트 군집화**를 적용합니다. 일반 k-means와 달리 소프트 군집화는 하나의 약관 조항(예: "음주운전 면책 및 자기부담금 특약")이 "면책 사유" 군집과 "자기부담금" 군집 양쪽에 동시에 속할 수 있게 허용합니다. 각 군집을 LLM으로 요약해 상위 노드를 만들고 이 과정을 뿌리까지 반복한 뒤, 질의할 때는 트리의 모든 층을 한꺼번에 펼쳐(collapsed tree) 일반 벡터 검색만 실행합니다(검색 단계 LLM 호출 0회).
 
 **비교 시 주의점:** 자주 인용되는 "QuALITY +20.3%p 향상"은 GPT-4 RAPTOR(82.6%)를 구형 DeBERTaV3 기반 CoLISA(62.3%)와 비교한 수치입니다. 동일한 GPT-3 리더를 쓴 통제 비교에서는 RAPTOR 62.4% vs DPR 60.4%로 격차가 훨씬 작았고 모든 실험이 단일 문서 QA였습니다. 개체 연결망이 필요 없는 긴 문서·매뉴얼이라면 그래프 추출 없이 쓸 수 있는 가벼운 대안으로 이해하는 편이 정확합니다.
 
@@ -336,7 +337,7 @@ $$\mathbf{x} = c\,P^{\top}\mathbf{x} + (1-c)\,\mathbf{v}, \qquad \mathbf{x} = (1
   <img src="/assets/images/graphrag-retrieval-scope.png" alt="Microsoft GraphRAG(Global/Local), LightRAG, HippoRAG 2와 트리 대안 RAPTOR가 보험 메모 그래프에서 한 질의당 조회하는 노드·문단 범위와 인덱싱·질의 LLM 호출 횟수를 나란히 비교한 Excalidraw 도식." />
 </a>
 
-어느 계열을 쓰든 마지막에는 부분 그래프 $$G$$를 텍스트로 풀어 LLM 프롬프트에 넣어야 합니다. Google Research의 [Talk like a Graph(2023)](https://arxiv.org/abs/2310.04560)는 그래프를 텍스트로 바꾸는 직렬화 형식만 바꿔도 정확도가 4.8~61.8%p 흔들리며, PaLM 62B 기준 어떤 직렬화를 써도 zero-shot 노드·간선 개수 세기 정확도가 25%를 넘지 못했다고 보고했습니다. 그래프를 프롬프트에 넣었다고 해서 LLM이 그래프 안의 건수를 정확히 셀 수 있게 되는 것은 아닙니다.
+어느 계열을 쓰든 마지막에는 부분 그래프 $$G$$를 텍스트로 풀어 LLM 프롬프트에 넣어야 합니다. 예를 들어 같은 연결을 인접 리스트(`CL00044: [S07, AJ03]`), 트리플(`(CL00044, REPAIRED_AT, S07)`), 자연어 문장(`청구 CL00044는 S07에서 수리됐다`) 중 무엇으로 풀어 넣느냐에 따라 모델 성능이 크게 달라집니다. Google Research의 [Talk like a Graph(2023)](https://arxiv.org/abs/2310.04560)는 그래프 직렬화 형식만 바꿔도 정확도가 4.8~61.8%p 흔들리며, PaLM 62B 기준 어떤 직렬화를 써도 zero-shot 노드·간선 개수 세기 정확도가 25%를 넘지 못했다고 보고했습니다. 그래프를 프롬프트에 넣었다고 해서 LLM이 그래프 안의 건수를 정확히 셀 수 있게 되는 것은 아닙니다.
 
 ## 5. 통제 벤치마크가 밝힌 GraphRAG의 진짜 이점과 한계
 
@@ -377,11 +378,22 @@ Llama-3.1-8B · `Vanilla` 설정 기준 단일 홉(NQ, F1)은 일반 벡터 RAG(
 
 한편 논문에서 GraphRAG가 벡터 RAG를 큰 폭으로 이기는 사례 상당수는 별도 정제 없이 추출한 그래프가 아니라 이미 사람이 정제한 지식 그래프나 추가 강화학습을 거친 검색 에이전트를 씁니다. 대표적으로 [Think-on-Graph(ToG, ICLR 2024)](https://arxiv.org/abs/2307.07697)는 Freebase·Wikidata 같은 정제 KG 위에서 GPT-4가 매 홉 가지치기를 반복해 WebQSP Hits@1 82.6%를 달성했고, [Graph-R1(ICML 2026)](https://arxiv.org/abs/2507.21892)은 데이터셋별 강화학습(GRPO)으로 Qwen2.5-7B-Instruct 에이전트를 학습해 6개 QA 평균 F1 57.82를 기록했습니다. Graph-R1 논문의 동일 평가 표(Qwen2.5-7B-Instruct 기준)에서 별도 학습이 없는 LLM 추출 GraphRAG(24.87)와 HippoRAG 2(25.49)는 일반 벡터 RAG(32.05)보다 오히려 낮았습니다.
 
-여기에 실무 주의점 두 가지를 덧붙여야 합니다. 첫째, LLM 트리플 추출 단계의 엔티티 누락과 낮은 그래프 세기 정확도 때문에 문서 추출 기반 GraphRAG는 `GROUP BY`나 건수 집계에 구조적으로 취약합니다. 둘째, [Microsoft GraphRAG 문서](https://microsoft.github.io/graphrag/index/methods/)가 밝히듯 영어 중심의 경량 명사구 추출기는 한국어의 조사·띄어쓰기 변이에 취약하므로, 한국어 문서에 GraphRAG를 도입할 때는 표본 문서 20~30건으로 노드 분열 정도를 반드시 먼저 측정해야 합니다.
+여기에 실무 주의점 두 가지를 덧붙여야 합니다. 첫째, LLM 트리플 추출 단계의 엔티티 누락과 낮은 그래프 세기 정확도 때문에 문서 추출 기반 GraphRAG는 `GROUP BY`나 건수 집계에 구조적으로 취약합니다. 둘째, [Microsoft GraphRAG 문서](https://microsoft.github.io/graphrag/index/methods/)가 밝히듯 영어 중심의 경량 명사구 추출기는 한국어의 조사·띄어쓰기 변이에 취약합니다. 실제 한국어 보험 메모에서 `"대성모터스 7호점에"`, `"대성모터스 7호점은"`, `"대성모터스7호점이"`가 서로 다른 세 노드로 쪼개져 멀티홉 경로가 끊기는 현상이 잦으므로, 한국어 문서에 도입할 때는 표본 문서 20~30건으로 노드 분열 정도를 반드시 먼저 측정해야 합니다.
 
-## 6. AWS GraphRAG 1: 관리형 Amazon Bedrock KB GraphRAG
+사내 문서에서 벡터 RAG와 GraphRAG를 직접 비교 평가할 때는 최소 네 가지를 통제해야 공정한 판단이 가능합니다.
+
+- **동일 컨텍스트 토큰 예산:** 양쪽 파이프라인에 넘기는 검색 컨텍스트 토큰 상한을 똑같이 맞춥니다.
+- **판정자 순서 교차(swap):** LLM-as-a-Judge 평가 시 A/B 답변 제시 순서를 뒤집어 두 번 채점해 평균냅니다.
+- **Null 질문 세트 포함:** 문서에 답이 없는 질문을 섞어 환각·헛답변 비율을 함께 측정합니다.
+- **질문 유형별 층화 집계:** 단순 사실, 멀티홉, 전역 요약으로 질문을 나누어 유형별 승률을 따로 봅니다.
+
+## 6. AWS GraphRAG 1: 관리형 Amazon Bedrock KB GraphRAG와 GraphRAG 보안 경계
 
 이제 AWS에서 GraphRAG를 구현하는 두 가지 대표 경로를 살펴보겠습니다. 첫 번째는 인프라 운영과 그래프 파이프라인 코딩을 최소화하는 관리형 **Amazon Bedrock Knowledge Bases GraphRAG**입니다(2026년 12월 기준 공식 문서).
+
+<a href="/assets/images/graphrag-bedrock-kb-acl.png" class="glightbox" data-gallery="kg-graphrag-guide" data-glightbox="title: Bedrock KB GraphRAG 5단계 수명주기(고아 그래프 과금 함정 포함)와 GraphRAG 고유의 요약·커뮤니티 노드 ACL 기밀 유출 구조">
+  <img src="/assets/images/graphrag-bedrock-kb-acl.png" alt="상단 A는 S3 문서, 청킹·추출, Neptune Analytics(최소 16 m-NCU), 하이브리드 질의, KB 삭제 시 Neptune 그래프가 남는 과금 함정 5단계를 보여 준다. 하단 B는 기밀 문서 A와 공개 문서 B가 하나의 공유 커뮤니티·Fact 요약 노드로 병합될 때 원문 청크 ACL 필터만으로는 일반 사용자에게 기밀 요약이 새어 나가는 문제와 3가지 완화 전략(보안 등급별 그래프 분리, 간선·Fact 단위 ACL 태깅 및 홉 전 필터링, 교차 ACL 커뮤니티 요약 금지)을 도식화한다." />
+</a>
 
 Bedrock KB GraphRAG는 S3 문서를 읽어 **Amazon Neptune Analytics** 안에 그래프와 고정 차원 벡터 인덱스를 함께 만들어 줍니다([GraphRAG 개요](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs.html), [GraphRAG 생성](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs-build.html), [GA 발표](https://aws.amazon.com/blogs/machine-learning/announcing-general-availability-of-amazon-bedrock-knowledge-bases-graphrag-with-amazon-neptune-analytics/)). 동작은 다섯 단계로 자동화됩니다.
 
@@ -399,6 +411,12 @@ Bedrock KB GraphRAG는 S3 문서를 읽어 **Amazon Neptune Analytics** 안에 �
 - **첫 벡터 검색의 회수율 의존:** 검색이 벡터 유사도 상위 청크에서 출발하므로, 보험 메모 속 숨은 정비업체 연결도 첫 벡터 검색이 관련 청크나 이웃에 닿아야 드러납니다. 따라서 빠짐없는 목록(Q2)이나 사기 의심 건수 전체 집계에는 쓰지 않습니다.
 - **서울 리전 미지원:** 2026년 12월 기준 버지니아 북부, 오리건, 아일랜드, 프랑크푸르트, 런던, 도쿄, 싱가포르 7개 리전만 지원하며 서울(`ap-northeast-2`)은 빠져 있습니다.
 - **프로비저닝 용량 고정과 삭제 시 고아 그래프 과금:** Bedrock KB GraphRAG는 프로비저닝된 Neptune Analytics 메모리 용량(최소 16 m-NCU, 메모리 기반 용량 단위이며 자동 확장 미지원)을 쓰며, **지식 베이스를 삭제해도 밑에 생성된 Neptune Analytics 그래프는 자동으로 지워지지 않아 계속 과금됩니다.** 테스트 후에는 Neptune 콘솔이나 CLI에서 그래프를 반드시 별도로 삭제해야 합니다. *(참고: 초 단위 과금 모델인 Neptune Analytics [Graph Sessions](https://docs.aws.amazon.com/neptune-analytics/latest/userguide/graph-sessions.html)는 간헐적 분석 워크로드용으로 제공되며, 2026년 12월 기준 서울 리전은 지원하지 않습니다.)*
+
+### GraphRAG 고유의 보안 함정: 문서 ACL과 요약·커뮤니티 노드의 기밀 혼합
+
+일반 벡터 RAG에서는 원문 청크마다 문서 접근 제어 목록(ACL) 메타데이터를 붙여 검색 시 필터링하면 기밀 문서를 숨길 수 있습니다. 그러나 GraphRAG에서는 **기밀 문서 A(예: 법무팀 전용 내부 감사 보고서)와 공개 문서 B(전 직원 공지)에서 뽑힌 개체와 주장이 하나의 공유 `Fact` 노드나 커뮤니티 요약 보고서로 병합**됩니다(관리형 Bedrock KB GraphRAG는 Leiden 커뮤니티 보고서를 만들지 않지만 교차 문서 엔티티·사실 노드 병합은 동일하게 발생하며, Microsoft GraphRAG나 `graphrag-toolkit`처럼 커뮤니티·요약 층까지 두면 혼합 범위가 더 넓어집니다).
+
+이 상태에서는 원문 청크 ACL로 문서 A의 원문을 가려도, 일반 직원이 던진 질문이 그래프 탐색으로 공유 `Fact` 노드나 커뮤니티 요약 보고서를 밟는 순간 기밀 내용이 답에 섞여 유출됩니다. 따라서 권한 등급이 다른 문서를 다루는 사내 GraphRAG는 ① 보안 등급·테넌트별로 그래프 자체를 물리적으로 분리하거나, ② 모든 `Statement`·`Fact`·간선에 출처 ACL 집합을 전파해 **그래프 홉 탐색 전에 필터링**하고, ③ 서로 다른 ACL 등급의 문서를 묶는 교차 커뮤니티 요약을 금지하는 설계가 필수입니다.
 
 ## 7. AWS GraphRAG 2: 오픈소스 `graphrag-toolkit` (`lexical-graph`와 `BYOKG-RAG`)
 
@@ -446,9 +464,9 @@ Bedrock KB GraphRAG의 닫힌 스키마와 리전 제약을 넘어 문장 단위
 
 *그림: AWS Labs, [graphrag-toolkit BYOKG-RAG README](https://github.com/awslabs/graphrag-toolkit/blob/a241fb779d342ebfdd8e6358612136a60fddba51/byokg-rag/README.md). [Apache-2.0](https://github.com/awslabs/graphrag-toolkit/blob/a241fb779d342ebfdd8e6358612136a60fddba51/LICENSE).*
 
-**동작 원리:** `BYOKG-RAG`는 단일 openCypher 생성기에만 의존하지 않고 **다중 전략 검색과 반복 정제 루프**를 결합합니다. 질문과 그래프 스키마를 받은 **`KG-Linker`**가 관련 엔티티, 초안 답 후보 엔티티, 후보 관계 경로, 그래프 질의를 생성하면, 네 가지 검색기(엔티티 연결, 트리플 검색, 경로 탐색, openCypher 질의 실행)가 병렬로 그래프를 훑어 컨텍스트를 모으고, 근거가 부족하면 정제 루프를 한 번 더 돌려 답변을 완성합니다.
+**동작 원리:** `BYOKG-RAG`는 단일 openCypher 생성기에만 의존하지 않고 **다중 전략 검색과 반복 정제 루프**를 결합합니다. 예를 들어 *"대성모터스 7호점이 연루된 청구 중 같은 손해사정인이 2건 이상 맡은 사건은?"*이라는 질문이 들어오면, **`KG-Linker`**가 ① 그래프 스키마에서 시작 엔티티(`S07`)와 후보 관계 경로(`REPAIRED_AT`, `HANDLED_BY`)·초안 openCypher 질의를 함께 생성하고, ② 네 검색기(엔티티 연결·트리플 검색·경로 탐색·그래프 질의 실행)가 병렬로 그래프를 조회해 근거를 모은 뒤, ③ 근거가 불충분하면 정제 루프를 한 번 더 돌려 최종 답을 작성합니다.
 
-운영 시 주의할 점은 두 가지입니다. 첫째, 2026년 12월 기준 기본 2회 반복 설정에서 내부 정제 루프만으로 최대 약 14회의 LLM 호출이 발생할 수 있으므로(최종 답변 생성 별도), 실시간 챗봇에 투입하기 전에 지연 시간과 토큰 비용을 반드시 실측해야 합니다. 둘째, 코드 안의 쓰기 키워드 차단 검사만 믿지 말고, 실행 환경의 Neptune IAM 역할을 **읽기 전용**으로 묶어 LLM이 만든 질의가 그래프를 수정하지 못하게 물리적으로 차단해야 합니다.
+운영 시 주의할 점은 두 가지입니다. 첫째, 2026년 12월 기준 기본 2회 반복 설정에서 링커 생성·다중 검색·정제 판정을 합쳐 내부 루프만으로 최대 약 14회의 LLM 호출이 발생할 수 있으므로(최종 답변 생성 별도), 실시간 챗봇에 투입하기 전에 지연 시간과 토큰 비용을 반드시 실측해야 합니다. 둘째, 코드 안의 쓰기 키워드 차단 검사만 믿지 말고, 실행 환경의 Neptune IAM 역할을 **읽기 전용**으로 묶어 LLM이 만든 질의가 그래프를 수정하지 못하게 물리적으로 차단해야 합니다.
 
 ## 8. 실전 선택 기준과 정형 경로 결합 원칙
 
@@ -488,7 +506,7 @@ Bedrock KB GraphRAG의 닫힌 스키마와 리전 제약을 넘어 문장 단위
 - [Neo4j Cypher Manual, MATCH](https://neo4j.com/docs/cypher-manual/current/clauses/match/) — Neo4j
 - [SPARQL 1.1 Query Language](https://www.w3.org/TR/sparql11-query/) — W3C, 2013
 
-### 3. GraphRAG 설계 패턴 5가지와 LLM 추출 그래프의 세 결함
+### 3. GraphRAG 설계 패턴 6가지와 LLM 추출 그래프의 세 결함
 
 - [KGGen: Extracting Knowledge Graphs from Plain Text with Language Models](https://arxiv.org/abs/2502.09956) — Mo et al. (Stanford, Univ. of Toronto, FAR AI), NeurIPS 2025
 - [Extract, Define, Canonicalize: An LLM-based Framework for Knowledge Graph Construction](https://arxiv.org/abs/2404.03868) — Zhang & Soh (NUS), EMNLP 2024
@@ -527,7 +545,7 @@ Bedrock KB GraphRAG의 닫힌 스키마와 리전 제약을 넘어 문장 단위
 - [Think-on-Graph](https://arxiv.org/abs/2307.07697) — Sun et al. (IDEA Research), ICLR 2024
 - [Microsoft GraphRAG Indexing Methods](https://microsoft.github.io/graphrag/index/methods/) — Microsoft, 2026
 
-### 6. AWS GraphRAG 1: 관리형 Amazon Bedrock KB GraphRAG
+### 6. AWS GraphRAG 1: 관리형 Amazon Bedrock KB GraphRAG와 GraphRAG 보안 경계
 
 - [Build a knowledge base with Amazon Neptune Analytics graphs](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs.html) — AWS 문서
 - [Create an Amazon Bedrock knowledge base with Amazon Neptune Analytics graphs](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs-build.html) — AWS 문서

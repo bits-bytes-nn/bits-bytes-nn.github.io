@@ -25,7 +25,7 @@ translation_id: ai-ready-data-semantic-layer-knowledge-graph
 - 네 구성요소를 조합하는 설계 기준은 두 가지입니다. 그 지식을 사람이나 실행 가능한 검사가 검증했는지(검증 여부), 그리고 LLM 판단이 결과를 바꿀 수 있는 마지막 지점(확률적 경계)이 어디에 놓이고 선택지가 얼마나 좁은지입니다.
 - 실제 질문은 카탈로그의 스키마 연결에서 출발해 성격에 따라 갈라집니다. 정확한 집계는 시맨틱 레이어 컴파일로, 관계 탐색과 규칙 판정은 매핑 지식 그래프·가상 지식 그래프(OBDA)·SHACL로, 문서에만 남은 단서와 말뭉치 요약은 정형 필터로 범위를 좁힌 뒤 GraphRAG로 보냅니다.
 
-*읽는 길잡이: 전체 그림부터 빠르게 잡으려면 1~4장과 7~8장을 먼저 읽고, 온톨로지와 SHACL 코드·가상 지식 그래프의 SQL 재작성 원리가 궁금할 때 5~6장과 7장 중반을 천천히 따라가면 됩니다.*
+*읽는 길잡이: 전체 그림부터 빠르게 잡으려면 1~4장과 7~8장을 먼저 읽고, 온톨로지·SHACL 코드와 가상 지식 그래프(OBDA)의 SQL 재작성 원리가 궁금할 때 5~6장을 천천히 따라가면 됩니다.*
 
 ## 1. 스키마만 받은 에이전트가 기업 데이터에서 헤매는 이유
 
@@ -120,6 +120,8 @@ SPARQL 모델은 `Agent`라는 개념 이름만 고르면 엔진이 조인과 `'
 
 둘째, **온톨로지와 시맨틱 레이어는 이름과 역할이 겹쳐 보이지만 바탕에 둔 논리 가정이 정반대입니다.** 온톨로지 표준 언어 OWL은 데이터베이스에 안 적힌 사실을 "아직 모른다"로 보는 **열린 세계 가정(Open-World Assumption)**을 따르지만([W3C OWL 2 Primer](https://www.w3.org/TR/owl2-primer/)), SQL·시맨틱 레이어·SHACL은 지금 없는 행을 "존재하지 않는다"로 보는 **닫힌 세계 가정(Closed-World Assumption)**을 따릅니다. 최근에는 [Apache Ossie](https://ossie.apache.org/updates/ossie-enters-apache-incubator/)(아파치 인큐베이팅)처럼 두 세계의 정의를 하나의 개방 YAML 규격에 나란히 담으려는 움직임도 커지고 있습니다.
 
+앞으로 3~6장에서 네 구성요소를 읽을 때는 두 가지 안경을 미리 써 두면 판단이 훨씬 빨라집니다. 첫째는 **검증 여부**(사람이나 실행 가능한 검사가 확인한 지식인가, LLM 추출 초안인가)이고, 둘째는 **확률적 경계**(LLM 판단이 답을 바꿀 수 있는 마지막 지점이 어디이며 선택지가 얼마나 좁은가)입니다. 7장에서 이 두 기준으로 전체 지도를 하나로 묶어 정리합니다.
+
 이제 네 구성요소가 내부에서 어떤 원리로 동작하는지 차례대로 살펴보겠습니다.
 
 ## 3. 카탈로그와 용어집: 에이전트 탐색의 출발선
@@ -156,7 +158,7 @@ SPARQL 모델은 `Agent`라는 개념 이름만 고르면 엔진이 조인과 `'
 
 ### 스키마 연결이 중요한 이유와 카탈로그의 한계
 
-카탈로그를 단순한 문서화로 넘기기 쉽지만, 질문 단어를 올바른 테이블·열·코드 값에 잇는 **스키마 연결(schema linking)**은 에이전트 정확도의 첫 병목입니다. 실제 기업 웨어하우스 실패를 분석한 [BEAVER v3(2026)](https://arxiv.org/abs/2409.02038)에서도 오류의 35.2%가 스키마 연결 단계에서 발생했고, 약어 열 이름을 자연스러운 식별자 뷰로 바꾸는 것만으로 여러 실제 데이터베이스에서 SQL 정확도가 뚜렷하게 올랐습니다([SNAILS, SIGMOD 2025](https://doi.org/10.1145/3709727)). Google의 [Metadata Reasoner(2026)](https://arxiv.org/abs/2604.20144) 역시 단순 벡터 검색 대신 에이전트가 계보·품질 지표·용어집을 직접 조회하며 후보를 좁히자 KramaBench 테이블 탐색 F1이 88.6%에 도달해 기존 SQL 에이전트보다 10.7%포인트 높았습니다.
+카탈로그를 단순한 문서화로 넘기기 쉽지만, 질문 단어를 올바른 테이블·열·코드 값에 잇는 **스키마 연결(schema linking)**은 에이전트 정확도의 첫 병목입니다. 예를 들어 보험사 질문 `"지난 분기 지역별 지급 보험금 합계"`가 들어오면, 카탈로그가 SKOS 동의어(`지급 보험금` → `payment.paid_amount`)와 계보(상류 스테이징 테이블 `claim_raw` 제외, 결산 정본 `claim`·`payment` 선택)를 제공해 핵심 8개 테이블 가운데 후보를 2개 테이블·3개 업무 열(`payment.paid_amount`, `payment.paid_date`, `claim.loss_region`, 조인 키 `claim_id` 포함)로 압축합니다. 실제 기업 웨어하우스 실패를 분석한 [BEAVER v3(2026)](https://arxiv.org/abs/2409.02038)에서도 오류의 35.2%가 스키마 연결 단계에서 발생했고, 약어 열 이름을 자연스러운 식별자 뷰로 바꾸는 것만으로 여러 실제 데이터베이스에서 SQL 정확도가 뚜렷하게 올랐습니다([SNAILS, SIGMOD 2025](https://doi.org/10.1145/3709727)). Google의 [Metadata Reasoner(2026)](https://arxiv.org/abs/2604.20144) 역시 단순 벡터 검색 대신 에이전트가 계보·품질 지표·용어집을 직접 조회하며 후보를 좁히자 KramaBench 테이블 탐색 F1이 88.6%에 도달해 기존 SQL 에이전트보다 10.7%포인트 높았습니다.
 
 하지만 카탈로그만으로 해결되지 않는 세 가지 빈칸이 남습니다. 카탈로그는 "이 열이 무엇을 뜻하는지" 안내할 뿐 두 테이블을 합칠 때 행이 중복되는 오류(팬 트랩)나 집계 식을 강제하지 못합니다. 용어 설명 역시 자연어 힌트이므로 SQL을 직접 쓰는 LLM이 필터를 빠뜨리거나 다르게 해석할 여지가 남습니다. 그리고 손해사정 메모 본문 안에만 적힌 개체 관계는 테이블 카탈로그가 알지 못합니다. 이 빈칸을 메우기 위해 시맨틱 레이어, 온톨로지, 지식 그래프가 차례대로 등장합니다.
 
@@ -184,7 +186,7 @@ models:
     semantic_model:
       enabled: true
       name: payment
-    agg_time_dimension: paid_date
+      agg_time_dimension: paid_date
     columns:
       - name: payment_id
         entity:
@@ -280,7 +282,7 @@ LEFT JOIN paid a ON a.policy_id = s.policy_id;
 | **단순 조인** (`claim ⋈ policy ⋈ coverage`) | `2 × 3 = 6행` | 600만 원 (실제 200만 원의 3배) | 6,000만 원 (실제 3,000만 원의 2배) |
 | **위성 CTE 분리** (스파인 `policy`에 각 집계 결합) | `1행` | 200만 원 (정확) | 3,000만 원 (정확) |
 
-시맨틱 레이어는 지표마다 위성 CTE에서 자기 그레인대로 먼저 집계한 뒤 공통 스파인에 붙이는 SQL을 컴파일해 두 함정을 구조적으로 차단합니다. 또한 지급액 같은 **가산(additive)** 지표, 월말 준비금 잔액처럼 시간축으로 더하면 안 되는 **준가산(semi-additive)** 지표, 손해율(지급액 ÷ 보험료)처럼 부분 비율을 다시 더하면 틀리는 **비가산(non-additive)** 지표의 성격도 모델에 선언합니다([Kimball Group](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/)).
+시맨틱 레이어는 지표마다 위성 CTE에서 자기 그레인대로 먼저 집계한 뒤 공통 스파인에 붙이는 SQL을 컴파일해 두 함정을 구조적으로 차단합니다. 또한 지급액 같은 **가산(additive)** 지표, 월말 준비금 잔액처럼 시간축으로 더하면 안 되는 **준가산(semi-additive)** 지표, 손해율(지급액 ÷ 보험료)처럼 부분 비율을 다시 더하거나 단순 평균하면 틀리는 **비가산(non-additive)** 지표의 성격도 모델에 선언합니다([Kimball Group](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/)). 예를 들어 서울 지점의 손해율이 40%(지급 4억 ÷ 보험료 10억)이고 제주 지점이 100%(지급 1억 ÷ 보험료 1억)일 때 두 비율의 단순 평균은 70%이지만, 분자와 분모를 먼저 각각 합산해 나누는 실제 전체 손해율은 `(4억 + 1억) ÷ (10억 + 1억) = 45.5%`입니다. 비가산 비율을 모델에 선언해 두어야 컴파일러가 항상 합계 후 나눗셈(`SUM(paid) / SUM(premium)`)을 생성합니다.
 
 ### 검증된 모델의 효과와 별도로 시험할 이름 선택·거절 능력
 
@@ -388,7 +390,7 @@ ins:ClaimShape a sh:NodeShape ;
 | **무면허 운전** | 면허 상태(손해사정 메모·보고서, 예: `CL09004`) | W3C 출처 기록 어휘([PROV-O](https://www.w3.org/TR/prov-o/) `prov:wasDerivedFrom`)가 붙은 추출 사실만 SHACL 검사 |
 | **경주·시험 운전 / 고의 사고** | 운행 목적과 의도(손해사정 메모) | 약관과 문서 근거를 LLM이 제시하고 손해사정인이 최종 판정 |
 
-아래 SHACL-SPARQL 규칙은 사고일이 계약 기간을 벗어나면 위반을 내고, 면허 사실에 출처 문서가 빠졌거나 근거 자체가 없으면 판정을 보류하게 만듭니다.
+아래에서 `ins:LossInPeriodShape`(SHACL-SPARQL)는 사고일이 계약 기간을 벗어나면 위반을 내고, `ins:LicenseFindingShape`(속성 셰이프)는 추출된 면허 사실에 `prov:wasDerivedFrom` 출처가 빠졌을 때 위반을 냅니다. 면허 사실 트리플 자체가 아예 없을 때는 `sh:targetObjectsOf` 대상 노드가 0개라 위반 없이 통과하므로, 근거 부재 시 보류 처리는 애플리케이션 계층에서 따로 수행해야 합니다.
 
 ```turtle
 @prefix ins:  <https://example.com/insurance#> .
@@ -417,7 +419,7 @@ ins:LicenseFindingShape a sh:NodeShape ;
     ] .
 ```
 
-(`xsd:date`의 `<` 비교는 SPARQL 1.1 표준 `xsd:dateTime` 연산을 확장한 엔진 기능으로 `pyshacl`에서 동작합니다.) SHACL은 위반 보고서만 낼 뿐 새 사실을 쓰지 않고, "면허 정지 중 운전" 같은 약관 해석은 코드가 대신할 수 없습니다. 그래서 Q3의 올바른 답은 "보상 대상입니다" 한 줄이 아니라 판정된 사유, 보류된 사유, 약관 원문과 근거 문장의 묶음이어야 합니다.
+(`xsd:date`의 `<` 비교는 SPARQL 1.1 표준 `xsd:dateTime` 연산을 확장한 엔진 기능으로 `pyshacl`에서 동작합니다.) 주의할 점은 날짜 누락입니다. 위 `LossInPeriodShape`의 `SELECT` 패턴은 `lossDate`, `startDate`, `endDate` 세 값이 모두 존재할 때만 매칭되므로, 날짜 중 하나라도 비어 있으면 위반 0건으로 조용히 통과합니다. 따라서 실무에서는 날짜 열의 존재를 강제하는 `sh:minCount 1` 필수 속성 셰이프를 반드시 병행해야 합니다. SHACL은 위반 보고서만 낼 뿐 새 사실을 쓰지 않고, "면허 정지 중 운전" 같은 약관 해석은 코드가 대신할 수 없습니다. 그래서 Q3의 올바른 답은 "보상 대상입니다" 한 줄이 아니라 판정된 사유, 보류된 사유, 약관 원문과 근거 문장의 묶음이어야 합니다.
 
 ### 역량 질문(CQ) 기반 범위 고정과 5단계 릴리스 관문
 
@@ -435,7 +437,15 @@ SELECT ?claim WHERE {
 }
 ```
 
-최근에는 LLM으로 온톨로지 초안을 빠르게 뽑으려는 시도가 많지만, 실증 평가는 사람 검토 없이는 위험하다고 경고합니다. [CQ4OE(2026)](https://arxiv.org/abs/2609.26029)에서 LLM의 클래스 초안 F1은 약 60%였지만 깊은 계층 폐포(closure) F1은 16.7%, CQ당 전체 공리 일치율은 2.1%에 머물렀습니다. [Lippolis 등(ESWC 2025)](https://arxiv.org/abs/2503.05388)에서도 여러 `rdfs:domain` 선언을 합집합이 아니라 교집합으로 오해하는 열린 세계 함정(OOPS! P19)이 치명 오류 1위로 반복됐습니다([OOPS!](https://oops.linkeddata.es/catalogue.jsp)). 따라서 LLM은 초안 보조에만 쓰고, ① CQ 정리 → ② LLM 초안 → ③ 기계 관문 5종(RDF 구문, 추론기 일관성, OOPS! 함정, CQ SPARQL 테스트, 표본 SHACL) → ④ 사람 검토 → ⑤ 버전 릴리스 태그(`2026Q3`)의 5단계 관문을 거쳐야 안전합니다.
+최근에는 LLM으로 온톨로지 초안을 빠르게 뽑으려는 시도가 많지만, 실증 평가는 사람 검토 없이는 위험하다고 경고합니다. [CQ4OE(2026)](https://arxiv.org/abs/2609.26029)에서 LLM의 클래스 초안 F1은 약 60%였지만 깊은 계층 폐포(closure) F1은 16.7%, CQ당 전체 공리 일치율은 2.1%에 머물렀습니다. [Lippolis 등(ESWC 2025)](https://arxiv.org/abs/2503.05388)에서도 **`rdfs:domain`·`rdfs:range`를 열린 세계 추론 규칙이 아니라 검증 제약처럼 다루다 생기는 함정**—특히 다중 `rdfs:domain` 교집합 오류([OOPS!](https://oops.linkeddata.es/catalogue.jsp) P19)—이 치명 오류 1위로 반복됐습니다. OWL에서는 한 속성에 `rdfs:domain`을 둘 적으면 합집합("계약 또는 청구")이 아니라 교집합("계약이면서 동시에 청구")으로 추론합니다.
+
+```turtle
+# 주의(OOPS! P19): 두 rdfs:domain 선언은 합집합이 아니라 교집합(Policy ∩ Claim)으로 추론됨
+ins:hasNote rdfs:domain ins:Policy , ins:Claim .
+# 의도가 합집합이라면 owl:unionOf를 쓰거나, 검증이 목적이면 SHACL sh:or로 분리해야 함
+```
+
+따라서 LLM은 초안 보조에만 쓰고, ① CQ 정리 → ② LLM 초안 → ③ 기계 관문 1~5번(RDF 구문, 추론기 일관성, OOPS! 함정, CQ SPARQL 테스트, 표본 SHACL) → ④ 사람 검토 → ⑤ 버전 릴리스 태그(`2026Q3`)의 5단계 출시 절차를 거쳐야 안전합니다.
 
 <a href="/assets/images/ontology-release-gates.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: 온톨로지 릴리스 관문. LLM 초안은 기계 관문 다섯 개와 사람 검토를 모두 통과해야 릴리스 태그를 받고, 실패하면 초안으로 돌아갑니다">
   <img src="/assets/images/ontology-release-gates.png" alt="온톨로지 릴리스 관문 흐름도. 사람이 다듬은 CQ와 LLM 초안이 RDF 구문, 추론기 일관성, OOPS! 함정, CQ별 SPARQL 테스트, 표본 데이터 SHACL 검사 다섯 관문과 사람 검토를 차례로 지나 2026Q3 릴리스 태그를 받는다. 실패 시 빨간 점선을 따라 초안으로 돌아간다." />
@@ -505,6 +515,40 @@ SELECT ?other ?d WHERE {
 
 한계는 `NULL`입니다. R2RML은 값이 빈 열에서 트리플을 만들지 않으므로 `shop_id`가 비어 있는 184건(약 15%) 가운데 Q2 조건에 맞는 9건(`CL00023` 등)은 `graph/mapped`에 나타나지 않습니다.
 
+### 물질화 vs 가상 지식 그래프(OBDA): SQL 재작성과 NaVQA · OBQC
+
+같은 R2RML 매핑이라도 실행 방식은 두 갈래로 나뉩니다. 매핑 결과를 그래프 DB에 미리 적재해 두는 **물질화 지식 그래프(Materialized KG)**와, 데이터는 관계형 DB에 그대로 두고 질의 시점에만 SPARQL을 SQL로 번역해 실행하는 **가상 지식 그래프(Virtual KG / OBDA)**입니다([Calvanese et al., 2007](https://doi.org/10.1007/s10817-007-9078-x)).
+
+| 비교 기준 | 물질화 지식 그래프 (Materialized KG) | 가상 지식 그래프 (OBDA / Virtual KG) |
+|---|---|---|
+| **데이터 저장** | R2RML 실행 결과를 그래프 DB에 별도 적재 | 복사 없음(원본 RDB·데이터 레이크 실시간 조회) |
+| **데이터 최신성** | 동기화 주기만큼 지연 | 원본 테이블과 즉시 일치 |
+| **추론·질의 범위** | OWL 2 RL 물질화, 복잡한 다중 홉·문서 그래프 결합 유리 | OWL 2 QL 범위(비재귀 SQL 재작성), 대규모 정형 테이블에 최적 |
+| **대표 엔진** | Amazon Neptune, GraphDB, RDFox | Ontop (AWS COA 서빙 계층에 탑재) |
+
+OBDA 엔진은 질의가 들어오면 OWL 2 QL 공리를 거꾸로 따라가 질의를 `UNION` 분기로 넓힌 뒤(**PerfectRef 재작성**), R2RML 매핑대로 SQL로 펼치고 중복되는 분기를 지워(**최소화**) 원본 DB에서 실행합니다. 예를 들어 "모든 계약"을 묻는 질의 `Policy(x)`에 보험사 공리(I1 자동차계약 ⊆ 계약, I2 `claimOf`의 치역은 계약, I3 `heldBy`의 정의역은 계약, I4 모든 계약은 계약자가 있음)를 적용하면 네 개의 `UNION` 분기가 만들어지고, 중복을 지우고 나면 두 조회만 남습니다.
+
+```sql
+-- 1단계: PerfectRef 4개 분기를 R2RML로 펼친 UNION SQL (도식과 맞춘 'AUTO' 기준)
+SELECT policy_id FROM policy                                      -- Policy(x)
+UNION SELECT policy_id FROM policy WHERE product = 'AUTO'         -- AutoPolicy(x) -> 1번에 포함돼 제거
+UNION SELECT policy_id FROM claim WHERE policy_id IS NOT NULL     -- claimOf(*, x) -> 살아남음!
+UNION SELECT policy_id FROM policy WHERE customer_id IS NOT NULL; -- heldBy(x, *)  -> 1번에 포함돼 제거
+
+-- 2단계: 최소화 후 실제 실행되는 SQL
+SELECT policy_id FROM policy
+UNION
+SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
+```
+
+둘째·넷째 줄은 `policy` 전체 조회에 포함돼 사라지지만 셋째 줄(`claim.policy_id`)은 살아남아, 마스터 테이블에서 누락된 계약 번호까지 공리 추론으로 찾아냅니다. Ontop은 이런 공리를 매핑 자체에 미리 녹여 두는 T-매핑으로 실무 SQL을 간결하게 유지합니다([Rodríguez-Muro et al., 2013](https://doi.org/10.1007/978-3-642-41335-3_35)).
+
+<a href="/assets/images/perfectref-tree.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: 질의 Policy(x)의 PerfectRef 재작성 트리. 공리 I1·I2·I3으로 세 분기가 생기고 I4에서 되돌아가 멈추며, 최소화 후 policy와 claim 두 조회만 남습니다">
+  <img src="/assets/images/perfectref-tree.png" alt="뿌리 원자 Policy(x)가 I1, I2, I3에 따라 AutoPolicy(x), claimOf(*, x), heldBy(x, *)로 확장되고 I4에서 Policy(x)로 돌아가 멈추는 재작성 트리와, 네 UNION SQL 중 policy와 claim 두 줄만 남는 최소화 과정 도식." />
+</a>
+
+다만 가상 지식 그래프에서는 매핑이 없는 온톨로지 개념으로 SPARQL을 써도 오류 없이 0건이 반환되는 '조용한 실패'가 생깁니다. 최신 연구는 이 위험을 생성 전·후 두 지점에서 차단합니다. **[NaVQA(IJCAI 2026)](https://www.ijcai.org/proceedings/2026/455)**는 실제 매핑된 요소만 추린 '활성 온톨로지' 안에서만 질의를 생성하게 범위를 미리 좁혀 다중 홉 조용한 실패를 10분의 1 수준으로 낮췄고, **[OBQC(2024)](https://arxiv.org/abs/2405.11706)**는 생성된 SPARQL에 8가지 형 검사 규칙을 돌려 최대 세 번 수리하고 못 고치면 '모름'을 반환해 정확도를 42.9%에서 72.6%('모름' 8% 별도)로 끌어올렸습니다.
+
 ### 비정형 메모 연결과 출처 격리로 완성하는 Q2 2단계
 
 메모에서 LLM이 그래프를 뽑을 때는 스키마 폭발, 그래프 단절, 정답 엔티티 약 3분의 1 누락이라는 구조적 약점이 따라옵니다. 이를 실무에서 안전하게 보완하려면 세 가지 원칙을 지켜야 합니다.
@@ -545,41 +589,14 @@ SELECT ?other ?d WHERE {
 | 방식 | LLM이 작성하는 것 | 실행 전 제어·검사 | 질의 시점 경계와 선택 범위 |
 |---|---|---|---|
 | **A-1. OBDA(가상 지식 그래프)** | SPARQL 질의 전체 | 없음(미매핑 개념은 빈 결과 반환) | SPARQL 작성 직후(자유 질의) |
-| **A-2. 온톨로지 질의 제어·검증** | SPARQL 또는 SQL 질의 전체 | 생성 전 활성 온톨로지 범위 제한(아래 NaVQA) 또는 생성 후 형 검사·수리(아래 OBQC) | 마지막 통과 질의 직후(자유 질의) |
+| **A-2. 온톨로지 질의 제어·검증** | SPARQL 또는 SQL 질의 전체 | 생성 전 활성 온톨로지 범위 제한(6장 NaVQA) 또는 생성 후 형 검사·수리(6장 OBQC) | 마지막 통과 질의 직후(자유 질의) |
 | **A-3. 시맨틱 레이어 지표 컴파일** | 관리 목록 속 지표·차원·필터 이름 | 이름·조인·그레인 정적 검증(범위 밖 거절) | 이름 선택 직후, SQL 생성 전(제한된 목록) |
 
-<a href="/assets/images/semantic-layer-vs-graph.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: 같은 보험 테이블 위의 세 정형 경로 비교. A-1은 LLM이 자유 SPARQL을 작성하고, A-2는 실행 전 검사·재작성을 더하며, A-3는 관리 목록에서 이름만 고르면 컴파일러가 조인과 집계 SQL을 생성합니다">
-  <img src="/assets/images/semantic-layer-vs-graph.png" alt="왼쪽 A-1 OBDA(자유 SPARQL 작성 후 엔진이 T-Box 재작성과 R2RML 펼치기로 SQL 생성), 점선 상자 A-2(실행 전 검사와 최대 3회 재작성), 오른쪽 A-3 시맨틱 레이어(지표·차원 이름만 선택하면 컴파일러가 SQL 생성)를 나란히 비교한 흐름도." />
+<a href="/assets/images/semantic-layer-vs-graph.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: 같은 보험 테이블 위의 세 정형 경로 비교. A-1은 LLM이 자유 SPARQL을 작성하고, A-2는 NaVQA·OBQC로 생성 전 범위 제한이나 실행 전 검사·수리를 더하며, A-3는 관리 목록에서 이름만 고르면 컴파일러가 조인과 집계 SQL을 생성합니다">
+  <img src="/assets/images/semantic-layer-vs-graph.png" alt="왼쪽 A-1 OBDA(자유 SPARQL 작성 후 엔진이 T-Box 재작성과 R2RML 펼치기로 SQL 생성), 점선 상자 A-2(NaVQA 활성 온톨로지 제한 또는 OBQC 실행 전 검사와 최대 3회 수리), 오른쪽 A-3 시맨틱 레이어(지표·차원 이름만 선택하면 컴파일러가 SQL 생성)를 나란히 비교한 흐름도." />
 </a>
 
-#### OBDA(가상 지식 그래프)의 SQL 재작성 원리와 NaVQA · OBQC
-
-데이터를 그래프 DB로 복사하지 않고도 온톨로지 질의를 돌리는 기술이 **OBDA(Ontology-Based Data Access)**입니다([Calvanese et al., 2007](https://doi.org/10.1007/s10817-007-9078-x)). 엔진은 OWL 2 QL 공리를 거꾸로 따라가 질의를 `UNION` 분기로 넓힌 뒤(**PerfectRef 재작성**), R2RML 매핑대로 SQL로 펼치고 중복되는 분기를 지워(**최소화**) 원본 DB에서 실행합니다.
-
-예를 들어 "모든 계약"을 묻는 질의 `Policy(x)`에 보험사 공리(I1 자동차계약 ⊆ 계약, I2 `claimOf`의 치역은 계약, I5 `heldBy`의 정의역은 계약, I6 모든 계약은 계약자가 있음)를 적용하면 네 개의 `UNION` 분기가 만들어지고, 중복을 지우고 나면 두 조회만 남습니다.
-
-```sql
--- 1단계: PerfectRef 4개 분기를 R2RML로 펼친 UNION SQL (도식과 맞춘 'AUTO' 기준)
-SELECT policy_id FROM policy                                    -- Policy(x)
-UNION SELECT policy_id FROM policy WHERE product = 'AUTO'       -- AutoPolicy(x) -> 1번에 포함돼 제거
-UNION SELECT policy_id FROM claim WHERE policy_id IS NOT NULL   -- claimOf(*, x) -> 살아남음!
-UNION SELECT policy_id FROM policy WHERE customer_id IS NOT NULL; -- heldBy(x, *)  -> 1번에 포함돼 제거
-
--- 2단계: 최소화 후 실제 실행되는 SQL
-SELECT policy_id FROM policy
-UNION
-SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
-```
-
-둘째·넷째 줄은 `policy` 전체 조회에 포함돼 사라지지만 셋째 줄(`claim.policy_id`)은 살아남아, 마스터 테이블에서 누락된 계약 번호까지 공리 추론으로 찾아냅니다. Ontop은 이런 공리를 매핑 자체에 미리 녹여 두는 T-매핑으로 실무 SQL을 간결하게 유지합니다([Rodríguez-Muro et al., 2013](https://doi.org/10.1007/978-3-642-41335-3_35)).
-
-<a href="/assets/images/perfectref-tree.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: 질의 Policy(x)의 PerfectRef 재작성 트리. 공리 I1·I2·I5로 세 분기가 생기고 I6에서 되돌아가 멈추며, 최소화 후 policy와 claim 두 조회만 남습니다">
-  <img src="/assets/images/perfectref-tree.png" alt="뿌리 원자 Policy(x)가 I1, I2, I5에 따라 AutoPolicy(x), claimOf(*, x), heldBy(x, *)로 확장되고 I6에서 Policy(x)로 돌아가 멈추는 재작성 트리와, 네 UNION SQL 중 policy와 claim 두 줄만 남는 최소화 과정 도식." />
-</a>
-
-다만 A-1(OBDA)에서는 매핑이 없는 온톨로지 개념으로 SPARQL을 써도 오류 없이 0건이 반환되는 '조용한 실패'가 생깁니다. A-2는 이 위험을 두 방향으로 차단합니다. **[NaVQA(IJCAI 2026)](https://www.ijcai.org/proceedings/2026/455)**는 실제 매핑된 요소만 추린 '활성 온톨로지' 안에서만 질의를 생성하게 범위를 미리 좁혀 다중 홉 조용한 실패를 10분의 1 수준으로 낮췄고, **[OBQC(2024)](https://arxiv.org/abs/2405.11706)**는 생성된 SPARQL에 8가지 형 검사 규칙을 돌려 최대 세 번 수리하고 못 고치면 '모름'을 반환해 정확도를 42.9%에서 72.6%('모름' 8% 별도)로 끌어올렸습니다.
-
-정형 질의의 정확도를 지키는 다섯 가지 안전장치를 세 방식에 대입해 보면 A-3(시맨틱 레이어)로 갈수록 엔진이 책임지는 영역이 넓어집니다.
+6장에서 살펴본 OBDA 재작성과 NaVQA·OBQC 제어, 그리고 4장의 시맨틱 레이어 컴파일을 다섯 가지 안전장치로 대조해 보면 A-3로 갈수록 엔진이 책임지는 영역이 넓어집니다.
 
 | 보호 장치 | A-1 OBDA | A-2 온톨로지 질의 제어·검증 | A-3 시맨틱 레이어 |
 |---|---|---|---|
@@ -629,7 +646,7 @@ SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
   <img src="/assets/images/q4-hybrid-flow.png" alt="Q4 7단계 하이브리드 흐름도. (1) SQL로 116건 필터링, (2) LLM 후보 사기 수법 도출, (3) 사람 SKOS 분류 승인, (4) LLM 메모별 라벨과 근거 인용문 부여, (5) 사람 라벨 감사, (6) SQL로 33·36·47건 집계, (7) 코드로 요약 숫자와 인용문 대조." />
 </a>
 
-1. **정형 필터(엔진):** 2026년 `fraud_suspect = true` 청구 116건을 SQL로 먼저 추립니다.
+1. **정형 필터(엔진):** `loss_date`가 2026년이고 `fraud_suspect = true`인 청구 116건을 SQL로 먼저 추립니다.
 2. **후보 수법 발견(LLM):** 116건의 메모를 직접 읽거나 map-reduce로 후보 수법을 뽑습니다(필터링된 대상이 수만 건일 때만 전역 GraphRAG 적용).
 3. **분류 승인(사람):** 승인된 수법 목록을 SKOS 개념 체계로 고정합니다.
 4. **메모별 라벨링(LLM, 질의 시점 경계):** 승인 목록 중 하나와 원문 근거 문장을 붙입니다.
@@ -721,6 +738,10 @@ SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
 ### 6. 테이블 매핑과 문서 추출로 갈리는 지식 그래프
 
 - [R2RML: RDB to RDF Mapping Language](https://www.w3.org/TR/r2rml/) — W3C, 2012
+- [Tractable Reasoning and Efficient Query Answering in Description Logics: The DL-Lite Family](https://doi.org/10.1007/s10817-007-9078-x) — Calvanese et al., JAR 2007
+- [Ontology-Based Data Access: Ontop of Databases](https://doi.org/10.1007/978-3-642-41335-3_35) — Rodríguez-Muro, Kontchakov & Zakharyaschev, ISWC 2013
+- [Mitigating Silent Failures in Question Answering over Virtual Knowledge Graph (NaVQA)](https://www.ijcai.org/proceedings/2026/455) — Xiao et al., IJCAI 2026
+- [Increasing the LLM Accuracy for Question Answering: Ontologies to the Rescue!](https://arxiv.org/abs/2405.11706) — Allemang & Sequeda, 2024
 - [Knowledge graph validation by integrating LLMs and human-in-the-loop](https://doi.org/10.1016/j.ipm.2025.104145) — Tsaneva et al., IP&M 2025
 - [What is a Semantic Layer?](https://enterprise-knowledge.com/what-is-a-semantic-layer-components-and-enterprise-applications/) — Enterprise Knowledge, checked 2026-12-14
 - [Retrieval-Augmented Generation with Knowledge Graphs for Customer Service Question Answering](https://arxiv.org/abs/2404.17723) — LinkedIn, SIGIR 2024
@@ -728,10 +749,6 @@ SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
 ### 7. 두 설계 기준과 질문 하나의 전체 여정
 
 - [Bounded Semantic Planning and Deterministic Compilation for Reliable Enterprise Text-to-SQL](https://arxiv.org/abs/2608.16663) — SPC, 2026
-- [Tractable Reasoning and Efficient Query Answering in Description Logics: The DL-Lite Family](https://doi.org/10.1007/s10817-007-9078-x) — Calvanese et al., JAR 2007
-- [Ontology-Based Data Access: Ontop of Databases](https://doi.org/10.1007/978-3-642-41335-3_35) — Rodríguez-Muro, Kontchakov & Zakharyaschev, ISWC 2013
-- [Mitigating Silent Failures in Question Answering over Virtual Knowledge Graph (NaVQA)](https://www.ijcai.org/proceedings/2026/455) — Xiao et al., IJCAI 2026
-- [Increasing the LLM Accuracy for Question Answering: Ontologies to the Rescue!](https://arxiv.org/abs/2405.11706) — Allemang & Sequeda, 2024
 - [RAG vs. GraphRAG: A Systematic Evaluation and Key Insights (v4)](https://arxiv.org/abs/2502.11371) — Han et al., KDD 2026
 - [When to use Graphs in RAG (GraphRAG-Bench)](https://arxiv.org/abs/2506.05690) — ICLR 2026
 - [Talk like a Graph: Encoding Graphs for Large Language Models](https://arxiv.org/abs/2310.04560) — Google Research, 2023

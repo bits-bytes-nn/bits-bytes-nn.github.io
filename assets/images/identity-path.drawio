@@ -1,6 +1,6 @@
 <mxfile host="drawio">
 <diagram id="id_path" name="Identity Propagation Path">
-<mxGraphModel dx="1340" dy="690" grid="0" gridSize="10" guides="1" page="0" pageScale="1" background="#FFFFFF" math="0" shadow="0">
+<mxGraphModel dx="1340" dy="730" grid="0" gridSize="10" guides="1" page="0" pageScale="1" background="#FFFFFF" math="0" shadow="0">
 <root>
 <mxCell id="0" />
 <mxCell id="1" parent="0" />
@@ -42,53 +42,56 @@
 </mxGeometry>
 </mxCell>
 <mxCell id="l2" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#D9480F;fillColor=#FFF9DB;align=left;verticalAlign=middle;arcSize=4;spacing=10;strokeWidth=1.8;" vertex="1" parent="1">
-<mxGeometry x="20" y="286" width="1300" height="178" as="geometry" />
+<mxGeometry x="20" y="286" width="1300" height="214" as="geometry" />
 </mxCell>
-<mxCell id="l2h" value="PATH 2 — APPLICATION-LAYER GUARD (COA v0.4.0 with Cognito JWT + Cedar)" style="text;html=1;whiteSpace=wrap;fontSize=15.5;align=left;verticalAlign=top;fontColor=#D9480F;fontStyle=1;" vertex="1" parent="1">
+<mxCell id="l2h" value="PATH 2 — APPLICATION-LAYER GUARD (COA with Cognito JWT + Cedar)" style="text;html=1;whiteSpace=wrap;fontSize=15.5;align=left;verticalAlign=top;fontColor=#D9480F;fontStyle=1;" vertex="1" parent="1">
 <mxGeometry x="36" y="296" width="880" height="24" as="geometry" />
 </mxCell>
 <mxCell id="u2" value="&lt;b&gt;Sales Rep&lt;/b&gt;&lt;br&gt;Cognito JWT" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3D;dashed=0;html=1;fontSize=13;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.user;strokeColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=5;" vertex="1" parent="1">
 <mxGeometry x="44" y="348" width="44" height="44" as="geometry" />
 </mxCell>
-<mxCell id="a2" value="&lt;b&gt;COA SQL Firewall + Cedar&lt;/b&gt;&lt;br&gt;Checks JWT against user's&lt;br&gt;table allowlist / col denylist" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#D9480F;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxCell id="a2" value="&lt;b&gt;COA SQL Firewall + Cedar&lt;/b&gt;&lt;br&gt;Checks JWT table allowlist /&lt;br&gt;col denylist; &lt;b&gt;blocks payment&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#D9480F;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
 <mxGeometry x="174" y="332" width="232" height="108" as="geometry" />
 </mxCell>
-<mxCell id="e2" value="&lt;b&gt;Amazon Athena&lt;/b&gt;&lt;br&gt;Runs approved SQL under&lt;br&gt;&lt;b&gt;one shared runtime role&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#adb5bd;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxCell id="e2" value="&lt;b&gt;Amazon Athena&lt;/b&gt;&lt;br&gt;Never sees caller identity;&lt;br&gt;runs under &lt;b&gt;1 shared role&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#868e96&quot;&gt;(direct IAM bypasses COA)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.2;strokeColor=#adb5bd;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
 <mxGeometry x="510" y="332" width="256" height="108" as="geometry" />
 </mxCell>
-<mxCell id="r2" value="&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;BLOCKED IN COA ONLY&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Enforced on restricted profiles.&lt;br&gt;&lt;b&gt;Bypassable&lt;/b&gt; if caller has direct Athena IAM." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#D9480F;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxCell id="r2" value="&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;BLOCKED AT COA LAYER&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Stopped before Athena on restricted profiles.&lt;br&gt;&lt;b&gt;Bypassable&lt;/b&gt; if caller has direct Athena IAM." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#D9480F;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
 <mxGeometry x="888" y="332" width="412" height="108" as="geometry" />
 </mxCell>
 <mxCell id="e2a" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.34;entryDx=0;entryDy=0;" edge="1" parent="1" source="u2" target="a2">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="e2b" value="if allowed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#D9480F;strokeWidth=1.8;fontSize=13.5;fontColor=#D9480F;labelBackgroundColor=#FFF9DB;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a2" target="e2">
+<mxCell id="e2b" value="if allowed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#868e96;strokeWidth=1.6;dashed=1;dashPattern=6 4;fontSize=13;fontColor=#495057;labelBackgroundColor=#FFF9DB;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a2" target="e2">
 <mxGeometry relative="1" as="geometry">
 <mxPoint x="0" y="-14" as="offset" />
 </mxGeometry>
 </mxCell>
-<mxCell id="e2c" value="shared role" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#D9480F;strokeWidth=1.8;fontSize=13.5;fontColor=#D9480F;labelBackgroundColor=#FFF9DB;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="e2" target="r2">
+<mxCell id="e2d" value="DENY payment (blocked before Athena)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#D9480F;strokeWidth=2;fontSize=13.5;fontColor=#D9480F;fontStyle=1;labelBackgroundColor=#FFF9DB;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="a2" target="r2">
 <mxGeometry relative="1" as="geometry">
-<mxPoint x="0" y="-14" as="offset" />
+<Array as="points">
+<mxPoint x="290" y="472" />
+<mxPoint x="1094" y="472" />
+</Array>
 </mxGeometry>
 </mxCell>
 <mxCell id="l3" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=4;spacing=10;strokeWidth=1.8;" vertex="1" parent="1">
-<mxGeometry x="20" y="482" width="1300" height="182" as="geometry" />
+<mxGeometry x="20" y="518" width="1300" height="182" as="geometry" />
 </mxCell>
 <mxCell id="l3h" value="PATH 3 — ENGINE-LEVEL ENFORCEMENT (AWS Context + IAM Identity Center TIP)" style="text;html=1;whiteSpace=wrap;fontSize=15.5;align=left;verticalAlign=top;fontColor=#1864AB;fontStyle=1;" vertex="1" parent="1">
-<mxGeometry x="36" y="492" width="920" height="24" as="geometry" />
+<mxGeometry x="36" y="528" width="920" height="24" as="geometry" />
 </mxCell>
 <mxCell id="u3" value="&lt;b&gt;Sales Rep&lt;/b&gt;&lt;br&gt;TIP session" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;dashed=0;html=1;fontSize=13;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management;strokeColor=#ffffff;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=5;" vertex="1" parent="1">
-<mxGeometry x="44" y="546" width="44" height="44" as="geometry" />
+<mxGeometry x="44" y="582" width="44" height="44" as="geometry" />
 </mxCell>
 <mxCell id="a3" value="&lt;b&gt;AWS Context&lt;/b&gt;&lt;br&gt;Propagates caller's TIP&lt;br&gt;(locked at connection creation)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#1864AB;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="174" y="530" width="232" height="108" as="geometry" />
+<mxGeometry x="174" y="566" width="232" height="108" as="geometry" />
 </mxCell>
 <mxCell id="e3" value="&lt;b&gt;Lake Formation / Warehouse&lt;/b&gt;&lt;br&gt;Evaluates &lt;b&gt;Sales Rep's own&lt;/b&gt;&lt;br&gt;table / column / row grants" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#1864AB;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="510" y="530" width="256" height="108" as="geometry" />
+<mxGeometry x="510" y="566" width="256" height="108" as="geometry" />
 </mxCell>
 <mxCell id="r3" value="&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;BLOCKED AT DATA ENGINE&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Enforced on raw SQL &amp;amp; ExecuteSql.&lt;br&gt;If TIP fails: AgenticRetrieve skips; ExecuteSql errors." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#1864AB;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
-<mxGeometry x="888" y="530" width="412" height="108" as="geometry" />
+<mxGeometry x="888" y="566" width="412" height="108" as="geometry" />
 </mxCell>
 <mxCell id="e3a" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.34;entryDx=0;entryDy=0;" edge="1" parent="1" source="u3" target="a3">
 <mxGeometry relative="1" as="geometry" />
