@@ -115,7 +115,7 @@ Answering Q1–Q4 reliably requires dividing business meaning across four compon
 
 Two distinctions prevent confusion before we dive into each layer.
 
-First, **GraphRAG is not a fifth data layer.** Knowledge graphs split into table-mapped graphs and LLM-extracted text graphs; GraphRAG is a retrieval technique operating over the text-extracted branch. Because the two branches differ completely in reliability, we keep them separated throughout.
+First, **knowledge graphs split into two very different branches depending on how they are built.** Table-mapped graphs are verified structured data, whereas LLM-extracted text graphs are unverified candidate facts. **GraphRAG**, often mentioned alongside these four components, is not a separate fifth data layer—it is a retrieval technique operating over the text-extracted branch. Because the two branches differ completely in reliability, we keep them separated throughout.
 
 Second, **ontologies and semantic layers rest on opposite logical assumptions.** OWL assumes an **Open World** ("unrecorded means unknown," [W3C OWL 2 Primer](https://www.w3.org/TR/owl2-primer/)), whereas SQL, semantic layers, and SHACL assume a **Closed World** ("absent means does not exist"). Emerging standards such as [Apache Ossie](https://ossie.apache.org/updates/ossie-enters-apache-incubator/) (incubating) place both worlds side by side in one open YAML spec.
 
@@ -137,15 +137,15 @@ Traditional catalogs auto-harvest **technical metadata** (table names, column ty
 1. **Taxonomy:** A simple hierarchy ("Coverage > Liability > Property Damage") with no logical inference.
 2. **SKOS (Simple Knowledge Organization System, W3C 2009):** A standard RDF (Resource Description Framework—a subject–predicate–object triple model) vocabulary for glossaries using `skos:prefLabel`, `skos:altLabel`, and `skos:scopeNote`. It ties natural-language synonyms to governed columns cleanly, though the SKOS spec notes it is not a formal knowledge representation language and triggers no automatic reasoning ([W3C, 2009](https://www.w3.org/TR/skos-reference/)).
 
-```turtle
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix glos: <https://example.com/insurance/glossary/> .
+   ```turtle
+   @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+   @prefix glos: <https://example.com/insurance/glossary/> .
 
-glos:PaidClaimAmount a skos:Concept ;
-    skos:prefLabel "Paid Claim Amount"@en , "지급 보험금"@ko ;
-    skos:altLabel  "Claim Payout"@en , "Actual Paid Amount"@en ;
-    skos:scopeNote "Aggregated via SUM(payment.paid_amount); distinct from claim.claimed_amount."@en .
-```
+   glos:PaidClaimAmount a skos:Concept ;
+       skos:prefLabel "Paid Claim Amount"@en , "지급 보험금"@ko ;
+       skos:altLabel  "Claim Payout"@en , "Actual Paid Amount"@en ;
+       skos:scopeNote "Aggregated via SUM(payment.paid_amount); distinct from claim.claimed_amount."@en .
+   ```
 
 3. **Ontology:** Formal classes, properties, and logical axioms that drive machine entailment.
 

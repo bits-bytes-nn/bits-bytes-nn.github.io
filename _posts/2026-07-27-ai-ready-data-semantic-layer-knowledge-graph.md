@@ -116,7 +116,7 @@ SPARQL 모델은 `Agent`라는 개념 이름만 고르면 엔진이 조인과 `'
 
 여기서 자주 헷갈리는 두 가지 관계를 먼저 정리해 두겠습니다.
 
-첫째, **GraphRAG는 독립된 다섯 번째 데이터 계층이 아닙니다.** 지식 그래프는 테이블에서 규칙으로 옮긴 '매핑 지식 그래프'와 비정형 문서에서 LLM으로 뽑은 '추출 지식 그래프'로 나뉘는데, GraphRAG는 뒤쪽(문서 추출 그래프)을 길잡이 삼아 근거 문단을 찾아 답변하는 검색 기법입니다. 둘은 신뢰도와 동작 방식이 완전히 다르므로 분리해서 보아야 합니다.
+첫째, **지식 그래프는 만드는 경로에 따라 성격이 완전히 둘로 나뉩니다.** 정형 테이블에서 규칙으로 옮긴 '매핑 지식 그래프'는 검증된 구조화 데이터인 반면, 비정형 문서에서 LLM으로 뽑은 '추출 지식 그래프'는 미검증 후보 지식입니다. 흔히 이 네 가지와 함께 거론되는 **GraphRAG**는 독립된 별도 데이터 계층이 아니라, 뒤쪽(문서 추출 그래프)을 길잡이 삼아 근거 문단을 찾는 검색 기법에 해당합니다. 둘은 신뢰도와 동작 방식이 완전히 다르므로 분리해서 보아야 합니다.
 
 둘째, **온톨로지와 시맨틱 레이어는 이름과 역할이 겹쳐 보이지만 바탕에 둔 논리 가정이 정반대입니다.** 온톨로지 표준 언어 OWL은 데이터베이스에 안 적힌 사실을 "아직 모른다"로 보는 **열린 세계 가정(Open-World Assumption)**을 따르지만([W3C OWL 2 Primer](https://www.w3.org/TR/owl2-primer/)), SQL·시맨틱 레이어·SHACL은 지금 없는 행을 "존재하지 않는다"로 보는 **닫힌 세계 가정(Closed-World Assumption)**을 따릅니다. 최근에는 [Apache Ossie](https://ossie.apache.org/updates/ossie-enters-apache-incubator/)(아파치 인큐베이팅)처럼 두 세계의 정의를 하나의 개방 YAML 규격에 나란히 담으려는 움직임도 커지고 있습니다.
 
@@ -142,15 +142,15 @@ SPARQL 모델은 `Agent`라는 개념 이름만 고르면 엔진이 조인과 `'
 1. **택소노미(Taxonomy):** "담보 > 배상책임 > 대물배상"처럼 상하 분류 계층만 정리한 나무 구조입니다. 검색 필터와 분류에는 충분하지만 논리 추론 규칙은 없습니다.
 2. **SKOS(Simple Knowledge Organization System, W3C 2009):** 사내 용어집과 동의어 사전을 RDF(Resource Description Framework, 사실을 주어·술어·목적어 세 덩어리로 적는 표준 모델) 형식으로 교환하는 어휘입니다. 개념마다 대표 이름(`skos:prefLabel`), 동의어(`skos:altLabel`), 범위 설명(`skos:scopeNote`)을 붙여 자연어를 정확한 열에 연결합니다. 다만 SKOS 명세 스스로도 형식 지식 표현 언어가 아니라고 밝히듯([W3C, 2009](https://www.w3.org/TR/skos-reference/)), `skos:broader`를 적었다고 자동 논리 추론이 일어나지는 않습니다.
 
-```turtle
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix glos: <https://example.com/insurance/glossary/> .
+   ```turtle
+   @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+   @prefix glos: <https://example.com/insurance/glossary/> .
 
-glos:PaidClaimAmount a skos:Concept ;
-    skos:prefLabel "지급 보험금"@ko , "Paid Claim Amount"@en ;
-    skos:altLabel  "보험금 지급액"@ko , "실지급액"@ko ;
-    skos:scopeNote "payment.paid_amount 합계로 집계하며 claim.claimed_amount와 구분합니다."@ko .
-```
+   glos:PaidClaimAmount a skos:Concept ;
+       skos:prefLabel "지급 보험금"@ko , "Paid Claim Amount"@en ;
+       skos:altLabel  "보험금 지급액"@ko , "실지급액"@ko ;
+       skos:scopeNote "payment.paid_amount 합계로 집계하며 claim.claimed_amount와 구분합니다."@ko .
+   ```
 
 3. **온톨로지(Ontology):** 개념, 관계, 논리 규칙을 엄밀히 적어 추론기가 숨은 사실을 도출하게 만드는 형식 모델입니다.
 

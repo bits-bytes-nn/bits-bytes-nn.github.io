@@ -235,20 +235,20 @@ AWS Context가 보험사 데이터를 하나의 컨텍스트 그래프로 엮어
 
 1. **기본 큐레이션 정책은 다수 활동을 '즉시 자동 게시':** AWS Context의 기본 정책에서 사람 검토를 거치는 활동은 `ONTOLOGY_GROUNDING`(테이블-온톨로지 매핑 제안)과 `TRACE_ANALYSIS`(대화 피드백 학습 제안, 미리 보기) 두 가지뿐입니다. Glue 메타데이터 수집뿐 아니라 LLM이 문서에서 뽑아낸 엔티티(`DATA_SOURCE_EXTRACTION`), 파일 가져오기, 원천 간 엔티티 해소 병합(`ENTITY_RESOLUTION`), 직접 수정(`DIRECT_MODIFICATION`)은 기본 정책에서 검토 없이 곧장 게시됩니다([GetChangeSet API](https://docs.aws.amazon.com/context/latest/APIReference/API_GetChangeSet.html), [CreateCurationPolicy API](https://docs.aws.amazon.com/context/latest/APIReference/API_CreateCurationPolicy.html)). 비정형 문서 추출과 파일 가져오기도 사람 승인 관문을 통과하게 하려면 아래와 같은 Cedar `forbid` 정책을 별도로 적용해야 합니다(커스텀 `curationPolicyIds`를 지정하면 기본 정책이 통째로 대체되므로 그라운딩·추적 분석 규칙도 함께 넣어야 하며, 필요 시 `ENTITY_RESOLUTION`·`DIRECT_MODIFICATION`도 추가합니다, [CreateAgentContext API](https://docs.aws.amazon.com/context/latest/APIReference/API_CreateAgentContext.html)).
 
-```text
-forbid (
-  principal,
-  action == AWS::Context::Action::"PublishChangeSet",
-  resource is AWS::Context::ChangeSet
-)
-when {
-  resource has generatedBy &&
-  (resource.generatedBy == AWS::Context::Activity::"DATA_SOURCE_EXTRACTION" ||
-   resource.generatedBy == AWS::Context::Activity::"IMPORT_VERIFIED_QUERIES_TASK" ||
-   resource.generatedBy == AWS::Context::Activity::"IMPORT_DATA_DICTIONARY_TASK" ||
-   resource.generatedBy == AWS::Context::Activity::"IMPORT_ONTOLOGY_TASK")
-};
-```
+   ```text
+   forbid (
+     principal,
+     action == AWS::Context::Action::"PublishChangeSet",
+     resource is AWS::Context::ChangeSet
+   )
+   when {
+     resource has generatedBy &&
+     (resource.generatedBy == AWS::Context::Activity::"DATA_SOURCE_EXTRACTION" ||
+      resource.generatedBy == AWS::Context::Activity::"IMPORT_VERIFIED_QUERIES_TASK" ||
+      resource.generatedBy == AWS::Context::Activity::"IMPORT_DATA_DICTIONARY_TASK" ||
+      resource.generatedBy == AWS::Context::Activity::"IMPORT_ONTOLOGY_TASK")
+   };
+   ```
 
 2. **SHACL과 OWL 제약은 프롬프트 안내문으로 전달:** COA의 Rules 저장소처럼 질의 결과 행을 코드로 차단하는 대신, AWS Context는 온톨로지에 적힌 업무 규칙과 SHACL 제약을 에이전트가 참고할 지침 문장으로 풀어 프롬프트에 제공합니다([사용자 정의 온톨로지 검색](https://docs.aws.amazon.com/context/latest/userguide/agentic-retrieval-custom-ontology.html), [업무 규칙 보존](https://docs.aws.amazon.com/context/latest/userguide/ontology-business-rules-preserved.html)). 따라서 엄격한 규제 판정(Q3)의 최종 차단막은 애플리케이션이나 SQL 제약에 두어야 합니다.
 3. **SQL 컴파일러 없는 에이전트 중개 실행:** 공식 문서는 등록된 지표 공식과 검증된 쿼리(`ValidSql`)를 그대로 재사용하도록 안내하지만([정형 데이터 질의 방식](https://docs.aws.amazon.com/context/latest/userguide/how-aws-context-answers-questions-over-structured-data.html)), dbt MetricFlow나 COA Tier 1 같은 확정 코드 컴파일러 없이 LLM 에이전트가 질의 생성·선택을 중개합니다. 재무 집계처럼 오차가 허용되지 않는 경로에서는 응답의 `sourceQuery`를 `ExecuteSql`로 대조하거나 dbt MetricFlow로 분리하는 전략이 필요합니다.
