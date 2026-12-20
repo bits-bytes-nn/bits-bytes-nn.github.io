@@ -1,0 +1,154 @@
+<mxfile host="drawio">
+<diagram id="aws_ctx" name="AWS Context Flow">
+<mxGraphModel dx="1440" dy="940" grid="0" gridSize="10" guides="1" page="0" pageScale="1" background="#FFFFFF" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="t1" value="&lt;b&gt;AWS Context (2026-12 GA): Ingestion, Curation Policy &amp;amp; AgenticRetrieve&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontSize=25;align=left;verticalAlign=top;fontColor=#212529;" vertex="1" parent="1">
+<mxGeometry x="20" y="14" width="1140" height="34" as="geometry" />
+</mxCell>
+<mxCell id="t2" value="Verified from AWS Context User Guide &amp;amp; API Reference (2026-12-15). Supported regions: us-east-1, us-west-2, eu-west-1 (no Seoul)." style="text;html=1;whiteSpace=wrap;fontSize=15;align=left;verticalAlign=top;fontColor=#495057;" vertex="1" parent="1">
+<mxGeometry x="20" y="50" width="1340" height="26" as="geometry" />
+</mxCell>
+<mxCell id="bp" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#ced4da;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="20" y="90" width="1400" height="412" as="geometry" />
+</mxCell>
+<mxCell id="bh" value="BUILD TIME — All writes enter as Change Sets gated by Cedar Curation Policies" style="text;html=1;whiteSpace=wrap;fontSize=16;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="36" y="100" width="820" height="24" as="geometry" />
+</mxCell>
+<mxCell id="s1_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#8C4FFF;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="36" y="136" width="322" height="80" as="geometry" />
+</mxCell>
+<mxCell id="s1" value="&lt;b&gt;Glue Data Catalog&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;[code]&lt;/font&gt; schema, glossaries, lineage&lt;br&gt;&lt;font color=&quot;#E03131&quot;&gt;Requires glue:SendMetadata&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=13;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.glue_data_catalog;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
+<mxGeometry x="48" y="152" width="44" height="44" as="geometry" />
+</mxCell>
+<mxCell id="s2_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#7AA116;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="36" y="226" width="322" height="80" as="geometry" />
+</mxCell>
+<mxCell id="s2" value="&lt;b&gt;StartTask Imports (S3/Git)&lt;/b&gt;&lt;br&gt;Verified queries, Data Dict (&amp;lt;=10 MiB),&lt;br&gt;Ontology import / BYO Turtle" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#7AA116;dashed=0;html=1;fontSize=13;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
+<mxGeometry x="48" y="242" width="44" height="44" as="geometry" />
+</mxCell>
+<mxCell id="s3_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#01A88D;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="36" y="316" width="322" height="80" as="geometry" />
+</mxCell>
+<mxCell id="s3" value="&lt;b&gt;Bedrock Managed KB Docs&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;[LLM]&lt;/font&gt; ontology-guided extraction&lt;br&gt;Copies ACLs (SharePoint != sec boundary)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=13;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
+<mxGeometry x="48" y="332" width="44" height="44" as="geometry" />
+</mxCell>
+<mxCell id="s4_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#868e96;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+<mxGeometry x="36" y="406" width="322" height="78" as="geometry" />
+</mxCell>
+<mxCell id="s4" value="&lt;b&gt;External Semantic Views (Preview)&lt;/b&gt;&lt;br&gt;Snowflake Horizon / Databricks Unity&lt;br&gt;Catalog (metric definitions only, no rows)" style="text;html=1;whiteSpace=wrap;fontSize=13;align=left;verticalAlign=top;fontColor=#495057;" vertex="1" parent="1">
+<mxGeometry x="48" y="416" width="300" height="60" as="geometry" />
+</mxCell>
+<mxCell id="cs" value="&lt;b&gt;Change Sets&lt;/b&gt;&lt;br&gt;(generatedBy)&lt;br&gt;&lt;br&gt;Evaluated by&lt;br&gt;&lt;b&gt;Cedar Curation&lt;br&gt;Policy&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;Custom forbid&lt;br&gt;rules match&lt;br&gt;activity only&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#343a40;fillColor=#FFFFFF;align=center;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="396" y="184" width="148" height="232" as="geometry" />
+</mxCell>
+<mxCell id="auto" value="&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;AUTO-PUBLISHED BY DEFAULT (No Human Review)&lt;/b&gt;&lt;/font&gt;&lt;br&gt;- &lt;b&gt;DATA_SOURCE_INGESTION&lt;/b&gt; ([code] Glue catalog sync)&lt;br&gt;- &lt;b&gt;DATA_SOURCE_EXTRACTION&lt;/b&gt; ([LLM] document entities/edges)&lt;br&gt;- &lt;b&gt;IMPORT_*_TASK&lt;/b&gt; (verified queries, data dict, ontology)&lt;br&gt;- &lt;b&gt;ENTITY_RESOLUTION&lt;/b&gt; (cross-source background merges)&lt;br&gt;- &lt;b&gt;DIRECT_MODIFICATION&lt;/b&gt; (CreateChangeSet API / MCP)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;strokeColor=#E03131;fillColor=#FFF5F5;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="584" y="136" width="434" height="146" as="geometry" />
+</mxCell>
+<mxCell id="rev" value="&lt;font color=&quot;#6741D9&quot;&gt;&lt;b&gt;HUMAN REVIEW QUEUE (Default Policy)&lt;/b&gt;&lt;/font&gt;&lt;br&gt;- &lt;b&gt;ONTOLOGY_GROUNDING&lt;/b&gt; (table-&gt;class, col-&gt;prop MAPPED_TO;&lt;br&gt;  14-day auto-reject if unreviewed)&lt;br&gt;- &lt;b&gt;TRACE_ANALYSIS&lt;/b&gt; (preview; &gt;=5 sessions -&gt; skill proposals)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;strokeColor=#6741D9;fillColor=#F3F0FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="584" y="296" width="434" height="102" as="geometry" />
+</mxCell>
+<mxCell id="ind" value="&lt;b&gt;Document-Induced Ontology (Preview)&lt;/b&gt;&lt;br&gt;Created outside change sets as an account-level draft; requires human publish before import/mapping." style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;strokeColor=#6741D9;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+<mxGeometry x="584" y="410" width="434" height="74" as="geometry" />
+</mxCell>
+<mxCell id="cg_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#C925D1;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="1104" y="144" width="296" height="332" as="geometry" />
+</mxCell>
+<mxCell id="cg" value="&lt;b&gt;Agent Context Graph&lt;/b&gt;&lt;br&gt;(Managed Neptune Analytics)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;dashed=0;html=1;fontSize=14;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.neptune;strokeColor=#ffffff;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;spacingTop=4;" vertex="1" parent="1">
+<mxGeometry x="1228" y="164" width="48" height="48" as="geometry" />
+</mxCell>
+<mxCell id="cg_txt" value="&lt;b&gt;Built-in Data Ontology:&lt;/b&gt;&lt;br&gt;Concept, Metric (node only,&lt;br&gt;no SQL compiler), ValidSql,&lt;br&gt;joinsTo / declaredJoinsTo&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;SHACL &amp;amp; OWL constraints:&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Translated into prompt text&lt;br&gt;(best-effort guidance; &lt;b&gt;not&lt;/b&gt;&lt;br&gt;executed on result rows)." style="text;html=1;whiteSpace=wrap;fontSize=13.5;align=left;verticalAlign=top;fontColor=#212529;" vertex="1" parent="1">
+<mxGeometry x="1122" y="270" width="260" height="194" as="geometry" />
+</mxCell>
+<mxCell id="eb1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;" edge="1" parent="1" source="s1_bg" target="cs">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="eb2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.45;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2_bg" target="cs">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="eb3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="1" source="s3_bg" target="cs">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="eb4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.9;entryDx=0;entryDy=0;" edge="1" parent="1" source="s4_bg" target="cs">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="eb5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cs" target="auto">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="eb6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cs" target="rev">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="eb7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="auto" target="cg_bg">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="eb8" value="approve" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="rev" target="cg_bg">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="0" y="-14" as="offset" />
+</mxGeometry>
+</mxCell>
+<mxCell id="eb9" value="publish" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="ind" target="cg_bg">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="0" y="-14" as="offset" />
+</mxGeometry>
+</mxCell>
+<mxCell id="qp" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#ced4da;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="20" y="540" width="1400" height="312" as="geometry" />
+</mxCell>
+<mxCell id="qh" value="QUERY TIME — AgenticRetrieve + Caller-Side Verification" style="text;html=1;whiteSpace=wrap;fontSize=16;align=left;verticalAlign=top;fontColor=#495057;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="36" y="550" width="560" height="24" as="geometry" />
+</mxCell>
+<mxCell id="q1" value="&lt;b&gt;Caller / MCP Client&lt;/b&gt;&lt;br&gt;SigV4 + TIP session (optional)&lt;br&gt;&lt;font color=&quot;#E03131&quot;&gt;MCP tools/list paginates:&lt;/font&gt;&lt;br&gt;Page 1 exposes write tools;&lt;br&gt;restrict IAM to 5 read ops!" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;strokeColor=#DD344C;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="36" y="600" width="224" height="132" as="geometry" />
+</mxCell>
+<mxCell id="q2" value="&lt;b&gt;AgenticRetrieve Loop&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#D9480F&quot;&gt;&lt;b&gt;[LLM]&lt;/b&gt;&lt;/font&gt; 1. Search context graph&lt;br&gt;2. Read metrics / ValidSql / SHACL text&lt;br&gt;3. Write 1 read-only SQL &amp;amp; retry on error&lt;br&gt;4. Synthesize answer + citations&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;Limits: maxIterations=30, 50 rows / 20k chars, 100s/300s&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="300" y="592" width="376" height="148" as="geometry" />
+</mxCell>
+<mxCell id="q3" value="&lt;b&gt;Live Source Execution&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt;&lt;/font&gt; Runs SQL on Glue,&lt;br&gt;Redshift, RDS, DynamoDB, Snowflake,&lt;br&gt;Databricks; reads KB passages&lt;br&gt;(needs bedrock:GetDocumentContent)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="772" y="600" width="256" height="132" as="geometry" />
+</mxCell>
+<mxCell id="q4" value="&lt;b&gt;Caller-Side Numeric Check&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;[code]&lt;/b&gt;&lt;/font&gt; Extract &lt;b&gt;properties.sourceQuery&lt;/b&gt;&lt;br&gt;-&gt; re-run via &lt;b&gt;ExecuteSql&lt;/b&gt; (Glue only;&lt;br&gt;quoted table/col IDs; &amp;lt;=50k rows / 5 MiB / 30s)&lt;br&gt;-&gt; compare typed rows vs. prose answer" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="1074" y="592" width="326" height="148" as="geometry" />
+</mxCell>
+<mxCell id="eq1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="q1" target="q2">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="eq2" value="SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.32;exitDx=0;exitDy=0;entryX=0;entryY=0.32;entryDx=0;entryDy=0;" edge="1" parent="1" source="q2" target="q3">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="0" y="-14" as="offset" />
+</mxGeometry>
+</mxCell>
+<mxCell id="eq3" value="&lt;=50 rows" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.72;exitDx=0;exitDy=0;entryX=1;entryY=0.72;entryDx=0;entryDy=0;" edge="1" parent="1" source="q3" target="q2">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="0" y="14" as="offset" />
+</mxGeometry>
+</mxCell>
+<mxCell id="eq4" value="answer + sourceQuery" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="q2" target="q4">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="488" y="790" />
+<mxPoint x="1237" y="790" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="eq5" value="graph context" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.6;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.82;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cg_bg" target="q2">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1252" y="520" />
+<mxPoint x="608" y="520" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="ql" value="" style="endArrow=none;html=1;strokeColor=#E03131;strokeWidth=2;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="20" y="870" as="sourcePoint" />
+<mxPoint x="1420" y="870" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="qt" value="&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;Stochastic Boundaries:&lt;/b&gt;&lt;/font&gt; &lt;b&gt;Build:&lt;/b&gt; extraction &amp;amp; imports auto-publish unless blocked by Cedar policy; grounding &amp;amp; trace analysis sit before human review. &lt;b&gt;Query:&lt;/b&gt; after final answer synthesis (even with Verified Queries, the agent picks the query and writes the SQL)." style="text;html=1;whiteSpace=wrap;fontSize=14.5;align=left;verticalAlign=top;fontColor=#343a40;" vertex="1" parent="1">
+<mxGeometry x="20" y="880" width="1400" height="48" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

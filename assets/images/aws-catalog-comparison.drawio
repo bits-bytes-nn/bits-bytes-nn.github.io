@@ -1,0 +1,55 @@
+<mxfile host="drawio">
+<diagram id="aws_cat" name="AWS Catalog Comparison">
+<mxGraphModel dx="1380" dy="740" grid="0" gridSize="10" guides="1" page="0" pageScale="1" background="#FFFFFF" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="t1" value="&lt;b&gt;AWS Catalog &amp;amp; Governance Seam: Glue Business Context vs. SageMaker Catalog&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontSize=24;align=left;verticalAlign=top;fontColor=#212529;" vertex="1" parent="1">
+<mxGeometry x="20" y="14" width="1300" height="34" as="geometry" />
+</mxCell>
+<mxCell id="t2" value="Both run in Seoul (ap-northeast-2), but they differ sharply in governance model, APIs, and how COA vs. AWS Context consume them (2026-12)." style="text;html=1;whiteSpace=wrap;fontSize=16;align=left;verticalAlign=top;fontColor=#495057;" vertex="1" parent="1">
+<mxGeometry x="20" y="50" width="1320" height="26" as="geometry" />
+</mxCell>
+<mxCell id="l_panel" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#8C4FFF;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="20" y="96" width="650" height="520" as="geometry" />
+</mxCell>
+<mxCell id="l_ico" value="&lt;b&gt;AWS Glue Data Catalog (Discovery &amp;amp; Business Context)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;GA 2026-11-29 | Seoul OK | Account-wide semantic catalog&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=15.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.glue_data_catalog;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
+<mxGeometry x="40" y="114" width="48" height="48" as="geometry" />
+</mxCell>
+<mxCell id="l_b1" value="&lt;b&gt;1. Auto-Discovery (PutCatalogDiscovery)&lt;/b&gt;&lt;br&gt;Indexes S3 (Tables / Vectors), Glue, Redshift, Athena, RDS, Aurora, DynamoDB, DocumentDB, Neptune, MSK, OpenSearch, SageMaker AI (DBs via Resource Explorer)." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#ced4da;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="40" y="184" width="610" height="90" as="geometry" />
+</mxCell>
+<mxCell id="l_b2" value="&lt;b&gt;2. Business Context Types (Metadata beside tables)&lt;/b&gt;&lt;br&gt;- &lt;b&gt;Glossaries &amp;amp; Terms:&lt;/b&gt; CreateGlossary (2,048-char), CreateGlossaryTerm (1,024/4,096-char)&lt;br&gt;- &lt;b&gt;Forms:&lt;/b&gt; PutFormType / PutAttachment (structured governance fields)&lt;br&gt;- &lt;b&gt;Reference Links for AI Agents:&lt;/b&gt; amazon::ReferenceLink -&gt; S3 Markdown / Git / wiki" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#ced4da;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="40" y="288" width="610" height="114" as="geometry" />
+</mxCell>
+<mxCell id="l_b3" value="&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;3. Critical API Seam for Developers &amp;amp; Agents&lt;/b&gt;&lt;/font&gt;&lt;br&gt;- Legacy &lt;b&gt;GetTable / GetTables&lt;/b&gt; returns technical schema ONLY (drops business context)&lt;br&gt;- Must call &lt;b&gt;GetAsset&lt;/b&gt; &amp;amp; &lt;b&gt;SearchAssets&lt;/b&gt; (1-1,000 char semantic query, &lt;=10 filters)&lt;br&gt;- Agent MCP integration: &lt;b&gt;aws-data-analytics&lt;/b&gt; plugin in AWS Agent Toolkit" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#E03131;fillColor=#FFF5F5;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="40" y="416" width="610" height="102" as="geometry" />
+</mxCell>
+<mxCell id="l_b4" value="&lt;font color=&quot;#1864AB&quot;&gt;&lt;b&gt;Direct Consumer -&gt; AWS Context&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Same Glue connection syncs tables + glossaries + forms + lineage + reference links.&lt;br&gt;Requires &lt;b&gt;glue:SendMetadata&lt;/b&gt; (silently ingests 0 metadata if omitted)." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="40" y="532" width="610" height="68" as="geometry" />
+</mxCell>
+<mxCell id="r_panel" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=16;strokeColor=#01A88D;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=3;spacing=10;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="710" y="96" width="650" height="520" as="geometry" />
+</mxCell>
+<mxCell id="r_ico" value="&lt;b&gt;Amazon SageMaker Unified Studio / SageMaker Catalog&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;DataZone-backed | Seoul OK | Enterprise domain governance&lt;/font&gt;" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=15.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sagemaker;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=8;" vertex="1" parent="1">
+<mxGeometry x="730" y="114" width="48" height="48" as="geometry" />
+</mxCell>
+<mxCell id="r_b1" value="&lt;b&gt;1. Domain, Project &amp;amp; Subscription Governance&lt;/b&gt;&lt;br&gt;Producers publish curated assets into a domain catalog; consumers submit approval-gated subscription requests (Lake Formation/Redshift data grants; Cedar governance)." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#ced4da;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="730" y="184" width="610" height="90" as="geometry" />
+</mxCell>
+<mxCell id="r_b2" value="&lt;b&gt;2. Rich Governance &amp;amp; AI/ML Asset Catalog&lt;/b&gt;&lt;br&gt;- &lt;b&gt;OpenLineage:&lt;/b&gt; automatic column-level lineage &amp;amp; version history across pipelines&lt;br&gt;- &lt;b&gt;AI Recommendations:&lt;/b&gt; auto-generated descriptions, glossary terms &amp;amp; metadata forms&lt;br&gt;- &lt;b&gt;Full AI Asset Scope:&lt;/b&gt; tables + ML models, feature groups, prompts, dashboards" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#ced4da;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="730" y="288" width="610" height="114" as="geometry" />
+</mxCell>
+<mxCell id="r_b3" value="&lt;b&gt;3. Natural-Language Discovery inside Studio&lt;/b&gt;&lt;br&gt;- Built-in Amazon Q / SageMaker Data Agent searches catalog assets &amp;amp; glossaries&lt;br&gt;- Best fit when multiple teams share data products under formal stewardship SLAs&lt;br&gt;- Higher setup footprint (domains, projects, blueprints, environments)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#ced4da;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="730" y="416" width="610" height="102" as="geometry" />
+</mxCell>
+<mxCell id="r_b4" value="&lt;font color=&quot;#6741D9&quot;&gt;&lt;b&gt;Consumer Seam -&gt; COA v0.4.0&lt;/b&gt;&lt;/font&gt;&lt;br&gt;COA Step 1 creates a DataZone project, but Step 2 scans Glue via &lt;b&gt;GetTables&lt;/b&gt;.&lt;br&gt;Result: COA does &lt;b&gt;not&lt;/b&gt; import Glue GetAsset business context; it runs its own LLM enrichment." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#6741D9;fillColor=#F3F0FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="730" y="532" width="610" height="68" as="geometry" />
+</mxCell>
+<mxCell id="bot" value="&lt;b&gt;Architectural Rule of Thumb (2026-12):&lt;/b&gt; Start with &lt;b&gt;Glue Data Catalog Business Context&lt;/b&gt; when you need fast agent discovery, Seoul coverage, or a direct feed into &lt;b&gt;AWS Context&lt;/b&gt;. Adopt &lt;b&gt;SageMaker Catalog (DataZone)&lt;/b&gt; when you need cross-team publish/subscribe approval workflows, column-level OpenLineage, and ML model/prompt governance." style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#495057;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=12;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="20" y="634" width="1340" height="82" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>
