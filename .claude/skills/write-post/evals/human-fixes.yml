@@ -125,3 +125,14 @@ checks:
       tables are introduced in dependency order — never pasted or forward-referenced
       before the reader has been taught how to read them.
     source: 4c17283  # Part 1 used R2RML/SPARQL before teaching RDF/SPARQL; Part 3 forward-referenced Ch 3.6 and Ch 6 before introducing them
+  - id: table-as-explanation-overcompression
+    category: pedagogy
+    check: >-
+      Summary tables organize comparisons already explained in prose — they never
+      replace explanation. Any unfamiliar architectural family, logical profile,
+      or protocol term inside a table cell (e.g., Metric-first vs Model-first vs
+      Warehouse-native; OWL 2 EL/RL/QL universal/existential restrictions and
+      materialization) is unpacked in prose with why it exists, how it works,
+      and a concrete running-example walkthrough; editing must never gut technical
+      depth or paper walkthroughs just to reduce word count.
+    source: pending  # Caught on AI-Ready Data Part 1 (Semantic Layer 3 families & OWL 2 EL/RL/QL tables) and Security survey rewrite

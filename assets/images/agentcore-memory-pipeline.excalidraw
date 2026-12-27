@@ -182,7 +182,7 @@
       "x": 20,
       "y": 366,
       "width": 255,
-      "height": 118,
+      "height": 136,
       "angle": 0,
       "strokeColor": "#495057",
       "backgroundColor": "#f1f3f5",
@@ -283,7 +283,7 @@
       "x": 315,
       "y": 96,
       "width": 650,
-      "height": 388,
+      "height": 406,
       "angle": 0,
       "strokeColor": "#6741d9",
       "backgroundColor": "#f3f0ff",
@@ -649,9 +649,9 @@
       "id": "r20",
       "type": "rectangle",
       "x": 332,
-      "y": 374,
+      "y": 376,
       "width": 617,
-      "height": 94,
+      "height": 110,
       "angle": 0,
       "strokeColor": "#6741d9",
       "backgroundColor": "#ffffff",
@@ -678,7 +678,7 @@
       "id": "t21",
       "type": "text",
       "x": 346,
-      "y": 385,
+      "y": 388,
       "width": 589,
       "height": 21.1,
       "angle": 0,
@@ -714,7 +714,7 @@
       "id": "t22",
       "type": "text",
       "x": 346,
-      "y": 410.08,
+      "y": 416,
       "width": 589,
       "height": 53.8,
       "angle": 0,
@@ -853,7 +853,7 @@
       "x": 1008,
       "y": 304,
       "width": 372,
-      "height": 180,
+      "height": 198,
       "angle": 0,
       "strokeColor": "#c92a2a",
       "backgroundColor": "#fff5f5",
@@ -997,9 +997,9 @@
       "id": "a30",
       "type": "arrow",
       "x": 275,
-      "y": 420,
+      "y": 425,
       "width": 55,
-      "height": 130,
+      "height": 135,
       "angle": 0,
       "strokeColor": "#495057",
       "backgroundColor": "transparent",
@@ -1010,9 +1010,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 643157254,
       "version": 1,
       "versionNonce": 615086638,
@@ -1027,8 +1025,16 @@
           0
         ],
         [
+          22,
+          0
+        ],
+        [
+          22,
+          -135
+        ],
+        [
           55,
-          -130
+          -135
         ]
       ],
       "lastCommittedPoint": null,

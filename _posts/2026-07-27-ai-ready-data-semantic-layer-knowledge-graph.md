@@ -6,7 +6,7 @@ description: >-
   카탈로그·용어집, 시맨틱 레이어, 온톨로지(OWL·SHACL), 지식 그래프(LPG·RDF·Cypher·SPARQL·Gremlin·OBDA)
   네 구성요소가 AI-Ready Data를 어떻게 이루고 업무 질문이 어떻게 흐르는지 자동차 보험 예제로 풀어냅니다.
 date: 2026-07-27 12:00:00
-modified: 2026-12-27
+modified: 2026-12-28
 categories: ["Insights", "Data-Architecture"]
 tags: ["AI-Ready-Data", "Data-Catalog", "Semantic-Layer", "Ontology", "Knowledge-Graph", "SHACL", "Text-to-SQL"]
 cover: /assets/images/insights.jpg
@@ -133,7 +133,7 @@ GROUP BY u.region;
 앞으로 어떤 벤더 도구나 사내 아키텍처를 마주하든, 아래 두 질문만 던져 보면 한계와 안전성이 금세 보입니다.
 
 1. **검증됐는가?** 그 지식(지표, 매핑, 규칙, 관계)이 사람이나 실행 가능한 검사를 통과했는가, 아니면 LLM 초안을 그대로 쓰는가?
-2. **LLM이 마지막으로 만지는 지점이 어디인가?** LLM의 확률적 판단이 최종 답을 바꿀 수 있는 마지막 지점(**확률적 경계**)이 SQL 작성 뒤인가, 아니면 관리 목록에서 이름 몇 개 고르는 단계에서 끝나는가?
+2. **LLM이 마지막으로 만지는 지점이 어디인가?** LLM의 확률적 판단이 최종 답을 바꿀 수 있는 마지막 지점(**확률적 경계**)은 크게 두 시점으로 나뉩니다. 스키마·매핑·지식 그래프를 만드는 **구축 시점(build-time)**과 사용자 질문에 답하는 **질의 시점(query-time)**입니다. 질의 시점의 확률적 경계가 SQL을 직접 작성한 뒤인지, 아니면 관리 목록에서 지표·차원 이름 몇 개를 고르는 단계에서 끝나는지에 따라 재현성과 안전성의 차이가 크게 벌어집니다.
 
 이제 네 구성요소를 카탈로그 → 시맨틱 레이어 → 지식 그래프 기초 → 온톨로지·SHACL → 테이블·문서 연결 순서로 하나씩 해부해 보겠습니다.
 
@@ -162,7 +162,7 @@ GROUP BY u.region;
 
 - **트리플과 마침표(`.`)**: 모든 사실은 `주어 술어 목적어 .` 세 조각으로 적습니다.
 - **`@prefix` 접두사**: `<https://example.com/insurance#>`처럼 긴 전역 고유 식별자(IRI)를 `ins:`로 줄여 씁니다. 실제 웹페이지가 아니라 여러 시스템의 ID 충돌을 막는 고유 네임스페이스입니다.
-- **`a`, `;`, `,`, `[ ... ]`**: `a`는 "타입이 ~이다(`rdf:type`)", 세미콜론(`;`)은 같은 주어를 이어 적는 기호, 쉼표(`,`)는 같은 주어·술어에 값 여러 개를 나열하는 기호, 대괄호(`[ ... ]`)는 이름 없는 익명 묶음입니다.
+- **`a`, `;`, `,`, `[ ... ]`**: `a`는 "타입이 ~이다(`rdf:type`)", 세미콜론(`;`)은 같은 주어를 이어 적는 기호, 쉼표(`,`)는 같은 주어·술어에 값 여러 개를 나열하는 기호입니다. 대괄호(`[ ... ]`)는 별도 변수 이름을 붙이지 않고 그 자리에 바로 끼워 넣는 익명 JSON 객체(블랭크 노드)와 같습니다.
 - **리터럴 타입(`^^`), 언어 태그(`@ko`), 출처 속성(`prov:wasDerivedFrom`)**: `"2026-01-11"^^xsd:date`처럼 `^^`로 날짜·정수 타입을 붙이고, `@ko`로 한국어를 표시합니다. 뒤의 예제에서 자주 등장하는 `prov:wasDerivedFrom`은 "이 사실이 어느 원본 문서에서 나왔는가"를 적는 W3C 출처 표준([PROV-O](https://www.w3.org/TR/prov-o/)) 속성입니다.
 
 아래는 보험사의 "지급 보험금" 용어를 SKOS Turtle로 적은 예시입니다.
@@ -177,6 +177,8 @@ ins:PaidClaimAmount a skos:Concept ;
     skos:definition "청구 심사 완료 후 실제 고객에게 지급된 금액. payment.paid_amount와 payment.paid_date 기준."@ko ;
     skos:broader   ins:ClaimMetric .
 ```
+
+여기서 `skos:broader`는 6장에서 배울 OWL의 상속(`rdfs:subClassOf`)과 다릅니다. `skos:broader`는 사전에서 "지급 보험금은 청구 지표라는 더 넓은 주제 아래 묶인다"고 느슨하게 연결하는 안내선일 뿐 논리적 모순을 검사하지 않습니다. 반면 `rdfs:subClassOf`는 "모든 자동차계약은 수학적 부분집합으로서 계약이다"라는 엄격한 공리여서, 서로소 선언(`owl:disjointWith`)과 충돌하면 추론기가 즉시 오류를 잡아냅니다.
 
 실무에서 무조건 SKOS부터 도입할 필요는 없습니다. 단일 조직 안에서 AI 에이전트에게 용어만 안내하려는 단계라면 Postgres나 JSON/YAML 기반의 가벼운 카탈로그로도 충분합니다. 여러 계열사나 외부 규제 기관의 용어 체계를 식별자 충돌 없이 통합해야 할 때 SKOS가 빛을 발합니다.
 
@@ -221,6 +223,12 @@ ins:PaidClaimAmount a skos:Concept ;
 | **지표 중심:** [dbt MetricFlow](https://docs.getdbt.com/docs/build/join-logic) | 시맨틱 모델의 엔티티와 지표(요청마다 엔진이 조인 탐색) | 지표·차원·필터 이름 | 조인 최대 2홉(테이블 3개 연결) |
 | **모델 중심:** [LookML](https://cloud.google.com/looker/docs/what-is-lookml), [Cube](https://cube.dev/docs/product/data-modeling/overview) | 미리 정의한 `explore`·큐브 파일 | `explore`·뷰 안의 필드 | 미리 선언한 뷰 밖 조합 불가 |
 | **웨어하우스 내장:** [Snowflake 시맨틱 뷰](https://docs.snowflake.com/en/user-guide/views-semantic/overview) | 웨어하우스 스키마 객체 자체 | `SELECT` 문의 지표·차원 | 해당 웨어하우스 종속 |
+
+세 방식의 차이는 **"조인 경로를 언제 정하는가"**와 **"시맨틱 엔진이 어디서 돌아가는가"** 두 가지입니다.
+
+- **지표 중심(Metric-centric, 예: dbt MetricFlow)**은 테이블마다 기본·외래 키 엔티티와 지표만 독립적으로 선언해 둡니다. 질의가 들어오면 컴파일러가 엔티티 그래프를 따라 조인 경로를 요청 시점에 동적으로 찾아 SQL을 만듭니다. 테이블 조합마다 분석용 뷰를 미리 짤 필요가 없어 유연하지만, 자동 탐색 경로가 폭증하지 않도록 조인을 최대 2홉(테이블 3개 연결, 예: `payment → claim → policy`)으로 제한합니다. `agent`까지 테이블 4개를 건너뛰어야 하는 질문이라면 앞선 두 테이블을 미리 합친 중간 모델을 만들어 두어야 합니다.
+- **모델 중심(Model-centric, 예: LookML, Cube)**은 분석가가 미리 `explore`(LookML)나 큐브·뷰(Cube) 파일에 "어떤 테이블을 어떤 키로 묶어 하나의 분석 공간으로 열 것인가"를 명시적으로 고정해 둡니다. 예를 들어 `claims_explore`에 `payment`·`claim`·`policy`·`agent`의 조인 그래프를 미리 정의해 두면, LLM이나 BI 도구는 그 `explore` 안에 열린 필드만 골라 질의합니다. 3홉 이상 깊은 조인도 의도대로 예측 가능하게 설계할 수 있지만, 미리 묶어 두지 않은 테이블 조합은 모델 파일을 고쳐 배포하기 전까지 질의할 수 없습니다.
+- **웨어하우스 내장(Warehouse-native, 예: Snowflake 시맨틱 뷰)**은 실행 위치가 다릅니다. 앞의 두 방식은 웨어하우스 바깥에 별도 시맨틱 서버나 컴파일러 계층을 두어 여러 웨어하우스를 바꿔 타기 쉽습니다. 반면 웨어하우스 내장 방식은 별도 중간 서버를 띄우지 않고, 웨어하우스 안에 일반 테이블·뷰와 동급의 스키마 객체로 엔티티·차원·지표를 직접 등록합니다. SQL 컴파일 시점에 웨어하우스 엔진이 바로 해석하므로 추가 네트워크 홉이나 메타데이터 동기화 지연이 없고 기존 DB 역할 권한과 행 단위 보안(RLS)을 그대로 물려받지만, 시맨틱 정의가 해당 웨어하우스 제품에 종속됩니다.
 
 에이전트는 보통 MCP 도구로 이 목록을 읽습니다. 예를 들어 [dbt MCP 서버](https://docs.getdbt.com/docs/dbt-ai/mcp-available-tools)는 `list_metrics`와 `get_dimensions`로 허용 목록을 보여 주고, `query_metrics`로 실행하며, `get_metrics_compiled_sql`로 컴파일된 SQL을 꺼내 감사할 수 있게 합니다.
 
@@ -289,6 +297,8 @@ LEFT JOIN claim c ON p.claim_id = c.claim_id
 WHERE p.paid_date >= DATE '2026-07-01' AND p.paid_date < DATE '2026-10-01'
 GROUP BY 1, 2;
 ```
+
+이 쿼리에서 `payment LEFT JOIN claim`이 중복 합산을 일으키지 않는 이유는 조인 방향 때문입니다. `payment`가 N쪽(`foreign`), `claim`이 1쪽(`primary`)이므로 지급 한 행마다 사고 지역(`loss_region`)이 최대 하나만 붙고 `paid_amount` 행 수가 불어나지 않습니다. 반대로 1쪽 부모(`policy`)에 N쪽 자식(`payment`)을 단순 조인할 때 아래에서 다룰 팬 트랩이 터집니다.
 
 만약 고객 거주 지역(`customer.region`)으로 묶고 싶다면 `payment → claim → policy → customer`(3홉)가 필요해 MetricFlow의 2홉 제한에 걸립니다. 이 경우 모델링 단계에서 `claim` 모델에 고객 지역을 미리 붙여 두어야 하며, 모델에 정의되지 않은 조합은 엔진이 추측하지 않고 거절합니다.
 
@@ -386,9 +396,9 @@ LEFT JOIN paid a ON a.policy_id = s.policy_id;
 
 반면 "이 정비업체와 연결된 청구 → 그 청구의 손해사정인 → 그 손해사정인이 맡은 다른 청구 → 또 다른 정비업체"처럼 깊이가 미리 정해지지 않고 순환까지 생기는 다중 홉 탐색에서는 SQL `WITH RECURSIVE`가 급격히 복잡해지고 느려집니다.
 
-직관적으로 한 노드당 평균 연결 수 $$d$$, 탐색 깊이 $$k$$홉, 전체 행 수 $$N$$일 때 관계형 DB의 다중 자기 조인은 매 홉 인덱스 조회가 겹쳐 대략 $$O(d^k \log N)$$ 비용이 듭니다. 반면 네이티브 그래프 DB는 각 노드가 이웃 간선의 포인터를 직접 들고 있는 **인덱스 없는 인접성(index-free adjacency)** 구조를 씁니다. 덕분에 시작 노드를 한 번 찾은 뒤에는 전체 데이터 크기 $$N$$이 커져도 실제 방문한 이웃 수 $$O(d^k)$$에 비례해 탐색할 수 있습니다. 또한 간선이 외래 키 열이 아니라 자체 ID와 속성을 가진 독립 객체로 저장되어 새 관계를 붙일 때 테이블 DDL을 뜯어고치지 않아도 됩니다.
+직관적으로 한 노드당 평균 연결 수 $$d$$, 탐색 깊이 $$k$$홉, 전체 행 수 $$N$$일 때 관계형 DB의 다중 자기 조인은 매 홉마다 전체 테이블의 B-트리 인덱스를 다시 뒤져야 하므로 대략 $$O(d^k \log N)$$ 비용이 듭니다. 예를 들어 행이 1,000만 건인 `claim` 테이블에서 3홉을 타면, 중간 단계마다 수천 개 키로 거대한 B-트리를 랜덤 I/O로 재조회하고 임시 조인 테이블을 쌓아야 합니다. 반면 네이티브 그래프 DB는 각 노드가 이웃 간선의 물리 포인터를 직접 들고 있는 **인덱스 없는 인접성(index-free adjacency)** 구조를 씁니다. 덕분에 시작 노드 `CL00044`를 인덱스에서 한 번만 찾고 나면, 그다음부터는 전체 데이터 크기 $$N$$이 수억 건으로 커져도 디스크·메모리 포인터를 따라 실제 방문한 이웃 수 $$O(d^k)$$에만 비례해 탐색합니다. 또한 간선이 외래 키 열이 아니라 자체 ID와 속성을 가진 독립 객체로 저장되어 새 관계를 붙일 때 테이블 DDL을 뜯어고치지 않아도 됩니다.
 
-다만 그래프 DB가 만능은 아닙니다. 한 노드에 연결된 간선 수를 **차수(degree)**라 부르는데, `"서울 지역"`이나 `"자동차보험"`처럼 수십만 개의 청구가 한꺼번에 매달린 **슈퍼노드(supernode)**를 경로 한가운데서 밟으면 수십만 간선을 전부 펼쳐야 해 성능이 급락합니다. 이런 범주 값은 공유 노드로 빼지 말고 노드 속성으로 두거나 탐색 방향과 차수 상한을 제한해야 합니다.
+다만 그래프 DB가 만능은 아닙니다. 한 노드에 연결된 간선 수를 **차수(degree)**라 부르는데, 예를 들어 `"서울"` 노드에 청구 40만 건이 매달린 상태에서 `CL00044 → 서울 → 다른 청구` 경로를 밟으면 중간 단계에서 40만 개 간선을 한꺼번에 펼쳐야 해 성능이 급락합니다. 이렇게 차수가 극단적으로 큰 **슈퍼노드(supernode)**가 생길 법한 범주 값(`"서울"`, `"자동차보험"`)은 공유 노드로 빼지 말고 노드 속성으로 두거나 탐색 방향과 차수 상한을 제한해야 합니다.
 
 | 비교 항목 | 관계형 DB / 웨어하우스 | 그래프 DB (LPG / RDF) |
 |---|---|---|
@@ -417,9 +427,21 @@ LPG의 국제 표준 질의어는 2024년 제정된 **GQL**([ISO/IEC 39075:2024]
 
 **2) RDF 트리플 그래프와 네임드 그래프, RDF 1.2**
 
-RDF는 모든 사실을 3장에서 본 `(주어, 술어, 목적어)` 트리플과 전역 고유 식별자(IRI)로 표현합니다. 여기에 SQL 스키마나 S3 폴더처럼 트리플 묶음에 이름표를 붙이는 **네임드 그래프(Named Graph)** 개념이 더해집니다. 덕분에 검증된 테이블 매핑 사실(`graph/mapped`)과 LLM 추출 사실(`graph/extracted`)을 물리적으로 섞지 않고 격리할 수 있습니다.
+RDF는 모든 사실을 3장에서 본 `(주어, 술어, 목적어)` 트리플과 전역 고유 식별자(IRI)로 표현합니다. 여기에 SQL 스키마나 S3 폴더처럼 각 트리플에 네 번째 칸인 그래프 이름 `G`를 덧붙인 **쿼드(Quad, `(S, P, O, G)`)** 구조가 **네임드 그래프(Named Graph)**입니다. 네 번째 칸 `G` 덕분에 검증된 테이블 매핑 사실(`graph/mapped`)과 LLM 추출 사실(`graph/extracted`)을 물리적으로 섞지 않고 출처별로 격리해 관리할 수 있습니다.
 
-과거 RDF 1.1에서는 간선 하나에 사고일이나 출처 같은 메타데이터를 달려면 관계 자체를 별도 보조 노드로 격상해 트리플 네 개로 풀어 써야 하는 번거로움이 있었습니다. W3C **RDF 1.2 Turtle**(2026년 11월 작업 초안, [W3C RDF 1.2 Turtle](https://www.w3.org/TR/rdf12-turtle/))은 `{| ... |}` 주석 문법을 도입해 이 문제를 해결했습니다. 한 문장으로 "청구 `CL00044`가 `S07`에서 수리됐다"는 사실과 "그 간선의 사고일·출처"를 함께 적을 수 있습니다.
+과거 RDF 1.1에는 간선 하나에 사고일이나 출처 같은 속성을 붙이기 까다로운 제약이 있었습니다. 술어 `ins:repairedAt`은 데이터베이스 안의 모든 청구가 함께 공유하는 전역 식별자이므로, `ins:repairedAt` 자체에 `lossDate`를 달면 모든 수리 이력에 같은 날짜가 붙어 버립니다. 그래서 RDF 1.1에서는 아래처럼 간선 하나를 `_:stmt1`이라는 이름 없는 보조 노드(실체화, reification)로 격상해 트리플 4줄로 풀어 쓴 뒤에야 속성을 달 수 있었습니다.
+
+```turtle
+# 과거 RDF 1.1 방식(실체화): 간선 1개에 날짜·출처를 달기 위해 보조 노드와 트리플 6줄이 필요
+_:stmt1 a rdf:Statement ;
+    rdf:subject   claim:CL00044 ;
+    rdf:predicate ins:repairedAt ;
+    rdf:object    shop:S07 ;
+    ins:lossDate  "2026-01-11"^^xsd:date ;
+    prov:wasDerivedFrom memo:M00044 .
+```
+
+W3C **RDF 1.2 Turtle**(2026년 11월 작업 초안, [W3C RDF 1.2 Turtle](https://www.w3.org/TR/rdf12-turtle/))은 `{| ... |}` 주석 문법을 도입해 이 번거로움을 없앴습니다. 이제 한 문장으로 "청구 `CL00044`가 `S07`에서 수리됐다"는 사실과 "그 간선의 사고일·출처"를 함께 적을 수 있습니다.
 
 ```turtle
 # RDF 1.2 Turtle 발췌: 사실 선언과 간선 속성(사고일·메모 출처 예시)을 한 문장에 표현
@@ -459,7 +481,7 @@ RETURN other.claim_id, other.report_date
 
 #### 2) SPARQL 1.1 (RDF 선언형 — "트리플의 빈칸 `?변수`를 채운다")
 
-`PREFIX`는 Turtle의 `@prefix`와 같지만 끝에 마침표가 없습니다([W3C SPARQL 1.1](https://www.w3.org/TR/sparql11-query/)). `?shop`, `?adj`, `?other`처럼 `?`로 시작하는 토큰이 매칭 변수이며, `GRAPH <.../graph/mapped>`로 매핑 네임드 그래프 안만 지정하고 `FILTER`로 SQL `WHERE` 조건을 겁니다.
+`PREFIX`는 Turtle의 `@prefix`와 같지만 끝에 마침표가 없습니다([W3C SPARQL 1.1](https://www.w3.org/TR/sparql11-query/)). `?shop`, `?adj`, `?other`처럼 `?`로 시작하는 토큰이 매칭 변수이며, `GRAPH <.../graph/mapped>`로 매핑 네임드 그래프 안만 지정하고 `FILTER`로 SQL `WHERE` 조건을 겁니다. 핵심은 **같은 변수 이름(`?shop`, `?adj`)을 두 패턴에 반복해 적으면 SQL의 `INNER JOIN`처럼 동작한다**는 점입니다. `claim:CL00044`에서 묶인 정비업체와 손해사정인에 정확히 일치하는 `?other`만 통과하며, 둘 중 하나라도 간선이 비어 있으면 결과에서 빠집니다.
 
 ```sparql
 PREFIX ins:   <https://example.com/insurance#>
@@ -482,11 +504,11 @@ SELECT ?other ?d WHERE {
 
 #### 3) Apache TinkerPop Gremlin (LPG 명령형 — "출발점에서 한 걸음씩 걷는다")
 
-선언형 패턴 매칭과 달리, Gremlin은 탐색 커서가 그래프 위를 이동하는 순서를 메서드 체인으로 직접 지시합니다.
+선언형 패턴 매칭과 달리, Gremlin은 **탐색 커서(traverser)**가 자신이 지나온 발자취(경로 이력)를 들고 그래프 위를 한 칸씩 걷는 명령형 언어입니다. `.as('이름')`은 현재 발이 닿은 노드에 책갈피를 꽂아 경로에 기억하는 동작입니다.
 
-- **출발과 기억:** `g.V().has(...)`로 `CL00044`를 찾아 `.as('c0')`로 별칭을 붙입니다.
-- **왕복 이동:** `.out('REPAIRED_AT')`으로 정비업체에 갔다가 `.in('REPAIRED_AT')`으로 돌아오며 자기 자신을 제외한 후보를 `.as('other')`로 기억합니다. 같은 방식으로 `HANDLED_BY`가 `c0`와 겹치는지 확인합니다.
-- **중복 제거와 날짜 필터:** `.select('other').dedup()`으로 중복 경로를 지우고, 양 끝 날짜를 모두 포함하는 `P.gte(...).and(P.lte(...))`로 기간을 거릅니다(ISO-8601 문자열 속성 기준이며, 타입 지정 날짜 속성이면 엔진별 날짜 함수를 씁니다).
+- **출발과 책갈피:** `g.V().has(...)`로 `CL00044`를 찾아 `.as('c0')` 책갈피를 꽂습니다.
+- **왕복 이동과 검증:** `.out('REPAIRED_AT')`으로 정비업체에 갔다가 `.in('REPAIRED_AT')`으로 돌아오며 자기 자신을 제외한 후보에 `.as('other')` 책갈피를 꽂습니다. 이어서 그 후보의 손해사정인(`.out('HANDLED_BY')`)을 거쳐 `.in('HANDLED_BY')`로 되돌아온 노드가 아까 꽂아 둔 책갈피 `c0`와 같은지(`.where(eq('c0'))`) 확인합니다.
+- **책갈피 복귀와 날짜 필터:** 검증을 통과한 커서만 `.select('other')`로 경로 이력 속 `other` 책갈피 노드로 되돌아간 뒤 `.dedup()`으로 중복 경로를 지웁니다. 마지막으로 양 끝 날짜를 모두 포함하는 `P.gte(...).and(P.lte(...))`로 기간을 거릅니다(ISO-8601 문자열 속성 기준이며, 타입 지정 날짜 속성이면 엔진별 날짜 함수를 씁니다).
 
 ```groovy
 g.V().has('Claim', 'claim_id', 'CL00044').as('c0')
@@ -559,7 +581,11 @@ R-Box의 속성 체인 규칙을 기술 논리 기호로 쓰면 다음과 같습
 
 $$\mathsf{claimOf} \circ \mathsf{heldBy} \sqsubseteq \mathsf{claimant}$$
 
-이 규칙 덕분에 데이터에 직접 적혀 있지 않은 `CL00044 claimant C0034`라는 사실이 논리적으로 도출(**함의, entailment**)됩니다.
+위 코드에 처음 등장하는 OWL 핵심 키워드 세 가지를 살펴보면 구조가 완전히 풀립니다.
+
+- **`owl:ObjectProperty` vs `owl:DatatypeProperty`, 그리고 `domain`/`range`:** `claimOf`나 `heldBy`처럼 개체와 개체를 잇는 간선은 `ObjectProperty`, `lossDate`나 `startDate`처럼 개체에 날짜·문자열 같은 리터럴 값을 다는 속성은 `DatatypeProperty`로 구분합니다. `rdfs:domain`은 간선 왼쪽(주어)의 클래스, `rdfs:range`는 간선 오른쪽(목적어)의 클래스를 뜻합니다.
+- **`rdfs:subClassOf [ a owl:Restriction ... ]`의 집합 해석:** 대괄호 `[ a owl:Restriction ... ]`은 "Policy를 가리키는 `claimOf` 간선을 정확히 1개 가진 대상들의 익명 집합"을 뜻합니다. `ins:Claim rdfs:subClassOf [ ... ]`는 곧 "모든 `Claim`은 이 집합의 부분집합이어야 한다"는 집합론적 제약 선언입니다.
+- **속성 체인의 2홉 추론 추적:** A-Box에는 `claim:CL00044 --claimOf--> policy:P00757`과 `policy:P00757 --heldBy--> cust:C0034` 두 간선만 저장돼 있습니다. 추론기는 R-Box 규칙을 적용해 두 홉을 건너뛰는 새 간선 `CL00044 --claimant--> C0034`를 논리적으로 도출(**함의, entailment**)합니다.
 
 ### OWL이 누락과 중복을 통과시키는 이유 (열린 세계 가정)
 
@@ -577,15 +603,21 @@ $$\mathsf{claimOf} \circ \mathsf{heldBy} \sqsubseteq \mathsf{claimant}$$
   <img src="/assets/images/insurance-tbox-abox.png" alt="T-Box, R-Box, A-Box를 세 단으로 쌓은 도식. 위 두 단에는 Claim, Policy, Customer, RepairShop, Adjuster 사이의 속성과 속성 체인 claimant, 상위 속성 involves가 있고, 맨 아래 단에는 CL00044, CL09001, CL09002와 계약 P00757, P00557, 고객 C0034가 배치된다. 빨간 점선은 데이터에 없지만 논리적으로 함의되는 CL00044 claimant C0034와 P00757 owl:sameAs P00557이다." />
 </a>
 
-규칙이 서로 충돌해 비일관 상태가 되면 추론 결과를 전혀 신뢰할 수 없으므로, 추론기 일관성 검사가 온톨로지 배포의 첫 관문이 됩니다.
+규칙이 서로 충돌해 비일관(inconsistent) 상태가 되면 형식 논리의 **폭발 원리(principle of explosion)**에 따라 단 하나의 모순에서 임의의 모든 명제가 참으로 도출됩니다. 즉 그래프 전체의 추론 결과가 무의미해지므로, 추론기 일관성 검사가 온톨로지 배포의 첫 관문이 됩니다. 또한 `owl:differentFrom`을 일일이 적어 고유 이름 가정을 흉내 내려는 시도도 계약 ID가 100만 건만 되어도 모든 쌍($$O(N^2)$$)을 선언할 수 없어 실무에서 확장되지 않습니다. 누락·중복·유일성 검사는 처음부터 닫힌 세계 검증기(SHACL)에 맡겨야 합니다.
 
-한편 OWL 2의 모든 표현력을 다 열면 계산 시간이 기하급수적으로 치솟아 기업 규모 데이터에 쓸 수 없습니다. 그래서 W3C는 쓰임새에 맞춰 표현력 일부를 의도적으로 덜어낸 세 가지 **OWL 2 프로파일**을 표준으로 둡니다([W3C OWL 2 Profiles](https://www.w3.org/TR/owl2-profiles/)).
+한편 OWL 2의 모든 표현력을 다 열면 추론 계산 시간이 최악의 경우 기하급수적으로 치솟아 기업 규모 데이터에 쓸 수 없습니다. 그래서 W3C는 쓰임새에 맞춰 표현력 일부를 의도적으로 덜어낸 세 가지 **OWL 2 프로파일**을 표준으로 둡니다([W3C OWL 2 Profiles](https://www.w3.org/TR/owl2-profiles/)).
 
 | 프로파일 | 핵심 설계 목적 | 의도적으로 뺀 기능 | 대표 용도와 엔진 |
 |---|---|---|---|
-| **OWL 2 EL** | 클래스가 수십만 개인 대형 분류 계층을 빠르게 계산 | "모든 관련 대상은 ~여야 한다"는 전칭 제약, 역속성 | 의료 표준 용어 체계(SNOMED CT) |
-| **OWL 2 RL** | `if-then` 규칙 엔진으로 추론 결과를 그래프에 미리 저장(물질화) | "이름 모르는 새 개체가 존재한다"는 존재 제약 | 트리플 저장소([GraphDB](https://graphdb.ontotext.com/documentation/11.2/reasoning.html), [RDFox](https://docs.oxfordsemantic.tech/reasoning.html)) |
+| **OWL 2 EL** | 클래스가 수십만 개인 대형 분류 계층을 빠르게 계산 | 전칭 제약("모든 관련 대상은 ~여야 한다"), 역속성 | 의료 표준 용어 체계(SNOMED CT) |
+| **OWL 2 RL** | `if-then` 규칙 엔진으로 추론 결과를 그래프에 미리 저장(물질화) | 새 익명 개체를 만들어 내는 존재 제약 | 트리플 저장소([GraphDB](https://graphdb.ontotext.com/documentation/11.2/reasoning.html), [RDFox](https://docs.oxfordsemantic.tech/reasoning.html)) |
 | **OWL 2 QL** | 데이터를 RDB에 두고 SPARQL을 재귀 없는 표준 SQL로 실시간 번역 | 속성 체인, 전이적 속성, `owl:sameAs`, 정확 카디널리티 | 가상 지식 그래프([Ontop](https://ontop-vkg.org/guide/)) |
+
+세 프로파일이 각각 **무엇을 포기하고 무엇을 얻는지** 보험 예제로 풀어 보면 차이가 선명해집니다.
+
+- **OWL 2 EL (대규모 계층 분류용):** 국제 의료 용어 체계 SNOMED CT처럼 개념이 35만 개를 넘는 거대한 분류 트리를 다항 시간 안에 빠르게 계산하는 데 특화돼 있습니다. 대신 *"우수 계약에 연결된 **모든** 정비업체는 1급 지정업체여야 한다"* 같은 **전칭 제약(`owl:allValuesFrom`)**이나 양방향 **역속성(`owl:inverseOf`)**을 뺐습니다. 이 둘을 함께 허용하면 추론기가 모든 경우의 수를 분기해 탐색해야 해서 분류 시간이 폭발하기 때문입니다.
+- **OWL 2 RL (규칙 기반 사전 물질화용):** GraphDB나 RDFox 같은 트리플 저장소에서 데이터가 들어올 때 `if-then` 규칙을 돌려 추론된 트리플을 그래프에 미리 저장(**물질화**)해 두고 조회 속도를 높이는 프로파일입니다. 대신 *"모든 청구에는 이름이 적히지 않았더라도 어떤 계약이 반드시 존재한다"*는 **존재 제약(`owl:someValuesFrom`)**을 결론부에 쓰는 것을 뺐습니다. `if-then` 규칙 엔진이 이런 존재 제약을 만나면 없는 계약을 대표하는 익명 빈 노드(`_:b1`, `_:b2`, ...)를 끝없이 새로 만들어 내며 무한 루프에 빠질 수 있기 때문입니다.
+- **OWL 2 QL (가상 지식 그래프 · 실시간 SQL 번역용):** 데이터를 그래프 DB로 복사하지 않고 원본 RDB에 둔 채, SPARQL 질의를 재귀 없는 표준 SQL(`SELECT`/`JOIN`/`UNION`) 한 방으로 바꿔 실행하는 Ontop 같은 엔진을 위해 설계됐습니다. 일반 비재귀 SQL로는 깊이를 알 수 없는 재귀 탐색이나 개체 합치기를 한 번에 풀 수 없기 때문에, **전이적 속성**("상위 대리점의 상위 대리점..."), **속성 체인**(`claimOf ∘ heldBy`), **`owl:sameAs`**(서로 다른 ID를 같은 개체로 병합), **정확 카디널리티**(정확히 1개)를 의도적으로 제외했습니다. 대신 RDB가 가진 거대한 테이블을 복사 없이 그대로 질의할 수 있다는 강력한 이점을 얻습니다.
 
 ### 실무 단골 버그: `rdfs:domain`을 입력 검증처럼 쓸 때 생기는 일
 
@@ -602,7 +634,7 @@ ins:hasNote rdfs:domain ins:Policy , ins:Claim .
 
 이 상태로 청구 `CL00044`에 메모를 하나 연결하면, OWL 추론기는 오류를 내지 않고 **"CL00044는 청구이면서 동시에 계약이다"**라고 조용히 결론 내려 버립니다. `계약`과 `청구`를 서로 겹칠 수 없는 개념으로 묶어 두었다면 온톨로지 전체가 논리 모순 상태에 빠지고, 그렇지 않다면 청구 건이 계약 목록 집계에 슬그머니 섞여 들어가는 버그가 생깁니다.
 
-의도가 "둘 중 하나"라면 합집합(`owl:unionOf`)으로 명시해야 하고, 입력 형식을 검사하고 싶다면 검증 규칙인 SHACL `sh:or`로 분리해야 합니다.
+의도가 "둘 중 하나"라면 합집합(`owl:unionOf`)으로 명시해야 하고, 입력 형식을 검사하고 싶다면 검증 규칙인 SHACL `sh:or`로 분리해야 합니다. `rdfs:range`도 원리가 완전히 똑같아서, 목적어 클래스를 둘 나열하면 합집합이 아니라 교집합으로 추론된다는 점을 함께 기억해 두어야 합니다.
 
 ### 닫힌 세계의 검사관 SHACL과 Q3 약관 판정
 
@@ -631,7 +663,7 @@ ins:ClaimShape a sh:NodeShape ;
 | **무면허 운전** | 면허 상태(손해사정 메모, `CL09004`는 출처가 있어 통과) | W3C 출처 표준(`prov:wasDerivedFrom`)이 붙은 사실만 SHACL 검사(출처 누락 시 차단) |
 | **경주·시험 운전 / 고의 사고** | 운행 목적과 의도(손해사정 메모) | 약관과 메모 근거를 LLM이 제시하고 손해사정인이 최종 판정 |
 
-아래는 SHACL 안에 5장에서 배운 SPARQL 조건문을 넣어 검사하는 **SHACL-SPARQL** 예시입니다. `$this`는 현재 검사 중인 청구 노드, `?value`는 위반 값으로 보고할 사고일입니다. 두 번째 셰이프의 `sh:targetObjectsOf ins:licenseFinding`은 `licenseFinding` 간선의 목적어 노드를 검사 대상으로 잡아 출처 문서가 빠진 추출 사실을 차단합니다.
+아래는 SHACL 안에 5장에서 배운 SPARQL 조건문을 넣어 검사하는 **SHACL-SPARQL** 예시입니다. 중요한 규칙 하나는 `sh:select`가 **통과 대상이 아니라 위반 행을 돌려준다**는 점입니다. 쿼리 결과가 0행이면 검사 통과이고, 한 행이라도 반환되면 `$this`(현재 검사 중인 청구 노드)와 `?value`(위반 사고일)가 오류 보고서에 찍힙니다. 두 번째 셰이프 `LicenseFindingShape`의 `sh:targetObjectsOf ins:licenseFinding`은 `licenseFinding` 간선의 목적어 노드를 검사 대상으로 잡아 출처 문서가 빠진 추출 사실을 차단합니다. 여기서 표의 `CL09004`가 검사를 통과했다는 뜻은 "무면허인데 보상을 승인한다"가 아니라, "추출된 무면허 단서 노드에 원문 출처(`prov:wasDerivedFrom memo:M09004`)가 빠짐없이 붙어 있으므로 면책 검토 근거로 써도 좋다"는 **출처 무결성 통과**를 뜻합니다. 출처가 빠진 추출 단서라면 바로 이 관문에서 차단됩니다.
 
 ```turtle
 @prefix ins:  <https://example.com/insurance#> .
@@ -742,7 +774,7 @@ SELECT ?claim WHERE {
 | `CL00044` (`shop_id='S07'`, `adjuster_id='AJ03'`, `report_date='2026-01-14'`) | `a ins:Claim`, `reportDate`, `repairedAt shop:S07`, `handledBy adj:AJ03` (**4개**) | Q2 기준 노드로 정상 등록 |
 | `CL00023` (`shop_id=NULL`, `adjuster_id='AJ03'`, `report_date='2026-03-02'`) | `a ins:Claim`, `reportDate`, `handledBy adj:AJ03` (**3개 — `repairedAt` 미생성**) | **`repairedAt` 간선이 아예 사라짐** |
 
-R2RML은 템플릿 변수가 `NULL`이면 `NULL` 간선을 만들지 않고 그 트리플을 통째로 생략합니다. 그래서 누락될 수 있는 속성을 조회할 때는 SQL의 `LEFT JOIN`에 해당하는 SPARQL `OPTIONAL` 절을 써야 합니다. 이 매핑 결과에 5장의 Q2 SPARQL을 실행하면 테이블에 기록된 **47건**(`CL00061`, `CL00086` 등)이 빠짐없이 반환되지만, `shop_id`가 비어 있는 184건 가운데 실제 Q2 조건에 맞는 **9건**(`CL00023` 등)은 `graph/mapped`에 나타나지 않습니다.
+R2RML 코드에서 `rr:column`은 날짜·문자열 같은 리터럴 값을 그대로 붙이고, `rr:template`은 열 값을 끼워 넣어 다른 노드를 가리키는 전역 식별자(IRI) 간선(`shop:S07`)을 만듭니다. R2RML은 템플릿 변수가 `NULL`이면 `NULL` 간선을 만들지 않고 그 트리플을 통째로 생략합니다. 앞서 5장의 Q2 SPARQL은 `?other ins:repairedAt ?shop`이 `INNER JOIN`처럼 작동해 `repairedAt` 간선이 없는 `CL00023`을 아예 제외하므로, 누락될 수 있는 속성을 함께 꺼낼 때는 SQL의 `LEFT JOIN`에 해당하는 SPARQL `OPTIONAL` 절을 써야 합니다. 이 매핑 결과에 5장의 Q2 SPARQL을 실행하면 테이블에 기록된 **47건**(`CL00061`, `CL00086` 등)이 빠짐없이 반환되지만, `shop_id`가 비어 있는 184건 가운데 실제 Q2 조건에 맞는 **9건**(`CL00023` 등)은 `graph/mapped`에 나타나지 않습니다.
 
 ### 복사하지 않는 지식 그래프: OBDA와 SQL 재작성
 
@@ -755,19 +787,23 @@ R2RML은 템플릿 변수가 `NULL`이면 `NULL` 간선을 만들지 않고 그 
 | **추론·질의 범위** | OWL 2 RL 물질화, 복잡한 다중 홉·문서 그래프 결합 유리 | OWL 2 QL 범위(재귀 없는 SQL 재작성), 대규모 정형 테이블에 최적 |
 | **대표 엔진** | Amazon Neptune, GraphDB, RDFox | Ontop (파트 2의 AWS COA 서빙 계층에 탑재) |
 
-OBDA 엔진이 온톨로지 질의를 실시간 SQL로 바꾸는 과정(**PerfectRef** 재작성)은 네 단계로 흐릅니다([Rodríguez-Muro et al., 2013](https://doi.org/10.1007/978-3-642-41335-3_35)). 보험사 온톨로지에 공리 네 개(`I1`: 자동차계약 ⊆ 계약, `I2`: `claimOf`의 목적어는 계약, `I3`: `heldBy`의 주어는 계약, `I4`: 모든 계약은 계약자가 있음)가 있을 때 "모든 계약(`Policy(x)`)" 질의를 따라가 보겠습니다.
+OBDA 엔진이 온톨로지 질의를 실시간 SQL로 바꾸는 과정(**PerfectRef** 재작성)은 네 단계로 흐릅니다([Rodríguez-Muro et al., 2013](https://doi.org/10.1007/978-3-642-41335-3_35)). 아래에서 별표(`*`)는 "무슨 값이든 상관없이 연결만 있으면 된다"는 익명 와일드카드입니다(`claimOf(*, x)`는 어떤 청구든 `x`를 가리키면 되고, `heldBy(x, *)`는 `x`가 어떤 고객에게든 연결돼 있으면 된다는 뜻). 보험사 온톨로지에 공리 네 개(`I1`: 자동차계약 ⊆ 계약, `I2`: `claimOf`의 목적어는 계약, `I3`: `heldBy`의 주어는 계약, `I4`: 모든 계약은 계약자가 있음)가 있을 때 "모든 계약(`Policy(x)`)" 질의를 역추적해 보겠습니다.
 
 1. **질의 입력:** 사용자가 `Policy(x)`를 요청합니다.
-2. **공리 역추적 확장:** `I1`·`I2`·`I3`이 `AutoPolicy(x)`, `claimOf(*, x)`, `heldBy(x, *)` 세 분기를 만들고, `I4`는 `heldBy(x, *)`를 다시 `Policy(x)`로 되돌리므로 순환을 감지해 멈춥니다.
+2. **공리 역추적 확장:** 엔진은 "무엇이 `Policy(x)`를 함의하는가?"를 거꾸로 펼칩니다.
+   - `I1` 적용: `AutoPolicy(x)` → `Policy(x)`이므로 분기 `AutoPolicy(x)` 추가
+   - `I2` 적용: `claimOf(*, x)` → `Policy(x)`이므로 분기 `claimOf(*, x)` 추가
+   - `I3` 적용: `heldBy(x, *)` → `Policy(x)`이므로 분기 `heldBy(x, *)` 추가
+   - `I4` 적용: `heldBy(x, *)`를 다시 역추적하면 `Policy(x)`로 되돌아오므로, 이미 방문한 노드임을 감지하고 무한 순환 없이 멈춥니다.
 3. **R2RML SQL 변환:** 펼쳐진 네 분기를 R2RML 매핑대로 `UNION` SQL로 바꿉니다.
-4. **중복 제거(최소화):** `policy` 테이블 전체 조회에 포함되는 분기를 지웁니다.
+4. **중복 제거(최소화):** `policy` 테이블 전체를 읽는 1번 분기가 2번(`product = 'AUTO'`)과 4번(`customer_id IS NOT NULL`)의 부분집합을 완전히 포함하므로 두 분기를 제거합니다.
 
 ```sql
 -- 3단계: PerfectRef 4개 분기를 R2RML로 펼친 UNION SQL
 SELECT policy_id FROM policy                                       -- Policy(x)
-UNION SELECT policy_id FROM policy WHERE product = 'AUTO'          -- AutoPolicy(x) -> 1번에 포함돼 제거
+UNION SELECT policy_id FROM policy WHERE product = 'AUTO'          -- AutoPolicy(x) -> 1번의 부분집합이라 제거
 UNION SELECT policy_id FROM claim WHERE policy_id IS NOT NULL      -- claimOf(*, x) -> 살아남음!
-UNION SELECT policy_id FROM policy WHERE customer_id IS NOT NULL;  -- heldBy(x, *)  -> 1번에 포함돼 제거
+UNION SELECT policy_id FROM policy WHERE customer_id IS NOT NULL;  -- heldBy(x, *)  -> 1번의 부분집합이라 제거
 
 -- 4단계: 최소화 후 실제 실행되는 SQL
 SELECT policy_id FROM policy
@@ -775,13 +811,20 @@ UNION
 SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
 ```
 
-여기서 흥미로운 실무 포인트가 드러납니다. 외래 키(FK) 제약이 엄격히 걸린 DB라면 셋째 줄(`claim.policy_id`)도 `policy`에 포함되므로 제거됩니다. 하지만 **FK 제약이 꺼져 있는 레거시 데이터 웨어하우스**에서는 셋째 줄이 살아남아, 마스터 테이블에서 누락된 고아 계약 번호까지 공리 추론으로 건져 올립니다.
+여기서 흥미로운 실무 포인트가 드러납니다. 데이터베이스에 `claim.policy_id → policy.policy_id` 외래 키(FK) 제약이 엄격히 걸려 있다면 3번 분기(`claim.policy_id`)도 `policy`의 부분집합임이 보장되므로 최적화 단계에서 함께 지워집니다. 하지만 **FK 제약이 꺼져 있는 레거시 데이터 웨어하우스**에서는 3번 분기가 살아남아, 마스터 `policy` 테이블에서 누락된 고아 계약 번호까지 공리 추론으로 건져 올립니다.
 
 <a href="/assets/images/perfectref-tree.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: 질의 Policy(x)의 PerfectRef 재작성 트리. 공리 I1·I2·I3으로 세 분기가 생기고 I4에서 되돌아가 멈추며, 최소화 후 policy와 claim 두 조회만 남습니다">
   <img src="/assets/images/perfectref-tree.png" alt="뿌리 원자 Policy(x)가 I1, I2, I3에 따라 AutoPolicy(x), claimOf(*, x), heldBy(x, *)로 확장되고 I4에서 Policy(x)로 돌아가 멈추는 재작성 트리와, 네 UNION SQL 중 policy와 claim 두 줄만 남는 최소화 과정 도식." />
 </a>
 
-가상 지식 그래프를 쓸 때 가장 조심할 점은 **조용한 실패(silent failure)**입니다. 온톨로지에는 정의돼 있지만 실제 R2RML 매핑이 빠져 있는 개념으로 LLM이 SPARQL을 생성하면, 문법 오류 없이 0건이 반환됩니다. 이를 막으려면 생성 전에는 실제 매핑이 존재하는 개념만 추린 '활성 온톨로지'로 후보를 좁히고([NaVQA, IJCAI 2026](https://www.ijcai.org/proceedings/2026/455)), 생성 후에는 속성 존재·타입 일치 규칙으로 SPARQL을 검사해 못 고치면 '모름'을 반환하는 검증기([OBQC, 2024](https://arxiv.org/abs/2405.11706))를 두어야 합니다. 또한 운영 중에는 분석용 복제본이나 데이터 레이크에 연결하고, 원본 테이블 열 변경에 따른 매핑 드리프트를 CI로 감시합니다.
+가상 지식 그래프를 쓸 때 가장 조심할 점은 **조용한 실패(silent failure)**입니다. 예를 들어 온톨로지에는 `ins:TowTruck`(견인차) 클래스가 정의돼 있지만 실제 R2RML 매핑이 어느 테이블에도 연결돼 있지 않다고 가정해 봅시다. LLM이 `SELECT ?t WHERE { ?t a ins:TowTruck }` SPARQL을 생성하면 엔진은 문법 오류를 내지 않고 **조용히 0건을 반환**합니다. 사용자는 "견인차 기록이 테이블에 매핑되지 않았다"가 아니라 "견인차 사건이 0건이다"라고 오해하게 됩니다.
+
+이를 막으려면 생성 앞뒤에 두 안전장치를 둡니다.
+
+- **생성 전 — 활성 온톨로지 축소([NaVQA, IJCAI 2026](https://www.ijcai.org/proceedings/2026/455)):** 실제 R2RML 매핑이 연결된 개념만 추린 '활성 온톨로지'를 LLM에 보여 줘, 매핑이 없는 `ins:TowTruck` 같은 용어를 아예 쓰지 못하게 차단합니다.
+- **생성 후 — 형 검사 수리([OBQC, 2024](https://arxiv.org/abs/2405.11706)):** 예를 들어 LLM이 `Policy`를 건너뛰고 `?claim ins:heldBy ?cust`처럼 잘못된 질의를 쓰면, 검증기가 `heldBy`의 `domain`은 `Policy`라는 온톨로지 규칙으로 타입 오류를 잡아내 `?claim ins:claimOf/ins:heldBy ?cust`로 자동 수리하고, 고칠 수 없으면 조용히 0건을 돌려주는 대신 "답할 수 없음"을 반환합니다.
+
+또한 운영 중에는 분석용 복제본이나 데이터 레이크에 연결하고, 원본 테이블 열 변경에 따른 매핑 드리프트를 CI로 감시합니다. 다만 아래 표에서 보듯 A-2(NaVQA·OBQC)를 붙여도 OBDA 엔진 자체는 1:N 팬 트랩·캐즘 트랩 집계 그레인을 자동 분리해 주지 않으므로, 공식 재무 집계(Q1)는 여전히 A-3(시맨틱 레이어)에 맡겨야 합니다.
 
 정형 데이터에 AI를 붙이는 경로 A의 세 단계(A-1 OBDA · A-2 NaVQA/OBQC 검증 · A-3 시맨틱 레이어)와 비교 기준(DDL Text-to-SQL)의 차이를 한 표에 정리하면 다음과 같습니다.
 
@@ -801,11 +844,11 @@ SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
 
 이제 `graph/mapped`에서 빠진 9건의 청구를 손해사정 메모에서 찾아내야 합니다. 비정형 문서에서 LLM으로 관계를 뽑을 때는 같은 관계 이름이 수백 개로 쪼개지거나 미세한 표기 차이로 그래프가 끊어지는 결함이 잦습니다(세부 수식과 GraphRAG 알고리즘은 파트 3에서 집중 다룹니다). 실무에서 추출 결과를 안전하게 다루려면 세 가지 원칙을 지켜야 합니다.
 
-1. **마스터 IRI에 직접 연결(엔티티 해소):** LLM이 `"대성모터스 7호점"`이라는 임의 문자열 노드를 새로 만들게 두지 않고, 공백·표기를 정규화한 뒤 이미 존재하는 `repair_shop` 마스터 ID(`shop:S07`)에 직접 연결합니다. 서로 다른 업체를 하나로 잘못 합치는 오병합은 하위 다중 홉 경로 전체를 오염시키므로 보수적으로 임계값을 잡습니다.
-2. **네임드 그래프와 출처 격리:** 추출된 연결은 반드시 `graph/extracted`에 따로 담아 검증된 `graph/mapped`와 섞이지 않게 관리하고, 원문 메모 ID를 `PROV-O` 출처로 남깁니다. 담당자 변경처럼 시간에 따라 바뀌는 사실은 옛 간선을 지우지 않고 유효 기간을 닫아 이력을 남깁니다.
+1. **마스터 IRI에 직접 연결(엔티티 해소):** LLM이 `"대성모터스 7호점"`이라는 임의 문자열 노드를 새로 만들게 두면, 같은 업체가 `"대성모터스 7호점"`, `"대성모터스7호점(강남)"`, `S07` 세 노드로 파편화되어 Q2에서 9건을 끝내 찾지 못합니다. 따라서 공백·표기를 정규화해 기존 `repair_shop` 마스터 ID(`shop:S07`)에 직접 연결해야 합니다. 반대로 임계값을 너무 느슨하게 잡아 전혀 다른 지점 `"대성모터스 1호점"(S01)`까지 `S07`로 잘못 합치는 **오병합**이 일어나면, 무관한 청구들이 사기 의심 다중 홉 경로에 엮여 조사 전체를 오염시키므로 보수적으로 임계값을 잡습니다.
+2. **네임드 그래프와 출처 격리:** 추출된 연결은 반드시 `graph/extracted`에 따로 담아 검증된 `graph/mapped`와 섞이지 않게 관리하고, 원문 메모 ID를 `PROV-O` 출처로 남깁니다. 담당 손해사정인이 바뀌는 등 시간에 따라 변하는 사실은 옛 간선을 덮어쓰지 않고 RDF 1.2 주석(`{| ins:validFrom ... ; ins:validTo ... |}`)으로 유효 종료일을 닫아 이력을 보존합니다.
 3. **불일치 항목 사람 검토 후 원본 승격:** 자동 규칙과 LLM 판정이 엇갈리는 소수 항목만 사람 검토 큐로 보내고, 확인된 연결은 원본 테이블 `claim.shop_id`에 역반영해 다음 주기부터 검증된 `graph/mapped`로 승격합니다.
 
-아래처럼 기본 청구 정보는 `graph/mapped`에서 읽고, 정비업체 연결만 `GRAPH ?g`로 두 네임드 그래프를 함께 조회하면 테이블 **47건**(`graph/mapped`)과 메모 **9건**(`graph/extracted`) 총 **56건**이 출처 표시(`?g`)와 함께 반환됩니다(원본 역반영 과도기에 같은 청구가 양쪽에 겹치면 앱에서 `graph/mapped`를 우선해 중복 제거).
+아래 쿼리에서 `GRAPH ?g`는 고정된 그래프 이름 대신 변수 `?g`를 써서 `graph/mapped`와 `graph/extracted` 두 네임드 그래프를 모두 훑고, 각 행이 어느 그래프에서 왔는지 `?g` 값으로 함께 돌려줍니다. 기본 청구 정보는 검증된 `graph/mapped`에서 읽고 정비업체 연결만 양쪽 그래프를 결합하면 테이블 **47건**(`graph/mapped`)과 메모 **9건**(`graph/extracted`) 총 **56건**이 출처 표시(`?g`)와 함께 반환됩니다(원본 역반영 과도기에 같은 청구가 양쪽에 겹치면 앱에서 `graph/mapped`를 우선해 중복 제거).
 
 ```sparql
 PREFIX ins:   <https://example.com/insurance#>
@@ -862,8 +905,8 @@ SELECT ?other ?d ?g WHERE {
 정형 테이블과 비정형 텍스트를 한 질문에서 함께 다룰 때는 실무에서 세 가지 하이브리드 패턴을 조합합니다.
 
 - **라우팅(Routing):** Q1~Q3처럼 질문 의도를 먼저 분류해 가장 적합한 엔진으로 보냅니다.
-- **SQL 안 텍스트 조건 평가([SUQL, 2023](https://arxiv.org/abs/2311.09818)):** SQL로 후보 행을 좁힌 뒤 행마다 붙은 짧은 메모에 LLM으로 예/아니오 조건을 매깁니다.
-- **추출 후 코드 집계([SRAG, 2025](https://arxiv.org/abs/2503.01346)):** 문서에서 구조화된 라벨이나 엔티티를 먼저 뽑아 저장한 뒤, 건수·비율 계산은 반드시 SQL이나 코드로 수행합니다.
+- **SQL 안 텍스트 조건 평가([SUQL, 2023](https://arxiv.org/abs/2311.09818)):** 예를 들어 `SELECT claim_id FROM claim WHERE loss_region = '서울' AND ANSWER(memo_text, '렌터카 기간 부풀리기 여부') = '예'`처럼 SQL로 1,200건을 서울 지역 150건으로 먼저 좁힌 뒤, 남은 행의 짧은 메모에만 LLM 예/아니오 조건을 매깁니다.
+- **추출 후 코드 집계([SRAG, 2025](https://arxiv.org/abs/2503.01346)):** 바로 아래 Q4 7단계 파이프라인처럼 문서에서 구조화된 라벨이나 엔티티를 먼저 뽑아 저장한 뒤, 건수·비율 계산은 반드시 SQL이나 코드로 수행합니다. 일반 벡터 RAG로 Q4를 풀면 유사도 상위 10~20건 청크만 컨텍스트에 들어가므로 116건 모집단 전체를 빠짐없이 셀 수 없어 구조적인 과소 집계가 발생합니다.
 
 > **GraphRAG를 검토하는 기준:** 정형 SQL 필터로 대상을 좁혔는데도 **수천 건 이상의 비정형 문서가 남아 있고, 문서 간 다중 홉 연결이나 말뭉치 전역 요약이 필요할 때**만 GraphRAG 인덱스를 검토합니다. 단순 사실 조회는 재순위(rerank) 벡터 RAG와 같은 토큰 예산에서 먼저 비교해야 과투자를 피할 수 있습니다(상세 벤치마크는 파트 3 참조).
 
@@ -900,7 +943,7 @@ SELECT ?other ?d ?g WHERE {
 2. **2단계 — 카탈로그 + 시맨틱 레이어(Q1):** 핵심 마트 테이블의 용어·계보를 정리하고, 재무 결산 지표부터 시맨틱 레이어에 올려 장부와 대사합니다.
 3. **3단계 — CQ 기반 온톨로지 + SHACL(Q2·Q3):** 전체 도메인이 아니라 꼭 필요한 규칙과 매핑 범위만 CQ로 잘라 온톨로지와 SHACL 검증을 붙입니다.
 4. **4단계 — 정형 필터 + 문서 그래프(Q4):** 정형 SQL로 모집단을 좁힌 뒤 비정형 추출·GraphRAG를 결합하고, 같은 토큰 예산의 벡터 RAG와 나란히 검증합니다.
-5. **5단계 — 데이터 엔진 권한 강제와 운영 피드백 루프:** 카탈로그, 시맨틱 레이어, OWL·SHACL 자체에는 행·열 권한 엔진이 없습니다. 공유 관리자 계정으로 연결하면 권한 상승 사고가 나므로, 최종 사용자 신원을 데이터 엔진까지 전달해 행 수준 보안(RLS)·열 마스킹을 강제하고 비정형 문서 그래프에서도 접근 제어 목록(ACL)이 새지 않게 격리합니다. 출시 후에는 도구 호출, 컴파일된 SQL, 거절률, SHACL 위반 로그를 1단계 평가 세트로 되돌립니다.
+5. **5단계 — 데이터 엔진 권한 강제와 운영 피드백 루프:** 카탈로그, 시맨틱 레이어, OWL·SHACL 자체에는 행·열 권한 엔진이 없습니다. 예를 들어 에이전트가 공유 관리자 계정으로 DB에 붙어 있으면, 부산 지점 담당자가 Q1을 물었을 때 서울·전국 지급액까지 그대로 조회되는 권한 상승 사고가 납니다. 반드시 최종 사용자 신원을 데이터 엔진까지 전달해 행 수준 보안(RLS)·열 마스킹을 강제하고, 비정형 문서 그래프에서도 접근 제어 목록(ACL)이 새지 않게 격리합니다. 출시 후에는 도구 호출, 컴파일된 SQL, 거절률, SHACL 위반 로그를 1단계 평가 세트로 되돌립니다.
 
 세상 전체를 한 번에 모델링하려는 시도는 끝나지 않습니다. 답해야 할 질문부터 정하고, 그 질문에 필요한 업무 의미만 네 구성요소에 나누어 검증하는 순서가 가장 안전하고 빠른 길입니다.
 

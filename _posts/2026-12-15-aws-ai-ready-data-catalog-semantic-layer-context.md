@@ -6,7 +6,7 @@ description: >-
   AWS Glue 비즈니스 컨텍스트, SageMaker Catalog, dbt MetricFlow on Redshift, Bedrock KB 정형 검색,
   Amazon Neptune과 클라우드 그래프 엔진 비교, COA, AWS Context의 동작 원리와 보안·조합 기준을 정리합니다.
 date: 2026-12-15 12:00:00
-modified: 2026-12-27
+modified: 2026-12-28
 categories: ["Insights", "Data-Architecture"]
 tags: ["AI-Ready-Data", "Data-Catalog", "Semantic-Layer", "Ontology", "Knowledge-Graph", "Amazon-Neptune", "Amazon-Bedrock"]
 cover: /assets/images/insights.jpg
@@ -24,10 +24,10 @@ redirect_from:
 - AWS의 AI-Ready Data 생태계는 파트 1의 네 축을 따라 **카탈로그**(Glue 비즈니스 컨텍스트·SageMaker Catalog), **시맨틱·정형 질의**(dbt MetricFlow on Redshift·Bedrock KB 정형 검색), **온톨로지·컨텍스트 그래프**(오픈소스 COA·관리형 AWS Context), **그래프 바닥층**(Amazon Neptune)으로 나뉩니다.
 - 카탈로그 계층에서는 상위 서비스와의 연동 경로가 먼저 투자할 곳을 정합니다. AWS Glue 비즈니스 컨텍스트(서울 지원)는 용어집과 참조 링크를 `GetAsset`·`SearchAssets` API로 제공해 AWS Context로 직결되지만, 오픈소스 COA는 기술 스키마(`GetTables`)만 읽습니다.
 - **Q1(지역별 지급 보험금 합계)**처럼 매번 똑같은 숫자가 나와야 하는 결산 집계는 SQL 컴파일러 경로(Redshift 위 dbt MetricFlow 또는 COA Tier 1 고정 지표)가 맡아야 합니다. Bedrock KB 정형 검색과 AWS Context는 모두 LLM이 질의 선택·생성을 중개합니다.
-- 온톨로지·컨텍스트 계층의 두 선택지는 철학이 뚜렷이 갈립니다. **COA**는 오픈소스 가상 지식 그래프(Ontop VKG)와 표준 OWL·SHACL을 직접 소유하는 대신 운영 부담과 고정비가 따르고, **AWS Context**는 관리형 Neptune Analytics와 엔진 수준 신원 전달(TIP)을 제공하는 대신 첫날부터 Cedar 큐레이션 정책을 직접 잠가야 합니다.
+- 온톨로지·컨텍스트 계층의 두 선택지는 철학이 뚜렷이 다릅니다. **COA**는 오픈소스 가상 지식 그래프(Ontop VKG)와 표준 OWL·SHACL을 직접 소유하는 대신 운영 부담과 고정비가 따르고, **AWS Context**는 관리형 Neptune Analytics와 엔진 수준 신원 전달(TIP)을 제공하는 대신 첫날부터 Cedar 큐레이션 정책을 직접 잠가야 합니다.
 - 실무 조합을 가장 먼저 결정하는 제약은 **서울 리전(`ap-northeast-2`) 지원 여부**와 **최종 사용자 신원 전달 경로**입니다. 서울 완결 스택과 글로벌 3개 리전 관리형 스택을 나누어 설계해야 시행착오를 줄일 수 있습니다.
 
-## 1. 네 가지 축 위에 올린 AWS 서비스 지도
+## 1. 네 가지 구성요소 위에 올린 AWS 서비스 지도
 
 파트 1에서는 가상의 자동차 보험사 8개 테이블(총 청구 1,200건, `shop_id` 결측 메모 184건, 사기 의심 116건)과 네 질문 **Q1~Q4**를 기준으로 네 축의 원리를 정리했습니다. 이제 그 설계도를 실제 AWS 서비스와 오픈소스 도구에 그대로 올려 보겠습니다.
 
@@ -60,9 +60,9 @@ redirect_from:
 
 아키텍처를 설계하기 전에 현재 관리형 AWS 서비스만으로 메워지지 않는 공백 세 가지를 먼저 확인해 두면 헛수고를 크게 줄일 수 있습니다.
 
-- **관리형 지표 컴파일러 부재:** Redshift나 Athena의 일반 SQL 뷰는 고정된 조인과 그레인 하나만 얼려 두므로 팬 트랩과 캐즘 트랩을 동적으로 막지 못합니다. AWS에는 관리형 시맨틱 컴파일러가 아직 없어, AWS 공식 블로그도 Redshift 위 오픈소스 [dbt MetricFlow](https://aws.amazon.com/blogs/big-data/define-metrics-once-and-keep-them-correct-with-the-dbt-semantic-layer-on-amazon-redshift/)나 파트너 솔루션([Strategy Mosaic + Bedrock AgentCore](https://aws.amazon.com/blogs/machine-learning/build-a-semantic-layer-for-agentic-ai-on-aws-with-strategy-mosaic-and-amazon-bedrock-agentcore/)) 연동을 안내합니다.
-- **관리형 Apache Ossie 지표 API 미지원:** 오픈소스 [COA](https://github.com/aws/context-ontology-accelerator)는 개방형 시맨틱 지표 교환 포맷인 Apache Ossie 가져오기를 지원합니다. 반면 AWS Context는 [기능 소개 페이지](https://aws.amazon.com/data/context/features/)에 Ossie가 언급돼 있으나 2026년 12월 기준 공개 API가 없어 자동 업로드를 전제로 PoC를 설계하면 막힙니다.
-- **GA 수준의 관리형 OWL 추론 서비스 부재:** AWS Context의 사용자 정의 온톨로지는 아직 미리 보기(Preview) 단계이며([AWS Context GA 발표](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available)), Amazon Neptune 공식 문서에도 내장 OWL 추론 기능은 기재돼 있지 않습니다.
+- **관리형 지표 컴파일러 부재:** Redshift나 Athena의 일반 SQL 뷰는 고정된 조인과 그레인 하나만 얼려 둡니다. 예를 들어 `claim`(1)과 `payment`(N)를 미리 조인한 뷰에서는 지급이 두 번 일어난 청구 행이 두 번 복제되므로, `SUM(paid_amount)`는 맞아도 `SUM(claimed_amount)`는 두 배로 부풀어 오르는 팬 트랩과 캐즘 트랩을 동적으로 막지 못합니다. AWS에는 관리형 시맨틱 컴파일러가 아직 없어, AWS 공식 블로그도 Redshift 위 오픈소스 [dbt MetricFlow](https://aws.amazon.com/blogs/big-data/define-metrics-once-and-keep-them-correct-with-the-dbt-semantic-layer-on-amazon-redshift/)나 파트너 솔루션([Strategy Mosaic + Bedrock AgentCore](https://aws.amazon.com/blogs/machine-learning/build-a-semantic-layer-for-agentic-ai-on-aws-with-strategy-mosaic-and-amazon-bedrock-agentcore/)) 연동을 안내합니다.
+- **관리형 Apache Ossie 지표 API 미지원:** **Apache Ossie**는 엔티티·차원·지표·SQL 식을 벤더 중립적인 단일 명세로 선언해 도구 간에 주고받기 위한 개방형 시맨틱 지표 교환 포맷입니다. 오픈소스 [COA](https://github.com/aws/context-ontology-accelerator)는 Apache Ossie 가져오기를 지원하지만, AWS Context는 [기능 소개 페이지](https://aws.amazon.com/data/context/features/)에 Ossie가 언급돼 있을 뿐 2026년 12월 기준 공개 API가 없어 자동 업로드를 전제로 PoC를 설계하면 막힙니다.
+- **GA 수준의 관리형 OWL 추론 서비스 부재:** 예를 들어 테이블에 `"면책 청구"`라는 값이 직접 적혀 있지 않아도 무면허·보험기간 외 공리로부터 `ExcludedClaim` 소속을 자동 도출하는 OWL 추론을 관리형으로 돌릴 수 있는 GA 서비스는 아직 없습니다. AWS Context의 사용자 정의 온톨로지는 미리 보기(Preview) 단계이며([AWS Context GA 발표](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available)), Amazon Neptune 공식 문서에도 내장 OWL 추론 기능은 기재돼 있지 않습니다.
 
 ## 2. 카탈로그와 거버넌스: Glue 비즈니스 컨텍스트 vs SageMaker Catalog
 
@@ -77,26 +77,26 @@ AWS에서 카탈로그와 거버넌스를 맡는 대표 서비스는 **AWS Glue 
 기존 AWS Glue Data Catalog는 S3 데이터 레이크와 Athena·Redshift가 공유하는 기술 스키마 저장소였습니다. 2026년 11월 정식 출시된 **자동 검색과 비즈니스 컨텍스트** 기능이 더해지면서, 별도 포털 없이도 에이전트가 읽는 의미 카탈로그로 확장됐습니다([Glue 비즈니스 컨텍스트 개요](https://docs.aws.amazon.com/glue/latest/dg/catalog-discovery-business-context.html), [지원 리전](https://docs.aws.amazon.com/glue/latest/dg/catalog-supported-regions.html)).
 
 - **계정 전역 자동 검색:** `aws-catalog:PutCatalogDiscovery`를 켜면 S3(S3 Tables·S3 Vectors 포함), Redshift, Athena, RDS, Aurora, DynamoDB, Neptune, MSK(Amazon Managed Streaming for Apache Kafka), OpenSearch, SageMaker AI 자산을 자동으로 색인합니다([Glue 자동 검색](https://docs.aws.amazon.com/glue/latest/dg/catalog-auto-discovery.html)).
-- **세 가지 의미 장치:** 스키마 위에 **비즈니스 용어집**("지급 보험금 = `payment.paid_amount`"), **메타데이터 폼**(`{data_tier: "Gold", owner: "결산팀", pii: true}`), **참조 링크**(취소 건 제외 규칙이 적힌 S3·위키 SQL 관행 문서)를 직접 붙입니다([비즈니스 컨텍스트](https://docs.aws.amazon.com/glue/latest/dg/catalog-business-context.html), [참조 링크](https://docs.aws.amazon.com/glue/latest/dg/catalog-reference-links.html)).
+- **세 가지 의미 장치와 역할 구분:** 테이블 주석 한 칸에 모든 설명을 몰아넣지 않고 목적별로 세 장치를 분리합니다([비즈니스 컨텍스트](https://docs.aws.amazon.com/glue/latest/dg/catalog-business-context.html), [참조 링크](https://docs.aws.amazon.com/glue/latest/dg/catalog-reference-links.html)). **비즈니스 용어집**은 현업 표준 용어와 동의어를 열에 연결하고("지급 보험금 = `payment.paid_amount`"), **메타데이터 폼**은 코드로 필터링할 수 있는 정형 키-값 스키마(`{data_tier: "Gold", owner: "결산팀", pii: true}`)를 강제하며, **참조 링크**는 짧은 메타데이터 필드에 담기 어려운 장문의 SQL 관행 문서나 위키 플레이북(예: 취소 건 제외 규칙이 적힌 S3 `sql-conventions.md`)을 연결합니다.
 
-에이전트 관점에서 중요한 변화는 **호출 API의 분기**입니다. 기존 `GetTable`을 호출하면 `paid_amount DECIMAL, paid_date DATE` 같은 건조한 기술 스키마만 돌아옵니다. 반면 새 자산 API를 쓰면 Q1이 세 단계로 풀립니다([Glue 의미 검색](https://docs.aws.amazon.com/glue/latest/dg/catalog-semantic-search.html)).
+에이전트 관점에서 핵심 변화는 **호출 API의 분기**입니다. 기존 `GetTable("payment")`을 호출하면 `(payment_id STRING, paid_amount DECIMAL, paid_date DATE)` 같은 건조한 기술 스키마만 돌아와 LLM이 `paid_date`와 `loss_date` 중 무엇을 기준으로 삼을지, 취소 건을 빼야 할지 알 수 없습니다. 반면 새 자산 API를 쓰면 Q1이 세 단계로 풀립니다([Glue 의미 검색](https://docs.aws.amazon.com/glue/latest/dg/catalog-semantic-search.html)).
 
 1. **`SearchAssets(SearchText="지난 분기 지역별 지급액")`:** 자연어 뜻으로 `payment`와 `claim` 자산을 찾습니다.
-2. **`GetAsset`:** 두 테이블에 붙은 용어집 정의(`paid_amount`), 데이터 등급 폼(`Gold`), 참조 링크(`sql-conventions.md`)를 한 번에 읽습니다.
-3. **관행 문서 확인:** 링크된 SQL 관행 가이드에서 `paid_date` 기준 규칙을 확인한 뒤 질의를 작성합니다.
+2. **`GetAsset`:** 두 테이블에 붙은 용어집 정의(`지급 보험금 → payment.paid_amount`), 정형 폼(`data_tier: Gold`), 참조 링크(`sql-conventions.md`)를 한 번에 읽습니다.
+3. **관행 문서 확인:** 링크된 `sql-conventions.md`에서 `status != 'CANCELLED'` 조건과 `paid_date` 기준 규칙을 확인한 뒤 질의를 작성합니다.
 
 ### 2.2 SageMaker Catalog와 Lake Formation: 조직 간 발행·구독과 세밀한 권한
 
 **[Amazon SageMaker Unified Studio](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/what-is-sagemaker-unified-studio.html)** 안의 **SageMaker Catalog**는 Amazon DataZone을 바탕에 둔 전사 데이터·AI 마켓플레이스입니다([SageMaker Catalog](https://aws.amazon.com/sagemaker/catalog/), [Amazon DataZone](https://docs.aws.amazon.com/datazone/latest/userguide/what-is-datazone.html)). 계정 자산을 빠르게 색인하는 Glue와 달리, 생산자 팀과 소비자 팀이 승인 절차를 거쳐 데이터를 주고받는 조직 프로세스를 관리합니다.
 
-흐름은 네 단계입니다. ① 전사 경계인 도메인 아래 ② 팀 작업 공간인 프로젝트(결산팀 생산자 vs AI개발팀 소비자)를 두고, ③ 생산자 팀이 정제 테이블과 용어집을 묶은 **데이터 제품**을 발행하면, ④ 소비자 팀이 **구독**을 요청합니다. 데이터 오너가 승인하는 순간 **AWS Lake Formation**이나 Redshift 권한이 소비자 프로젝트 IAM 역할에 자동 부여됩니다. 프로젝트 멤버 권한 세트는 AWS의 선언형 정책 언어인 Cedar로 관리되며, [OpenLineage](https://openlineage.io/docs/spec/object-model/) 기반 열 수준 계보, [비즈니스 용어집](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/manage-business-glossaries.html), ML 모델·프롬프트 자산까지 함께 묶어 관리합니다.
+실제 조직에서 결산팀과 AI 개발팀이 `payment` 테이블을 주고받는 흐름은 네 단계입니다. ① 전사 경계인 도메인 아래 ② 팀 작업 공간인 프로젝트(결산팀 생산자 vs AI 개발팀 소비자)를 둡니다. ③ 결산팀이 정제 테이블 `payment`·`claim`과 용어집을 묶어 **데이터 제품**으로 구성하면서 AI가 초안으로 제안한 열 설명을 검토·승인해 발행합니다. ④ AI 개발팀이 카탈로그에서 데이터 제품을 검색해 사용 목적을 적어 **구독**을 요청하고, 결산팀 데이터 오너가 승인하는 순간 **AWS Lake Formation**이나 Redshift 권한이 소비자 프로젝트 IAM 역할에 자동 부여돼 수동 IAM 티켓 작업이 사라집니다. 이때 선언형 정책 언어인 **Cedar**는 프로젝트 안에서 누가 발행·승인·구독할 수 있는지 작업 권한을 제어하고, **[OpenLineage](https://openlineage.io/docs/spec/object-model/)**는 `raw_s3.payment_log.amt → Glue ETL → gold.payment.paid_amount` 같은 열 단위 계보를 추적하며, [비즈니스 용어집](https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/manage-business-glossaries.html)과 ML 모델·프롬프트 자산까지 함께 관리합니다.
 
-여기서 **AWS Lake Formation이 S3에서 행·열 권한을 강제하는 원리**를 4단계로 이해해 두면 뒤의 신원 전달(TIP) 구조가 바로 와닿습니다. 일반 S3 버킷 정책(`s3:GetObject`)은 파일 단위라 특정 열이나 행만 가릴 수 없습니다. Lake Formation은 이 문제를 단기 범위 자격 증명으로 풉니다.
+여기서 백엔드 개발자가 자주 품는 의문은 이렇습니다. *"S3는 불변 객체 저장소라 Parquet 열이나 SQL `WHERE` 절을 이해하지 못하는데, 도대체 AWS Lake Formation이 어떻게 `paid_amount` 열만 가리거나 서울 행만 걸러 내는가?"* 핵심은 **S3 자체가 아니라 Lake Formation과 신뢰된 쿼리 엔진의 분업**입니다.
 
-1. 사용자에게 S3 버킷 직접 접근 권한을 주지 않습니다.
-2. Athena나 Redshift가 쿼리를 실행할 때 Lake Formation에 임시 접근 자격을 요청합니다.
-3. Lake Formation이 호출자의 열 마스킹(`paid_amount` 숨김), 행 필터(`loss_region = 'SEOUL'`), 태그 기반 정책(LF-Tags)을 평가합니다.
-4. 허용된 행·열 범위만 읽을 수 있는 단기 자격을 엔진에 발급해 결과를 돌려줍니다.
+1. 최종 사용자와 챗봇 역할에는 S3 버킷 직접 접근(`s3:GetObject`) 권한을 일절 주지 않습니다.
+2. Athena, Redshift Spectrum, AWS Context 내장 SQL 엔진 같은 **신뢰된 쿼리 엔진**이 쿼리를 실행할 때 Lake Formation에 임시 자격과 `GetDataCellsFilter` 규칙을 요청합니다.
+3. Lake Formation이 호출자의 열 마스킹(`paid_amount` 제외), 행 필터(`loss_region = 'SEOUL'`), 태그 기반 정책(LF-Tags)을 평가합니다.
+4. 엔진은 Lake Formation이 발급한 단기 범위 자격으로 S3 Parquet 객체를 읽은 뒤, **엔진 메모리 내부에서 허용되지 않은 열과 행을 잘라내고** 남은 결과만 호출자에게 돌려줍니다. 그래서 직접 `s3:GetObject`를 막아 두는 것이 보안의 전제 조건입니다.
 
 ### 2.3 두 카탈로그의 선택 기준과 상위 서비스 연동 차이
 
@@ -107,7 +107,7 @@ AWS에서 카탈로그와 거버넌스를 맡는 대표 서비스는 **AWS Glue 
 | **AWS Context 연동** | 같은 Glue 연결로 용어집·폼·계보·참조 링크까지 직결 | 네이티브 직결 미지원(Glue 경유나 별도 동기화 필요) |
 | **COA 연동** | 미연동(스캔 시 `GetTables`만 호출해 용어집 미수집) | COA 네임스페이스 생성 시 DataZone 프로젝트로 범위 관리 |
 
-장차 AWS Context 도입을 염두에 둔다면 Glue 비즈니스 컨텍스트에 용어집과 참조 링크를 먼저 쌓아야 작업이 그대로 이어집니다. 반대로 전사 구독 승인과 열 계보가 핵심이라면 SageMaker Catalog를 단일 진실 원천(SSOT)으로 세우고 Glue 비즈니스 컨텍스트로 동기화해 용어 드리프트를 막아야 합니다.
+장차 AWS Context 도입을 염두에 둔다면 Glue 비즈니스 컨텍스트에 용어집과 참조 링크를 먼저 쌓아야 작업이 그대로 이어집니다(COA는 Glue의 구형 Hive 메타스토어 DDL API인 `GetTables`만 호출하므로 `GetAsset`·`SearchAssets` 쪽 비즈니스 컨텍스트를 읽지 못합니다). 반대로 전사 구독 승인과 열 계보가 핵심이라면 SageMaker Catalog를 단일 진실 원천(SSOT)으로 세우고 Glue 비즈니스 컨텍스트로 동기화해야 합니다. 동기화가 끊기면 예를 들어 결산팀이 SageMaker Catalog에서 "지급 보험금" 정의를 구상금 환수 차감 기준으로 바꿨는데도 Glue 쪽이 옛 정의로 남아 AWS Context가 틀린 Q1 숫자를 계산하는 용어 드리프트가 발생합니다.
 
 ## 3. 시맨틱 레이어와 정형 질의: dbt MetricFlow vs Bedrock KB 정형 검색
 
@@ -115,7 +115,7 @@ AWS에서 카탈로그와 거버넌스를 맡는 대표 서비스는 **AWS Glue 
 
 ### 3.1 dbt MetricFlow on Redshift: 공식 지표(Q1)를 코드로 고정하기
 
-AWS 공식 빅데이터 블로그가 안내하는 패턴은 Amazon Redshift 위에 오픈소스 `metricflow`를 올리는 구성입니다([AWS Big Data Blog](https://aws.amazon.com/blogs/big-data/define-metrics-once-and-keep-them-correct-with-the-dbt-semantic-layer-on-amazon-redshift/)). 운영에서는 `metricflow` 라이브러리를 FastAPI·ECS 서비스로 감싸거나 dbt Semantic Layer API·MCP(Model Context Protocol) 서버로 Redshift에 연결합니다(Athena 어댑터도 가능하지만 공식 참조 패턴은 Redshift 기준입니다).
+AWS 공식 빅데이터 블로그가 안내하는 패턴은 Amazon Redshift 위에 오픈소스 `metricflow`를 올리는 구성입니다([AWS Big Data Blog](https://aws.amazon.com/blogs/big-data/define-metrics-once-and-keep-them-correct-with-the-dbt-semantic-layer-on-amazon-redshift/)). 운영 런타임 경로는 `에이전트 → MCP/FastAPI → MetricFlow(컴파일된 semantic_manifest.json 로드 → 데이터플로 계획 생성 → SQL 컴파일) → Redshift 실행` 순서로 흐릅니다(Athena 어댑터도 가능하지만 공식 참조 패턴은 Redshift 기준입니다).
 
 보험사 **Q1("지난 분기 지역별 지급 보험금 합계")**은 세 단계로 처리됩니다.
 
@@ -142,26 +142,37 @@ AWS 공식 빅데이터 블로그가 안내하는 패턴은 Amazon Redshift 위�
    ```
 
 2. **에이전트의 이름 선택:** 질문이 들어오면 에이전트는 SQL을 쓰지 않고 `metrics = ["total_paid_amount"]`, `group_by = ["claim__loss_region"]`, `time_range = "2026-07-01..2026-09-30"` 인자만 넘깁니다.
-3. **그레인 안전 SQL 컴파일·실행:** MetricFlow 컴파일러가 `primary`/`foreign` 선언을 읽어 팬 트랩 없는 확정 SQL을 생성하고 Redshift에서 실행합니다. 아래는 컴파일러가 생성하는 개념 SQL입니다(이해를 돕기 위한 설명용 예시).
+3. **그레인 안전 SQL 컴파일·실행:** MetricFlow 컴파일러가 `primary`/`foreign` 선언을 읽어 팬 트랩 없는 확정 SQL을 생성하고 Redshift에서 실행합니다. 단일 지급 지표(Q1)는 N쪽 `payment`에 1쪽 `claim`을 붙이므로 단순 `LEFT JOIN`으로 컴파일되지만, 컴파일러의 진짜 위력은 **그레인이 다른 두 지표를 한 번에 요청할 때** 드러납니다. 예를 들어 지역별 `total_paid_amount`(`payment`, 청구당 N행)와 `total_claimed_amount`(`claim`, 청구당 1행)을 동시에 물으면 MetricFlow는 두 원본 테이블을 먼저 조인하지 않고, 아래처럼 각각 독립 CTE로 지역별 선집계한 뒤 마지막에 `FULL OUTER JOIN`으로 합칩니다.
 
    ```sql
-   -- MetricFlow가 생성하는 그레인 안전 SQL 개념 예시
-   SELECT DATE_TRUNC('quarter', p.paid_date) AS metric_time__quarter,
-          c.loss_region                       AS claim__loss_region,
-          SUM(p.paid_amount)                  AS total_paid_amount
-   FROM insurance.payment p
-   LEFT JOIN insurance.claim c ON p.claim_id = c.claim_id
-   WHERE p.paid_date >= DATE '2026-07-01' AND p.paid_date < DATE '2026-10-01'
-   GROUP BY 1, 2;
+   -- MetricFlow가 그레인이 다른 두 지표를 함께 요청받았을 때 생성하는 이중 CTE 개념 예시
+   WITH payment_agg AS (
+     SELECT c.loss_region, SUM(p.paid_amount) AS total_paid_amount
+     FROM insurance.payment p
+     LEFT JOIN insurance.claim c ON p.claim_id = c.claim_id
+     WHERE p.paid_date >= DATE '2026-07-01' AND p.paid_date < DATE '2026-10-01'
+     GROUP BY 1
+   ),
+   claim_agg AS (
+     SELECT loss_region, SUM(claimed_amount) AS total_claimed_amount
+     FROM insurance.claim
+     WHERE report_date >= DATE '2026-07-01' AND report_date < DATE '2026-10-01'
+     GROUP BY 1
+   )
+   SELECT COALESCE(p.loss_region, c.loss_region) AS claim__loss_region,
+          p.total_paid_amount,
+          c.total_claimed_amount
+   FROM payment_agg p
+   FULL OUTER JOIN claim_agg c ON p.loss_region = c.loss_region;
    ```
 
-> **주의:** MetricFlow는 기본적으로 단일 DB 서비스 계정으로 Redshift에 접속합니다. 사용자별 행 수준 보안(RLS)이 필요하다면 앱·MCP 계층에서 호출자 속성을 Redshift 세션 변수나 별도 DB 역할로 전달해 RLS를 강제하고 직접 접속을 차단해야 합니다(뒤의 정형 질의 경로 보안 경계 비교 참조).
+> **주의:** MetricFlow는 기본적으로 단일 DB 서비스 계정으로 Redshift에 접속합니다. 사용자별 행 수준 보안(RLS)이 필요하다면 앱·MCP 계층이 쿼리 실행 직전 Redshift 세션 변수(`SET app.user_region = 'SEOUL'`)를 주입하거나 권한 등급별 DB 역할을 전환해 `CREATE RLS POLICY`가 `loss_region = current_setting('app.user_region')` 조건을 자동 부착하게 만들고, 사용자의 직접 Redshift 접속을 차단해야 합니다(뒤의 정형 질의 경로 보안 경계 비교 참조).
 
 ### 3.2 Bedrock KB 정형 검색: 빠른 관리형 NL→SQL의 원리와 경계
 
 별도 시맨틱 모델링 없이 기존 Redshift나 Glue Data Catalog 테이블에 자연어 질의를 빠르게 붙이고 싶을 때 쓰는 관리형 기능이 **Amazon Bedrock Knowledge Bases 정형 검색**(`type: SQL`)입니다([정형 데이터 저장소 연결](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-structured-create.html)). 실행 엔진은 Amazon Redshift(Provisioned 또는 컴퓨팅 단위 RPU 과금인 Serverless)이며, S3 위의 Glue 테이블도 Redshift Spectrum 외부 테이블로 조회할 수 있습니다(외부 테이블 역시 Redshift 컴퓨팅 비용이 발생합니다).
 
-동기화(`StartIngestionJob`)는 테이블의 **행 데이터가 아니라 스키마 메타데이터만** 지식 베이스에 적재합니다([스키마 동기화](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-structured-sync-ingest.html)). 질의 시점에는 목적에 따라 세 API를 골라 호출합니다.
+동기화(`StartIngestionJob`)는 테이블의 **행 데이터가 아니라 스키마 메타데이터와 `curatedQueries`만** 지식 베이스 내부 메타데이터 색인에 적재합니다([스키마 동기화](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-structured-sync-ingest.html)). Glue 카탈로그에 테이블이 200개 있다고 전부 프롬프트에 쑤셔 넣는 것이 아니라, 질의가 들어오면 내부적으로 네 단계를 밟습니다. ① 질문과 관련도가 높은 테이블 스키마·설명과 유사한 `curatedQueries` 예시만 검색해 few-shot 프롬프트를 조립하고, ② LLM이 `awsdatacatalog.<db>.<table>` 형식의 Redshift SQL을 생성합니다. ③ `Retrieve`·`RetrieveAndGenerate`에서는 KB에 고정된 단일 자격으로 그 SQL을 Redshift에 실행하며, ④ `RetrieveAndGenerate`는 조회된 결과 행을 다시 LLM에 넘겨 자연어 답변을 작성합니다. 목적에 따라 세 API를 골라 호출합니다.
 
 | API | 돌려주는 것 | 실무 활용 |
 |---|---|---|
@@ -195,9 +206,9 @@ AWS 공식 빅데이터 블로그가 안내하는 패턴은 Amazon Redshift 위�
 
 | 제약 항목 | 실제 동작과 주의점 |
 |---|---|
-| **참고 힌트 비결정성** | `curatedQueries`는 컴파일 규칙이 아니라 프롬프트 참고 예시입니다. `INCLUDE`/`EXCLUDE` 목록 역시 DB 권한을 대신하는 보안 경계가 아닙니다. |
-| **KB당 단일 인증 수단** | KB 하나에 IAM 역할, Redshift DB 사용자(Serverless 미지원), Secrets Manager 비밀 중 하나만 고정됩니다(Glue 조회는 IAM 전용, [권한 설정](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-prereq-structured.html)). 권한 등급이 10개면 KB도 10벌 관리해야 합니다. |
-| **서울 자동 교차 리전 추론(CRIS)** | 서울 리전을 지원하지만([지원 리전](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html)), 2026년 5월 10일부터 SQL 생성에 자동 교차 리전 추론이 기본 적용됩니다([CRIS 문서](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-structured-cris.html)). 원본 행 데이터는 서울 Redshift에 머물지만 **질문·스키마 설명·`curatedQueries` 프롬프트가 국외 리전에서 처리**될 수 있습니다. |
+| **참고 힌트 비결정성** | `curatedQueries`는 컴파일 규칙이 아니라 프롬프트 참고 예시입니다. 예를 들어 사용자가 Q1을 "지난 분기 사고 지역별 지급액"으로 살짝 바꿔 물으면 LLM이 `WHERE` 기준을 `paid_date` 대신 `claim.loss_date`로 슬그머니 바꿔 전혀 다른 숫자를 낼 수 있습니다. `INCLUDE`/`EXCLUDE` 목록 역시 DB 권한을 대신하는 보안 경계가 아닙니다. |
+| **KB당 단일 인증 수단** | KB 하나에 IAM 역할, Redshift DB 사용자(Serverless 미지원), Secrets Manager 비밀 중 하나만 고정됩니다(Glue 조회는 IAM 전용, [권한 설정](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-prereq-structured.html)). KB가 모든 호출자의 SQL을 그 단일 자격으로 실행하므로 서울 지점장과 부산 지점장을 구분할 수 없고, 권한 등급이 10개면 KB도 10벌 관리해야 합니다. |
+| **서울 자동 교차 리전 추론(CRIS)** | 서울 리전을 지원하지만([지원 리전](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html)), 2026년 5월 10일부터 SQL 생성에 자동 교차 리전 추론이 기본 적용됩니다([CRIS 문서](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-structured-cris.html)). 원본 테이블 행은 서울 Redshift에 머물지만 `GenerateQuery` 단계의 **질문·스키마 설명·`curatedQueries` 프롬프트가 국외 리전에서 처리**될 수 있으며, `RetrieveAndGenerate`로 Redshift 결과 행을 답변 합성에 넘길 때도 답변 생성 모델의 리전 경로를 별도 확인해야 합니다. |
 | **스키마 드리프트** | 원본 테이블 열이 바뀌면 `StartIngestionJob`을 다시 돌리고 `curatedQueries`도 수동 갱신해야 합니다. |
 
 즉, **공식 결산 지표(Q1)는 dbt MetricFlow로 고정**하고, **임시·탐색적 자연어 질의에 Bedrock KB 정형 검색을 보조로 두는 분업**이 안전합니다.
@@ -243,11 +254,20 @@ AWS 밖 선택지까지 나란히 놓으면 각 엔진의 포지션이 선명해
 
 AWS VPC·IAM 안에서 AWS Context나 Bedrock KB와 깊게 엮어야 하면 **Amazon Neptune**이, 풍부한 그래프 알고리즘(GDS)·시각화·멀티클라우드가 우선이면 **Neo4j Aura**가, 이미 Google Cloud Spanner 위 관계형 데이터를 ETL 없이 그래프로 투영하려면 **Spanner Graph**가 유리합니다.
 
+같은 **Q2(`CL00044 → S07 → 연결 청구 47건`)**를 실행할 때 네 엔진 내부의 저장·탐색 구조가 어떻게 다른지(평균 차수 `d`, 탐색 깊이 `h`, 전체 간선 수 `N`) 들여다보면 위 선택 기준의 이유가 바로 잡힙니다.
+
+- **Amazon Neptune Database (쿼드 스토어 + B-트리 문장 색인):** Aurora 계열의 6복제 다중 AZ 분산 스토리지 위에 `(S, P, O, G)` 쿼드를 저장하고 `SPOG`·`POGS`·`GPSO` 같은 B-트리 문장 색인으로 찾습니다. 홉마다 `O(log N)` 색인 조회가 일어나지만 다중 AZ ACID 트랜잭션과 표준 RDF 저장에 강합니다. 다만 내부 저장·질의 경로가 RDF와 LPG로 나뉘어 있어 한 클러스터 안에서 두 모델을 교차 질의할 수 없습니다.
+- **Amazon Neptune Analytics (인메모리 압축 인접 배열 + 내장 벡터 색인):** 그래프 전체를 디스크 탐색 없는 연속 메모리 압축 인접 배열(CSR, Compressed Sparse Row 유사 구조)에 올리고, 노드 ID에 묶인 단일 고정 차원 벡터 색인을 같은 메모리에 배치합니다. 덕분에 전체 그래프 PageRank·커뮤니티 탐지와 `벡터 상위 k건 → h홉 확장`이 순수 RAM 연산으로 끝나지만, 이 구조 때문에 최소 `16 m-NCU`(약 16 GB) 상시 하한이 생기고 임베딩 차원을 바꾸면 새 그래프를 다시 만들어야 합니다(간헐 분석용으로 `4`·`8 s-NCU` Graph Sessions가 별도로 존재하는 이유입니다).
+- **Neo4j (네이티브 인덱스 없는 인접성):** 고정 크기 노드·간선 레코드가 이웃 간선의 물리 바이트 오프셋 포인터를 이중 연결 리스트로 직접 가리킵니다. `CL00044` 시작 노드만 색인에서 한 번 찾고 나면, 그다음 홉부터는 전체 그래프 크기 `N`과 무관하게 포인터를 직접 따라가는 노드당 홉별 `O(d)`(총 `h`홉이면 `O(d^h)`) 비용으로 순회합니다.
+- **Google Spanner Graph (ETL 없는 관계형 투영 `SQL/PGQ`):** 그래프 복사본을 따로 만들지 않고 기존 관계형 테이블(`claim`, `repair_shop`) 위에 `CREATE PROPERTY GRAPH` 뷰를 선언해 SQL 안의 `GRAPH_TABLE(...)`로 질의합니다. 내부적으로 Paxos 분산 합의 복제 스토리지 위의 인터리브 테이블(부모-자식 행을 물리적으로 붙여 저장하는 테이블) 조인과 보조 색인 조회로 컴파일되므로 글로벌 분산 트랜잭션과 그래프를 한 DB에 묶기 좋지만, 깊이가 끝없는 다중 홉은 여전히 분산 조인 비용을 치릅니다.
+
 ### 4.3 상위 아키텍처를 결정하는 Neptune의 세 가지 물리 제약
 
 1. **모델 분리와 단일 고정 차원 벡터 인덱스:** Neptune Database는 한 클러스터에 RDF와 LPG를 함께 저장할 수 있지만 내부 엔진이 분리돼 교차 질의가 불가능합니다. 그래서 COA는 온톨로지(RDF)와 문서 렉시컬 그래프(LPG)에 질의를 따로 보내 합칩니다. Neptune Analytics는 그래프당 하나의 고정 차원 벡터 인덱스만 지원하므로 임베딩 모델을 바꾸면 새 그래프를 만들어 재적재해야 합니다.
 2. **리소스 단위 IAM 경계와 멀티테넌트 비용:** Neptune 데이터 평면 IAM과 TBAC는 개별 노드 라벨이나 네임드 그래프가 아니라 **클러스터 또는 그래프 리소스 단위**로 적용됩니다([IAM 데이터 접근 정책](https://docs.aws.amazon.com/neptune/latest/userguide/iam-data-access-policies.html)). 고객사 50곳을 상시 프로비저닝 그래프로 격리하면 `50 × 16 = 800 m-NCU` 상시 비용이 발생합니다.
-3. **내장 OWL 추론 부재:** Neptune 자체에 OWL 추론 엔진이 없으므로, 추론이 필요하면 두 길 중 하나를 고릅니다. 첫째는 COA처럼 **Ontop VKG**를 앞에 두어 [OWL 2 QL](https://www.w3.org/TR/owl2-profiles/#OWL_2_QL) 범위를 질의 시점 SQL로 재작성하는 길([Ontop 개념](https://ontop-vkg.org/guide/concepts.html))이고, 둘째는 **Neptune Streams + Lambda**로 변경분을 ECS 위의 인메모리 규칙 엔진 **RDFox**에 동기화해 미리 추론·저장하는 길입니다([Neptune + RDFox](https://aws.amazon.com/blogs/database/use-semantic-reasoning-to-infer-new-facts-from-your-rdf-graph-by-integrating-rdfox-with-amazon-neptune/)).
+3. **내장 OWL 추론 부재와 두 가지 우회 경로:** Neptune 자체에 OWL 추론 엔진이 없으므로 Q3 같은 규칙 추론이 필요하면 **질의 시점 역추적(후방 연쇄)**과 **쓰기 시점 사전 물질화(전방 연쇄)** 두 길 중 하나를 고릅니다.
+   - **Ontop VKG (질의 시점 재작성, [OWL 2 QL](https://www.w3.org/TR/owl2-profiles/#OWL_2_QL)):** COA가 채택한 방식입니다([Ontop 개념](https://ontop-vkg.org/guide/concepts.html)). 예를 들어 사용자가 `?p a ins:Policy`를 질의하면 Ontop이 읽기 시점에 OWL 2 QL 하위 클래스 공리(`AutoPolicy ⊆ Policy`)와 관계 공리를 펼쳐 `SELECT policy_id FROM policy UNION SELECT policy_id FROM claim WHERE policy_id IS NOT NULL` 같은 표준 SQL로 번역합니다. 별도 그래프 복사본이 없고 항상 최신이지만 OWL 2 QL 표현력 안에서만 동작합니다.
+   - **Neptune Streams + Lambda + RDFox (쓰기 시점 물질화):** Neptune에 새 청구·면책 단서 트리플이 기록되면 Neptune Streams가 Lambda를 깨워 ECS 위 인메모리 규칙 엔진 **RDFox**에 전달합니다([Neptune + RDFox](https://aws.amazon.com/blogs/database/use-semantic-reasoning-to-infer-new-facts-from-your-rdf-graph-by-integrating-rdfox-with-amazon-neptune/)). RDFox가 다단계 규칙을 미리 계산해 추론 트리플(`CL09004 rdf:type ins:ExcludedClaim`)을 Neptune에 다시 적어 두므로 읽기는 마이크로초 단위로 빠르지만, 별도 인프라 운영과 약간의 비동기 동기화 지연이 따릅니다.
 
 > **참고:** Neptune Analytics에 RDF 데이터를 들여올 때는 언어 태그(`"청구"@ko`)가 일반 문자열(`"청구"`)과 비교·정렬에서 다르게 취급됩니다([RDF 데이터 사용](https://docs.aws.amazon.com/neptune-analytics/latest/userguide/using-rdf-data.html)). 또한 관리형 Bedrock KB GraphRAG는 자동 확장을 지원하지 않으며 KB 삭제 후에도 그래프가 남아 계속 과금됩니다([Bedrock KB GraphRAG](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build-graphs.html)).
 
@@ -268,12 +288,25 @@ COA의 핵심은 파트 1에서 다룬 **가상 지식 그래프(VKG / OBDA, Ont
 COA의 구축 파이프라인은 "LLM은 초안 제안만, 최종 파일 생성은 결정론적 코드가"라는 원칙을 따릅니다.
 
 1. **네임스페이스 격리와 스캔·보강:** 도메인 격리 단위인 네임스페이스 태그를 Glue DB와 S3 버킷에 붙입니다. 스캐너가 Glue 스키마와 Athena 표본 행(민감 테이블은 포함·제외 필터로 차단)을 읽으면 LLM이 테이블 설명, 동의어, 외래 키 후보 초안을 제안합니다.
-2. **사람 승인과 코드 컴파일:** 데이터 담당자가 초안을 승인하면 결정론적 코드가 테이블을 `owl:Class`로, 외래 키를 `owl:ObjectProperty`와 R2RML 조인 규칙으로 컴파일합니다(공개 어휘 Schema.org 그라운딩 순위 매기기에만 LLM 보조).
-3. **논리 검증과 배포:** OWL 추론기 **HermiT**이 모순을 검사한 뒤 사람 승인을 거쳐 S3 불변 버전 스냅숏으로 게시합니다. 배포 단계가 이 스냅숏을 Neptune Database, OpenSearch 개념 임베딩, Ontop 컨테이너에 반영하고, 비정형 문서는 별도 `graphrag-toolkit` 렉시컬 그래프로 구축합니다.
+2. **사람 승인과 결정론적 OWL·R2RML 컴파일:** 데이터 담당자가 초안을 승인하면 결정론적 코드가 테이블을 `owl:Class`로, 외래 키를 `owl:ObjectProperty`와 R2RML 조인 규칙으로 컴파일합니다(공개 어휘 Schema.org 그라운딩 순위 매기기에만 LLM 보조). 예를 들어 `claim.shop_id = 'S07'` 열이 그래프의 `ins:repairedAt` 간선이라는 사실을 Ontop이 알 수 있는 이유는 컴파일된 R2RML이 아래처럼 매핑을 고정해 두기 때문입니다.
+
+   ```turtle
+   # COA가 생성하는 개념 R2RML 규칙: S3 Parquet 행을 복사 없이 가상 RDF 간선으로 연결
+   <#ClaimShopMap>
+     rr:logicalTable [ rr:tableName "insurance.claim" ] ;
+     rr:subjectMap   [ rr:template "https://example.com/ins/claim/{claim_id}" ] ;
+     rr:predicateObjectMap [
+       rr:predicate ins:repairedAt ;
+       rr:objectMap [ rr:template "https://example.com/ins/shop/{shop_id}" ]
+     ] .
+   ```
+
+   덕분에 서빙 시점에 `?c ins:repairedAt <.../shop/S07>` SPARQL이 들어오면 Ontop은 그래프 DB 복사본 없이 즉시 `SELECT claim_id FROM insurance.claim WHERE shop_id = 'S07'` SQL로 바꿔 Athena에서 실행합니다.
+3. **논리 검증(HermiT)과 배포:** OWL 추론기 **HermiT**이 게시 전 논리 모순을 검사합니다. 예를 들어 `PaidClaim`과 `DeniedClaim`을 서로소(`owl:disjointWith`)로 선언했는데 누군가 `CancelledClaim`을 두 클래스 모두의 하위 클래스로 잘못 묶었다면, HermiT이 불충족 클래스(unsatisfiable class) 오류를 잡아 스냅숏 게시를 막습니다. 검증을 통과해 사람 승인을 마치면 S3 불변 버전 스냅숏으로 게시하고, 배포 단계가 이 스냅숏을 Neptune Database, OpenSearch 개념 임베딩, Ontop 컨테이너에 반영하며 비정형 문서는 별도 `graphrag-toolkit` 렉시컬 그래프로 구축합니다.
 
 ### 5.2 서빙 원리: 보험사 Q1~Q4가 다섯 경로로 갈라지는 과정
 
-질문이 들어오면 COA 라우터는 호출자의 Amazon Cognito JWT를 검증한 뒤, 먼저 등록된 공식 지표에 일치하는지 확인하고 아니면 경량 LLM 분류기로 다섯 경로 중 하나를 고릅니다([COA 서빙 가이드](https://github.com/aws/context-ontology-accelerator/blob/9318d98a744f125ad339e912a6de4ccf9a632987/external-docs/content/serve.md)). 모든 정형 SQL은 Athena 실행 직전 구문 트리(AST) 기반 **SQL 방화벽**과 **Cedar 권한 검사**(`SELECT` 전용, 교차 네임스페이스 차단)를 거치며, 개인정보 익명화 가드레일도 이 서빙 입출력 계층에서 동작합니다.
+질문이 들어오면 COA 라우터는 호출자의 Amazon Cognito JWT를 검증한 뒤, 먼저 등록된 공식 지표(Apache Ossie 가져오기 지표 포함)와 이름·별칭이 일치하는지 코드 기반 빠른 경로로 확인하고, 맞지 않을 때만 경량 LLM 분류기로 다섯 경로 중 하나를 고릅니다([COA 서빙 가이드](https://github.com/aws/context-ontology-accelerator/blob/9318d98a744f125ad339e912a6de4ccf9a632987/external-docs/content/serve.md)). 모든 정형 SQL은 Athena 실행 직전 구문 트리(AST) 기반 **SQL 방화벽**과 **Cedar 권한 검사**를 거칩니다. SQL 방화벽은 생성된 쿼리 문자열을 AST로 파싱해 순수 `SELECT` 문인지(`DROP`·`INSERT`·미허용 서브쿼리 차단), 호출자 Cognito JWT의 네임스페이스와 Cedar 정책이 허용한 테이블·열만 건드리는지 검사한 뒤 기본 `LIMIT 1000`을 덧붙이며, 개인정보 익명화 가드레일도 이 서빙 입출력 계층에서 동작합니다.
 
 <a href="/assets/images/coa-question-routing.png" class="glightbox" data-gallery="aws-semantic-internals" data-glightbox="title: COA v0.4.0의 질문 라우팅과 다섯 서빙 경로. 코드 기반 빠른 경로와 LLM 분류기를 거쳐 Tier 1 거버넌스 지표, Tier 2 정형 질의(NL→SQL·Ontop), Tier 3 문서 검색, Deep Reasoning, Hybrid 경로로 분기합니다">
   <img src="/assets/images/coa-question-routing.png" alt="COA v0.4.0 질문 라우팅 draw.io 도식. 사용자 질문과 Cognito JWT가 라우터의 빠른 경로와 분류기를 지나 Tier 1 거버넌스 지표, Tier 2 정형 질의(NL→SQL 우선 및 Ontop 폴백), Tier 3 렉시컬 그래프 문서 검색, Deep Reasoning 다단계 추론, Hybrid(SQL 후보 추출 뒤 문서 예/아니오 검증과 코드 집계)로 분기하고 SQL 방화벽·Cedar, Ontop 5.5.0, Athena, 런타임 SHACL로 연결되는 흐름을 보여 준다." />
@@ -281,21 +314,21 @@ COA의 구축 파이프라인은 "LLM은 초안 제안만, 최종 파일 생성�
 
 보험사 네 질문이 COA를 통과하는 실제 경로를 따라가 보겠습니다.
 
-- **Q1 (지역별 지급액) → Tier 1 거버넌스 지표:** 분류기가 Q1을 Tier 2로 오분류하면 비결정적 LLM SQL이 실행됩니다. 재무 API에서는 지표 SQL을 사전 등록해 두고, `POST /namespaces/{namespaceId}/query` 호출 시 아래처럼 `tierOverride: 1`과 `{name, value}` 동등 필터 형식의 `dimensions`를 지정해 LLM을 우회합니다.
+- **Q1 (지역별 지급액) → Tier 1 거버넌스 지표:** 빠른 경로는 사전 등록된 파라미터 고정 SQL 템플릿(`WHERE loss_region = :loss_region`)을 실행해 LLM SQL 생성을 완전히 우회합니다. 만약 분류기가 Q1을 Tier 2로 오분류하면 비결정적 LLM SQL이 돌아가므로, 재무 API에서는 `POST /namespaces/{namespaceId}/query` 호출 시 아래처럼 `tierOverride: 1`과 `{name, value}` 동등 필터 형식의 `dimensions`를 명시해 경로를 잠급니다.
 
   ```json
   { "query": "지난 분기 서울 지역 지급 보험금 합계", "tierOverride": 1, "dimensions": [{ "name": "loss_region", "value": "SEOUL" }] }
   ```
 
-- **Q2 (`CL00044` 연결 청구) → Tier 2 정형 질의:** 기본 모드(`nl_to_sql_first`)는 R2RML로 매핑된 스키마만 문맥에 넣어 NL→SQL을 시도하고, 실패하거나 빈 결과가 나오면 NL→SPARQL → Ontop 5.5.0(OWL 2 QL→SQL 재작성) → Athena 경로로 폴백합니다(폴백 시 LLM과 Athena가 두 번 실행돼 지연이 늘어납니다).
+- **Q2 (`CL00044` 연결 청구) → Tier 2 정형 질의:** 기본 모드(`nl_to_sql_first`)는 우선 R2RML 매핑 스키마만 컨텍스트로 넣어 단일 패스 NL→SQL을 시도합니다(LLM 1회 + Athena 1회로 가장 빠름). 구문 오류가 나거나 사용자가 컬럼명에 없는 온톨로지 동의어로 물어 0건이 나오면, 그때 NL→SPARQL → Ontop 5.5.0(OWL 2 QL 공리를 SQL로 확장) → Athena 경로로 폴백합니다(LLM 2회 + Athena 시작 지연 2회가 겹쳐 느려지지만 개념 재현율이 높아집니다).
 - **Q3 (약관 제4조 판정) → SQL + Rules SHACL + Tier 3 약관 검색:** 날짜 조건은 SQL과 Rules 저장소 런타임 SHACL로 검사하고, 약관 문구 해석은 Tier 3 문서 렉시컬 그래프에서 인용 문장을 모읍니다.
-- **Q4 (사기 수법 116건) → `Hybrid` 또는 `Deep Reasoning`:** `Hybrid`는 SQL로 후보 116건을 먼저 잠근 뒤 각 메모를 LLM이 판정하고 최종 건수는 코드가 합산합니다. 복합 탐색과 서술 종합이 필요하면 `Deep Reasoning`이 SQL과 문서 검색을 여러 차례 오갑니다.
+- **Q4 (사기 수법 116건) → `Hybrid` 또는 `Deep Reasoning`:** `Hybrid`는 세 단계로 LLM의 건수 세기 오류를 원천 차단합니다. ① 결정론적 SQL이 사기 의심 116건의 `claim_id`와 손해사정 메모를 정확히 뽑고, ② LLM은 각 메모 한 건씩만 읽어 구조화 라벨(`bumper_headlamp_duplicate: true/false`)을 판정하며, ③ 최종 건수 합산(`36건`)은 애플리케이션 코드가 결정론적으로 계산합니다. 복합 탐색과 서술 종합이 필요하면 `Deep Reasoning`이 SQL과 문서 검색을 여러 차례 오갑니다.
 
 > **행 절단 주의:** COA는 Athena 실행 시 기본 `LIMIT 1000`을 자동 부여하며, Tier 3와 Deep Reasoning의 LLM 답변 합성에는 **상위 20행**만 전달됩니다. 정확한 전체 숫자는 응답 JSON의 `queryUsed` 필드를 꺼내 직접 대조해야 합니다.
 
 ### 5.3 COA 운영 전 반드시 챙길 네 가지 함정
 
-운영에 들어가기 전에 특히 조심해야 할 첫 번째 함정은 **AI 추론 외래 키(FK)의 연쇄 승인**입니다([COA 원천 가이드](https://github.com/aws/context-ontology-accelerator/blob/9318d98a744f125ad339e912a6de4ccf9a632987/external-docs/content/sources.md)). 예를 들어 LLM이 잘못된 FK 후보를 `PENDING_REVIEW` 상태로 올렸다고 해 봅시다. 담당자가 FK 목록을 먼저 거절하지 않고 테이블 승인 버튼을 누르면, 그 잘못된 FK가 자동으로 함께 승인돼 R2RML 매핑에 반영되고 이후 모든 질의에서 팬 트랩을 일으킵니다.
+운영에 들어가기 전에 특히 조심해야 할 첫 번째 함정은 **AI 추론 외래 키(FK)의 연쇄 승인**입니다([COA 원천 가이드](https://github.com/aws/context-ontology-accelerator/blob/9318d98a744f125ad339e912a6de4ccf9a632987/external-docs/content/sources.md)). 예를 들어 LLM이 `claim.policy_id → repair_shop.shop_id` 같은 엉뚱한 FK 후보를 `PENDING_REVIEW` 상태로 올렸다고 해 봅시다. 담당자가 FK 목록을 먼저 거절하지 않고 테이블 승인 버튼을 누르면, 그 잘못된 FK가 자동으로 함께 승인돼 R2RML 매핑에 반영되고 이후 Tier 2 질의마다 엉뚱한 다대다 조인과 팬 트랩을 일으킵니다.
 
 | 승인 작업 | `PENDING_REVIEW` 상태 AI 추론 FK | 이전에 거절한 열·FK | 권장 절차 |
 |---|---|---|---|
@@ -304,7 +337,7 @@ COA의 구축 파이프라인은 "LLM은 초안 제안만, 최종 파일 생성�
 
 나머지 세 가지 운영 주의점도 체크리스트로 챙겨야 합니다.
 
-1. **런타임 SHACL(파이썬 검증기 `pyshacl`)의 출처:** 구축 시 만들어진 `shapes.ttl`은 서빙 컨테이너에 자동 배포되지 않습니다. 런타임 검증을 켜려면 COA의 **Rules 저장소**에 규칙을 별도 게시해야 하며, Tier 1 공식 지표는 기본적으로 검사를 건너뛰도록 설정돼 있습니다([COA 규칙 가이드](https://github.com/aws/context-ontology-accelerator/blob/9318d98a744f125ad339e912a6de4ccf9a632987/external-docs/content/rules.md)).
+1. **런타임 SHACL(`pyshacl`)이 SQL 행을 검증하는 방식과 출처:** SHACL은 원래 RDF 그래프 검증 언어인데 Athena SQL 결과를 어떻게 검사할까요? COA는 구축 시 생성된 스키마 셰이프(`shapes.ttl`)와 서빙용 업무 규칙(**Rules 저장소**)을 분리합니다. `shapes.ttl`은 서빙 컨테이너에 자동 배포되지 않으므로, 런타임 검증을 켜려면 Rules 저장소에 업무 규칙을 별도 게시해야 합니다([COA 규칙 가이드](https://github.com/aws/context-ontology-accelerator/blob/9318d98a744f125ad339e912a6de4ccf9a632987/external-docs/content/rules.md)). 서빙 시점에는 Athena가 반환한 결과 행을 임시 RDF 그래프(예: 보험기간 외 청구 `CL09003 ins:lossDate "2026-02-01"`, `ins:policyEndDate "2026-01-13"`)로 직렬화한 뒤 `pyshacl`이 Rules 셰이프(`sh:lessThanOrEquals` 등)를 검사합니다. 기본값(`shaclBlocking: false`)에서는 위반 경고를 붙여 응답을 반환하고, `shaclBlocking: true`를 켜야 비준수 응답을 차단합니다(Tier 1 공식 지표는 기본적으로 검사를 건너뜁니다).
 2. **Glue 비즈니스 컨텍스트 단절:** COA는 스캔 단계에서 Glue `GetTables`만 호출하므로 `GetAsset`의 용어집과 참조 링크가 자동 유입되지 않습니다.
 3. **직접 배포 부담과 유휴 고정비:** 17개 AWS CDK(Cloud Development Kit) 스택을 직접 관리해야 합니다. 기본 구성(Neptune DB, OpenSearch Serverless 최소 컴퓨팅 단위 OCU, ECS·Ontop, NAT 게이트웨이 등)은 유휴 상태에서도 `us-east-1` 정가(2026-10 기준) **월 약 1,600달러** 수준의 고정비가 들며 Bedrock 토큰과 Athena 스캔비는 별도입니다([COA 시작 가이드](https://github.com/aws/context-ontology-accelerator/blob/9318d98a744f125ad339e912a6de4ccf9a632987/external-docs/content/getting-started.md)).
 
@@ -323,14 +356,22 @@ COA의 구축 파이프라인은 "LLM은 초안 제안만, 최종 파일 생성�
 AWS Context의 데이터 흐름은 네 단계로 단순하게 이해할 수 있습니다.
 
 1. **다중 원천 수집:** Glue Data Catalog를 연결하면 스키마와 비즈니스 컨텍스트(용어집·폼·계보·참조 링크)를 LLM 없이 결정론적으로 가져옵니다([Glue 원천 연동](https://docs.aws.amazon.com/context/latest/userguide/glue-data-catalog-source.html), [Glue 비즈니스 컨텍스트 연동](https://docs.aws.amazon.com/context/latest/userguide/gdc-sources.html)). 여기에 분석가가 검증된 쿼리(`ValidSql`), 데이터 사전, 사용자 정의 OWL 온톨로지를 올리고, 필요하면 Bedrock 관리형 KB를 연결해 비정형 문서에서 엔티티와 관계를 추출합니다([비정형 원천](https://docs.aws.amazon.com/context/latest/userguide/unstructured-sources.html)).
-2. **내장 Data 온톨로지와 그라운딩:** 수집된 자산은 내장 Data 온톨로지의 `Concept`, `Metric`, `ValidSql`, `joinsTo` 노드로 정리됩니다([Data 온톨로지](https://docs.aws.amazon.com/context/latest/userguide/ontology-data.html)). 사용자 정의 온톨로지를 올리면 `payment` 테이블을 `ins:InsurancePayment` 개념에 잇는 그라운딩 제안이 생성됩니다([그라운딩 동작](https://docs.aws.amazon.com/context/latest/userguide/ontology-grounding-how-it-works.html)).
+2. **내장 Data 온톨로지와 그라운딩:** 수집된 자산은 관리형 Neptune Analytics 안에서 내장 Data 온톨로지의 `Concept`, `Metric`, `ValidSql`, `joinsTo` 노드로 엮입니다([Data 온톨로지](https://docs.aws.amazon.com/context/latest/userguide/ontology-data.html)). 보험사 데이터를 올리면 그래프 내부에 대략 아래와 같은 컨텍스트 연결망이 만들어집니다([그라운딩 동작](https://docs.aws.amazon.com/context/latest/userguide/ontology-grounding-how-it-works.html)).
+
+   ```text
+   (Table: payment)         --[joinsTo {key: claim_id}]-->  (Table: claim)
+   (Metric: 지급 보험금)     --[definedBy]-->                (Column: payment.paid_amount)
+   (ValidSql: "분기별 지급액") --[uses]-->                   (Table: payment), (Table: claim)
+   (Table: payment)         --[groundedTo (pending)]-->     (Concept: ins:InsurancePayment)
+   ```
+
 3. **변경 세트와 큐레이션:** 그래프에 들어오는 모든 쓰기는 **변경 세트(Change Set)**로 묶여 Cedar 큐레이션 정책을 통과합니다([출처·신뢰도 검토](https://docs.aws.amazon.com/context/latest/userguide/review-confidence-provenance.html)).
-4. **에이전트 질의(`AgenticRetrieve`)와 `ExecuteSql` 재검증:** MCP나 SDK로 질문이 들어오면 `AgenticRetrieve`가 그래프에서 관련 테이블·용어·`ValidSql`·조인 경로를 모아 SQL을 생성·실행하고 인용(`citations`)·실행 SQL(`sourceQuery`)과 함께 답을 반환합니다([정형 질의 방식](https://docs.aws.amazon.com/context/latest/userguide/how-aws-context-answers-questions-over-structured-data.html), [AgenticRetrieve](https://docs.aws.amazon.com/context/latest/userguide/agentic-retrieval.html)).
+4. **에이전트 질의(`AgenticRetrieve`)와 `ExecuteSql` 재검증:** MCP나 SDK로 Q1 질문이 들어오면 내부적으로 다섯 단계가 흐릅니다([정형 질의 방식](https://docs.aws.amazon.com/context/latest/userguide/how-aws-context-answers-questions-over-structured-data.html), [AgenticRetrieve](https://docs.aws.amazon.com/context/latest/userguide/agentic-retrieval.html)). ① 벡터+그래프 하이브리드 검색이 `Metric: 지급 보험금`, `ValidSql`, `payment`·`claim` 노드, `joinsTo` 간선, Glue 참조 링크(`paid_date` 규칙)를 모으고, ② Context 에이전트 LLM이 `ValidSql`을 질문 기간에 맞춰 `sourceQuery`로 조정합니다. ③ 조정된 SQL을 호출자 TIP 세션으로 Glue 내장 SQL 엔진이나 Redshift에 실행한 뒤, ④ 반환 결과 중 **최대 50행**을 읽어 답변을 쓰고 `citations`와 `sourceQuery`를 함께 돌려줍니다. ⑤ Q2(56건)나 Q4(116건)처럼 50행을 넘기거나 재무 대사가 필요하면 호출 측 앱이 `sourceQuery`를 꺼내 `ExecuteSql`로 직접 재실행합니다.
 
 > **수집 시 자주 놓치는 세 가지:**
 > - **동일 리전과 `glue:SendMetadata`:** 모든 연결 원천과 KB는 Agent Context와 **같은 리전**에 있어야 합니다. 수집 역할에 `glue:SendMetadata` 권한이 빠지면 오류 없이 0건만 수집되며, 나중에 권한을 붙여도 자동 복구되지 않으므로 **원천 연결을 삭제 후 재생성**해야 합니다.
 > - **비정형 ACL(문서 접근 제어 목록) 잔류:** Bedrock KB 문서는 수집 시점 ACL 복사본을 저장하고 반환 직전 실시간 재확인(`bedrock:GetDocumentContent`)을 거치지만, 원천 KB가 재동기화되지 않았거나 재확인 권한이 없으면 권한이 회수된 문서 사실이 일시 잔류할 수 있습니다([비정형 ACL 동기화](https://docs.aws.amazon.com/context/latest/userguide/source-acls-unstructured-sync.html)).
-> - **현재 Preview 기능:** 사용자 정의 OWL 온톨로지, 외부 카탈로그 시맨틱 뷰(Snowflake Horizon·Databricks Unity), 변경 세트를 거치지 않고 계정 수준 초안을 만들어 사람이 게시하는 문서 유도 온톨로지, 대화 학습(`TRACE_ANALYSIS`)은 미리 보기 단계입니다.
+> - **현재 Preview 기능:** 사용자 정의 OWL 온톨로지, 외부 카탈로그 시맨틱 뷰(Snowflake Horizon·Databricks Unity), 문서 유도 온톨로지(개별 사실 인스턴스를 변경 세트로 올리는 `DATA_SOURCE_EXTRACTION`과 달리, 업로드 문서에서 새 클래스·속성 스키마 자체를 추출해 변경 세트 없이 계정 수준 초안으로 만든 뒤 사람이 게시), 대화 학습(`TRACE_ANALYSIS`)은 미리 보기 단계입니다.
 
 ### 6.2 변경 세트(Change Set)와 Cedar 큐레이션 정책 읽는 법
 
@@ -354,7 +395,7 @@ AWS Context의 데이터 흐름은 네 단계로 단순하게 이해할 수 있�
 | **명시하지 않은 활동** | 기본 거부 (default-deny) | **단독 `forbid`만 넣어도 나머지 활동(Glue 수집 등)은 암묵적 자동 허용** |
 | **커스텀 정책 적용 방식** | 기존 정책에 합산 | **`curationPolicyIds` 지정 시 기본 정책을 통째로 대체(replace)** |
 
-기본 정책을 대체하므로, 아래처럼 기존 `ONTOLOGY_GROUNDING`·`TRACE_ANALYSIS`까지 빠짐없이 한 번에 `forbid`에 묶어 두어야 합니다.
+기본 정책을 대체하므로, 아래처럼 기존 `ONTOLOGY_GROUNDING`·`TRACE_ANALYSIS`까지 빠짐없이 한 번에 `forbid`에 묶어 두어야 합니다. *"일반 Cedar나 IAM에서는 `permit` 없이 `forbid`만 쓰면 전부 차단되지 않나?"*라는 의문이 들 수 있는데, AWS Context 큐레이션은 내부적으로 `PublishChangeSet`에 대한 **암묵적 시스템 `permit`**을 기본 깔고 평가합니다. 그래서 아래처럼 `forbid`만 선언해도 목록에 없는 결정론적 Glue 스키마 수집은 정상 자동 게시되고, 예를 들어 Bedrock KB 추출 중 `ChangeSet #42`(`generatedBy = ENTITY_RESOLUTION`, diff: `"대성모터스 7호점" + "대성모터스 8호점" 병합`)가 올라오면 `forbid`에 걸려 HTTP 403 대신 Neptune 쓰기를 멈추고 사람 검토 대기열로 전환됩니다. 검토자가 diff와 신뢰도·출처를 확인하고 거절하면 그래프 오염을 사전에 차단할 수 있습니다.
 
 ```text
 forbid (
@@ -377,7 +418,7 @@ when {
 
 ### 6.3 운영 전 확인할 나머지 세 가지 경계
 
-1. **SHACL과 OWL 제약은 프롬프트 안내문:** COA의 Rules 저장소처럼 질의 결과 행을 코드로 차단하지 않고, 온톨로지의 업무 규칙을 에이전트가 참고할 지침 문장으로 풀어 프롬프트에 넣습니다([사용자 정의 온톨로지 검색](https://docs.aws.amazon.com/context/latest/userguide/agentic-retrieval-custom-ontology.html), [업무 규칙 보존](https://docs.aws.amazon.com/context/latest/userguide/ontology-business-rules-preserved.html)). 엄격한 규제 판정(Q3)의 최종 차단막은 애플리케이션이나 SQL 제약에 두어야 합니다.
+1. **SHACL과 OWL 제약은 프롬프트 안내문:** COA의 Rules 저장소처럼 `pyshacl` 코드가 질의 결과 행을 결정론적으로 검사·차단하는 것이 아니라, 온톨로지의 업무 규칙을 에이전트가 참고할 자연어 지침 문장(예: "보험기간 밖의 청구는 제외하라")으로 풀어 프롬프트에 넣습니다([사용자 정의 온톨로지 검색](https://docs.aws.amazon.com/context/latest/userguide/agentic-retrieval-custom-ontology.html), [업무 규칙 보존](https://docs.aws.amazon.com/context/latest/userguide/ontology-business-rules-preserved.html)). 따라서 Q3처럼 누락이 허용되지 않는 규제 판정의 최종 차단막은 반드시 애플리케이션 코드나 SQL 제약에 두어야 합니다.
 2. **SQL 컴파일러 부재와 행 절단 한도:** `ValidSql` 재사용을 안내하지만 SQL 컴파일러 없이 LLM 에이전트가 실행을 중개합니다. 특히 `AgenticRetrieve`가 답변 합성에 읽는 행은 **최대 50행**이므로, Q2(56건)나 Q4(116건)처럼 전수 목록·정확한 집계가 필요하면 응답의 `sourceQuery`를 꺼내 **Glue 원천에 `ExecuteSql`로 재실행**해 대조해야 합니다([ExecuteSql 가이드](https://docs.aws.amazon.com/context/latest/userguide/query-tables-with-executesql.html)).
 
    | API | 대상 원천 | 결과 행·크기·시간 한도 |
@@ -415,22 +456,24 @@ AWS의 통합 로그인 서비스인 IAM Identity Center가 제공하는 **Trust
 
 1. **사내 신원 공급자(IdP) 인증:** 영업사원이 Okta·Microsoft Entra ID·AD로 챗봇에 OIDC 또는 SAML 로그인합니다.
 2. **IAM Identity Center 매핑:** 신뢰된 토큰 발급자인 IAM Identity Center가 사용자·그룹 클레임을 매핑합니다(단독 Cognito만으로는 TIP를 구성할 수 없습니다).
-3. **신원 강화 세션 확보:** AI 앱·MCP 클라이언트가 최종 사용자 컨텍스트가 실린 신원 강화 IAM 세션([STS `ProvidedContexts`](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html))을 확보합니다 *(IdP 직접 SAML/OIDC 연합 TIP에서는 `aws:OriginIdentity` 컨텍스트 키 사용)*.
-4. **AWS Context 전달:** 호출자 세션의 TIP 신원을 하류 원천으로 넘깁니다. 이때 **Amazon Athena 워크그룹은 메타데이터 참조 전용**이라 쿼리가 Athena에서 실행되지 않으며([AWS 정형 원천 지원 현황](https://docs.aws.amazon.com/context/latest/userguide/aws-native-structured-sources.html)), `AgenticRetrieve`는 Glue 내장 SQL·Redshift·Aurora·RDS for Oracle 등을 조회하고 **`ExecuteSql`은 Glue Data Catalog 연결 전용**으로만 실행됩니다.
-5. **하류 질의 엔진 실행:** Glue 원천은 AWS Context의 내장 PostgreSQL 호환 SQL 엔진이, Redshift 원천은 Redshift 엔진이 전달받은 사용자 세션으로 쿼리를 실행합니다.
+3. **신원 강화 세션 확보:** AI 앱·MCP 클라이언트는 IAM Identity Center의 `CreateTokenWithIAM`으로 김대리(`kim@company`)에 대한 서명된 신원 컨텍스트(`sts:identity_context` 클레임)를 발급받은 뒤, `STS:AssumeRole`의 `ProvidedContexts`(`ContextAssertion`, `sts:SetContext` 권한 필요)에 실어 임시 세션을 만듭니다([STS `ProvidedContexts`](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html)). 일반 `AssumeRole`과 달리 STS가 김대리의 Identity Center 사용자 ID를 임시 세션 토큰 내부에 암호학적으로 각인하므로 앱 코드가 다른 직원으로 신원을 위조할 수 없습니다 *(IdP 직접 SAML/OIDC 연합 TIP에서는 `aws:OriginIdentity` 컨텍스트 키 사용)*.
+4. **AWS Context 전달:** 호출자 세션의 TIP 신원을 하류 원천으로 넘깁니다. 이때 **Amazon Athena 워크그룹은 메타데이터·질의 이력 참조 전용**이라 쿼리가 Athena에서 실행되지 않으며([AWS 정형 원천 지원 현황](https://docs.aws.amazon.com/context/latest/userguide/aws-native-structured-sources.html)), `AgenticRetrieve`는 Glue 내장 SQL·Redshift·Aurora·RDS for Oracle 등을 조회하고 **`ExecuteSql`은 Glue Data Catalog 연결 전용**으로만 실행됩니다.
+5. **하류 질의 엔진 실행:** Glue 원천은 AWS Context가 자체 운영하는 관리형 PostgreSQL 호환 SQL 엔진이 Lake Formation에서 발급받은 범위 자격으로 S3 Parquet·Iceberg 객체를 직접 읽어 실행하고, Redshift 원천은 Redshift 엔진이 전달받은 사용자 세션으로 쿼리를 실행합니다.
 6. **엔진 수준 최종 권한 강제:** Glue·S3 및 연합·공유 테이블은 [AWS Lake Formation](https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html)이, Redshift 내부 테이블은 Redshift 자체 DB·IAM·RLS 정책이 김대리 본인의 테이블·열·행 권한을 평가해 `payment` 접근을 거부합니다.
 
-실무에서 반드시 확인해야 할 함정은 **TIP 신원 전달이 실패했을 때의 분기 동작**입니다([사용자 수준 접근 제어](https://docs.aws.amazon.com/context/latest/userguide/identity-user-level-access.html)).
+실무에서 반드시 확인해야 할 함정은 **TIP 신원 전달이 실패했을 때의 분기 동작**입니다([사용자 수준 접근 제어](https://docs.aws.amazon.com/context/latest/userguide/identity-user-level-access.html)). 예를 들어 관리자가 Glue 데이터 접근 역할에 `payment` 조회 권한을 넉넉히 열어 둔 채 신뢰 정책에서 `sts:SetContext`를 빠뜨렸거나, Identity Center 계정과 다른 AWS Organization에 역할을 배치했다고 가정해 봅시다. 이 상태에서 김대리가 `ExecuteSql`을 실행하면 STS가 김대리 신원 컨텍스트를 떨어뜨리고 `ExecuteSql`이 **오류 없이 공유 데이터 접근 역할로 조용히 폴백해 `payment` 행이 그대로 유출**됩니다.
 
 | 실패·예외 상황 | `AgenticRetrieve` 동작 | `ExecuteSql` 동작 |
 |---|---|---|
 | **일반적인 TIP 전달 불가** (신원 누락·미설정) | 해당 원천을 건너뛰고 **답변 본문에 사유 표시** | **오류 반환** |
-| **레거시 데이터 접근 역할에 `sts:SetContext` 부착 거부** *(단, AWS Organizations 리소스 제어 정책(RCP)의 명시적 `Deny`는 `AssumeRole` 자체가 실패)* | 원천을 건너뛰거나 역할 권한으로 평가 | **오류 없이 데이터 접근 역할의 Lake Formation 권한으로 폴백 실행** |
+| **레거시 데이터 접근 역할에 `sts:SetContext` 부착 거부** *(단, AWS Organizations 리소스 제어 정책·RCP의 명시적 `Deny`는 `AssumeRole` 자체가 실패)* | 원천을 건너뛰거나 역할 권한으로 평가 | **오류 없이 데이터 접근 역할의 Lake Formation 권한으로 폴백 실행** |
 | **IdP/Identity Center 계정과 데이터 접근 역할 계정이 다른 AWS Organization** (TIP 전파 경계 이탈) | STS가 신원 컨텍스트 드롭 | **오류 없이 데이터 접근 역할의 Lake Formation 권한으로 폴백 실행** |
 
-조용한 폴백 경로가 존재하므로, Glue 데이터 접근 역할 자체도 **모든 호출자가 접근해도 되는 최소 권한**으로 엄격히 묶어 두어야 안전합니다.
+조용한 폴백 경로가 존재하므로, Glue 데이터 접근 역할 자체도 **모든 호출자가 접근해도 되는 최소 권한**으로 엄격히 묶고 PoC 첫 주에 권한 없는 계정으로 직접 테스트해야 안전합니다.
 
 ### 7.3 네 가지 정형 질의 경로의 보안 경계 비교
+
+영업사원 김대리(`payment` 권한 없음)가 Q1을 던졌을 때 네 경로의 결과는 다음과 같습니다. ① **공유 서비스 역할**(Bedrock KB 정형 검색)에서는 앱 역할 권한 그대로 `payment`가 유출됩니다. ② **dbt MetricFlow**에서는 앱·MCP가 Redshift 세션 변수와 RLS를 강제하고 김대리의 직접 Redshift 접속을 막아 둘 때만 안전합니다. ③ **COA**에서는 Cognito JWT를 받은 AST SQL 방화벽과 Cedar가 Athena 실행 직전에 `payment`를 차단하지만, 김대리에게 직접 Athena 실행 IAM 권한이 따로 있으면 방화벽을 우회할 수 있습니다. ④ **AWS Context + TIP**에서는 Lake Formation이 데이터 엔진 수준에서 김대리 본인의 권한을 평가하므로 `AgenticRetrieve`는 물론 원시 `ExecuteSql` 호출까지 모두 차단됩니다.
 
 | 경로 | 신원·인증 방식 | 권한 차단 지점 | 행·열 RLS 지원 | 직접 SQL 우회 위험 | 선행 요건 |
 |---|---|---|---|---|---|
@@ -516,7 +559,7 @@ AWS의 AI-Ready Data 서비스는 빠르게 성숙하고 있지만, **도구를 
 
 *여러 장에서 재인용된 문헌은 처음 등장한 장에 한 번만 수록했습니다.*
 
-### 1. 네 가지 축 위에 올린 AWS 서비스 지도
+### 1. 네 가지 구성요소 위에 올린 AWS 서비스 지도
 
 - [Define metrics once and keep them correct with the dbt Semantic Layer on Amazon Redshift](https://aws.amazon.com/blogs/big-data/define-metrics-once-and-keep-them-correct-with-the-dbt-semantic-layer-on-amazon-redshift/) — AWS Big Data Blog
 - [Build a semantic layer for agentic AI on AWS with Strategy Mosaic and Amazon Bedrock AgentCore](https://aws.amazon.com/blogs/machine-learning/build-a-semantic-layer-for-agentic-ai-on-aws-with-strategy-mosaic-and-amazon-bedrock-agentcore/) — AWS Machine Learning Blog

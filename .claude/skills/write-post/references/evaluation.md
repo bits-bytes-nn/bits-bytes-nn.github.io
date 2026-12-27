@@ -46,12 +46,12 @@ ruby .claude/skills/write-post/scripts/precheck.rb _posts/<date>-<slug>.md
 
 - 답과 근거가 된 본문 줄
 - 답하다가 막힌 곳: 사전 설명 없이 등장한 표준·기구·약어·평가 지표, 기호 풀이가 없는 수식(연산자·첨자·행렬 기호), 읽기 가이드가 없는 쿼리·코드·정책 문법, **설명 전 사용(예: SPARQL을 배우기 전에 SPARQL 코드 등장)**, 표나 그림 없이는 따라가기 어려운 곳
-- **단독 가독성·괄호 폭탄 점검:** 글의 핵심 문단 3~5개를 무작위로 떼어 놓고 읽었을 때, 한 문장에 괄호 3개 이상·중첩 괄호·방어적 단서 과적·구체적 실패 예시 없는 추상 규칙 나열 때문에 한 번에 이해되지 않는 문단(줄 번호와 함께 지적)
+- **단독 가독성·괄호 폭탄·과압축 점검:** 글의 핵심 문단 3~5개와 모든 비교 표를 떼어 놓고 읽었을 때, ① 한 문장에 괄호 3개 이상·중첩 괄호·방어적 단서 과적 때문에 한 번에 이해되지 않는 문단, ② **표 한 줄이나 1~2문장 요약으로만 압축해 던지고 정작 본문에서 각 방식의 동작 원리·차이점·구체적 예시를 풀어 주지 않아 독자가 이해할 수 없는 과압축 구간**을 줄 번호와 함께 지적합니다.
 - 누락된 실무 반론과 맥락: "왜 기존 방식(SQL View, 메타데이터 필터 RAG, 일반 SigV4 등)으로 안 되는가?", 운영 제약(지연·비용·스키마 변경·삭제·권한) 공백
 - 서로 어긋나는 서술(시리즈물이라면 편 간 제목·장 번호·예제 ID·수치·내부 링크 앵커 불일치 포함)
 - 한국 엔지니어가 동료에게 하지 않을 표현이나 부자연스러운 직역어(문장 그대로 인용)
 
-답을 근거 대장과 대조해 틀린 답이 나온 곳은 본문이 오해를 부른 것으로 보고 고칩니다. `evals/human-fixes.yml`의 `term-used-before-defined`, `unexplained-symbol-or-syntax`, `unnatural-academic-calque`, `parenthetical-stuffing-and-patchwork`, `teach-before-use-ordering`이 이 테스트로 잡을 수 있는 결함입니다.
+답을 근거 대장과 대조해 틀린 답이 나온 곳은 본문이 오해를 부른 것으로 보고 고칩니다. `evals/human-fixes.yml`의 `term-used-before-defined`, `unexplained-symbol-or-syntax`, `unnatural-academic-calque`, `parenthetical-stuffing-and-patchwork`, `teach-before-use-ordering`, `table-as-explanation-overcompression`이 이 테스트로 잡을 수 있는 결함입니다.
 
 ## 4. 판정
 

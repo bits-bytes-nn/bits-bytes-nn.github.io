@@ -1,0 +1,147 @@
+<mxGraphModel adaptiveColors="auto" dx="1480" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1480" pageHeight="790" background="#ffffff">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="title" value="Amazon Bedrock AgentCore: Seoul Region (ap-northeast-2) VPC &amp; Cross-Region Topology" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=20;fontStyle=1;fontColor=#0F172A;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="24" y="16" width="1420" height="32" as="geometry" />
+    </mxCell>
+    <mxCell id="subtitle" value="Private subnets across 2+ AZs, 3 AgentCore PrivateLink endpoints, Gateway + Policy enforcement, and cross-region boundaries (Dec 2026)" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=13;fontColor=#475569;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="24" y="48" width="1420" height="22" as="geometry" />
+    </mxCell>
+
+    <mxCell id="seoul_region" value="AWS Region: Seoul (ap-northeast-2)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=16;spacingTop=10;fillColor=#F8FAFC;strokeColor=#00A4A6;strokeWidth=2;dashed=1;fontSize=14;fontStyle=1;fontColor=#0F766E;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="24" y="84" width="992" height="676" as="geometry" />
+    </mxCell>
+
+    <mxCell id="caller_box" value="Internal Web App / IdP&#xa;(HTTPS + JWT Bearer Token)" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#334155;strokeWidth=1.5;fontSize=12;fontStyle=1;fontColor=#1E293B;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="44" y="124" width="218" height="58" as="geometry" />
+    </mxCell>
+
+    <mxCell id="vpc_box" value="Customer VPC (Private Subnets: apne2-az1 / az2 / az3, No Direct Internet)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#F0FDF4;strokeColor=#248814;strokeWidth=2;fontSize=13;fontStyle=1;fontColor=#166534;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="44" y="218" width="606" height="520" as="geometry" />
+    </mxCell>
+
+    <mxCell id="az1_box" value="Private Subnet (apne2-az1)" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fillColor=#FFFFFF;strokeColor=#86EFAC;strokeWidth=1.5;dashed=1;fontSize=11;fontStyle=1;fontColor=#15803D;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="62" y="256" width="284" height="232" as="geometry" />
+    </mxCell>
+
+    <mxCell id="runtime_icon" value="Runtime V2 / Harness&#xa;(microVM, MMDSv2)" style="sketch=0;outlineConnect=0;fontColor=#1E293B;gradientColor=none;fillColor=#01A88D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock_agentcore;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="108" y="294" width="52" height="52" as="geometry" />
+    </mxCell>
+
+    <mxCell id="ci_icon" value="Code Interpreter /&#xa;Browser (VPC)" style="sketch=0;outlineConnect=0;fontColor=#1E293B;gradientColor=none;fillColor=#01A88D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock_agentcore;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="246" y="294" width="52" height="52" as="geometry" />
+    </mxCell>
+
+    <mxCell id="az1_note" value="DNS &amp; Egress filter blocks unauthorized&#xa;outbound hosts (blocks SANDBOX DNS exfil)" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1;fontSize=10;fontColor=#92400E;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="76" y="416" width="256" height="56" as="geometry" />
+    </mxCell>
+
+    <mxCell id="az2_box" value="Private Subnet (apne2-az2 / az3)" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fillColor=#FFFFFF;strokeColor=#86EFAC;strokeWidth=1.5;dashed=1;fontSize=11;fontStyle=1;fontColor=#15803D;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="364" y="256" width="268" height="232" as="geometry" />
+    </mxCell>
+
+    <mxCell id="refund_api" value="Internal Refund API&#xa;(Lambda / Private REST)" style="sketch=0;outlineConnect=0;fontColor=#1E293B;gradientColor=none;fillColor=#ED7100;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="412" y="294" width="52" height="52" as="geometry" />
+    </mxCell>
+
+    <mxCell id="s3_efs" value="S3 / EFS / S3 Files&#xa;(Session Mounts)" style="sketch=0;outlineConnect=0;fontColor=#1E293B;gradientColor=none;fillColor=#3F8624;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="536" y="294" width="52" height="52" as="geometry" />
+    </mxCell>
+
+    <mxCell id="az2_note" value="Backend restricted to Gateway IAM/SG&#xa;(Runtime HTTP targets also lock to Gateway)" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1;fontSize=10;fontColor=#1E3A8A;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="378" y="416" width="240" height="56" as="geometry" />
+    </mxCell>
+
+    <mxCell id="vpce_box" value="VPC Endpoints (PrivateLink + S3 Gateway)" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.5;fontSize=12;fontStyle=1;fontColor=#1E3A8A;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="62" y="518" width="570" height="202" as="geometry" />
+    </mxCell>
+
+    <mxCell id="ep_agentcore" value="3 AgentCore Interface Endpoints&#xa;- bedrock-agentcore&#xa;- bedrock-agentcore-control&#xa;- bedrock-agentcore.gateway&#xa;(Policy Principal: '*' required for JWT)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.2;fontSize=11;fontColor=#1E293B;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="78" y="552" width="276" height="150" as="geometry" />
+    </mxCell>
+
+    <mxCell id="ep_core" value="Core AWS Endpoints (Air-Gapped VPC)&#xa;- S3 Gateway Endpoint&#xa;- ECR (api + dkr) for container images&#xa;- CloudWatch Logs &amp; OTel Traces&#xa;- Bedrock Runtime (in-region models)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#0369A1;strokeWidth=1.2;fontSize=11;fontColor=#1E293B;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="370" y="552" width="246" height="150" as="geometry" />
+    </mxCell>
+
+    <mxCell id="aws_svc_box" value="AgentCore Managed Services (Seoul)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;fillColor=#FFFFFF;strokeColor=#01A88D;strokeWidth=2;fontSize=12;fontStyle=1;fontColor=#0F766E;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="708" y="124" width="288" height="614" as="geometry" />
+    </mxCell>
+
+    <mxCell id="gw_card" value="Gateway + Cedar/Dogwood Policy&#xa;- Default-deny &amp; forbid-wins&#xa;- Temporal policy (when temporal)&#xa;- No Bedrock Guardrails in Policy (Seoul)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.2;fontSize=11;fontColor=#065F46;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="724" y="164" width="256" height="96" as="geometry" />
+    </mxCell>
+
+    <mxCell id="id_card" value="Identity (WAT + Token Vault)&#xa;- Scoped IAM: workload x provider ARN&#xa;- Deny unverified UserId APIs on JWT&#xa;- 3LO session binding via HTTPS callback" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.2;fontSize=11;fontColor=#1E3A8A;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="724" y="276" width="256" height="96" as="geometry" />
+    </mxCell>
+
+    <mxCell id="mem_card" value="Memory (Short + Async Long-Term)&#xa;- Record TTL (&gt;=31d) + Null NS Deny&#xa;- Override extraction model to keep&#xa;  inference inside Seoul" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=1.2;fontSize=11;fontColor=#4C1D95;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="724" y="388" width="256" height="96" as="geometry" />
+    </mxCell>
+
+    <mxCell id="obs_card" value="Observability, Evaluations, A/B&#xa;- ADOT -&gt; Dedicated CloudWatch Log Group&#xa;- Transaction Search (1% free index)&#xa;- Custom LLM evals to stay in-region" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=1.2;fontSize=11;fontColor=#9A3412;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="724" y="500" width="256" height="96" as="geometry" />
+    </mxCell>
+
+    <mxCell id="bedrock_icon" value="Amazon Bedrock&#xa;(Seoul In-Region Models)" style="sketch=0;outlineConnect=0;fontColor=#1E293B;gradientColor=none;fillColor=#01A88D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="826" y="618" width="52" height="52" as="geometry" />
+    </mxCell>
+
+    <mxCell id="xr_box" value="Cross-Region Dependencies (Dec 2026)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=10;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;dashed=1;fontSize=14;fontStyle=1;fontColor=#92400E;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="1116" y="84" width="340" height="676" as="geometry" />
+    </mxCell>
+
+    <mxCell id="tokyo_card" value="Tokyo (ap-northeast-1)&#xa;&#xa;Modules not yet in Seoul:&#xa;- Web Search Connector&#xa;- Managed KB Connector&#xa;- AWS Agent Registry&#xa;  (central catalog &amp; kill switch)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=top;spacingTop=10;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=1.5;fontSize=12;fontColor=#1E293B;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="1134" y="130" width="304" height="154" as="geometry" />
+    </mxCell>
+
+    <mxCell id="sg_card" value="Singapore (ap-southeast-1) / Sydney&#xa;&#xa;Modules not yet in Seoul:&#xa;- AgentCore Payments&#xa;  (x402 / MPP resource purchases;&#xa;   agentic commerce checkout is US/EU only)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=top;spacingTop=10;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=1.5;fontSize=12;fontColor=#1E293B;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="1134" y="304" width="304" height="142" as="geometry" />
+    </mxCell>
+
+    <mxCell id="cris_card" value="Global / APAC Cross-Region Inference (CRIS)&#xa;&#xa;Routes outside Seoul unless adjusted:&#xa;1. Harness default model (global.* profile)&#xa;2. Built-in Evaluations &amp; Insights (Global CRIS)&#xa;3. Built-in Memory extraction (APAC CRIS)&#xa;4. Policy NL generation (APAC regions)&#xa;&#xa;Residency Fix: pin Seoul model IDs, use&#xa;Custom Evaluators, override Memory model,&#xa;write Cedar/Dogwood directly." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=top;spacingTop=10;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.5;fontSize=11;fontColor=#7F1D1D;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="1134" y="466" width="304" height="272" as="geometry" />
+    </mxCell>
+
+    <mxCell id="e1" value="Invoke via AgentCore&#xa;JWT AuthZ" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;fontColor=#1E293B;fontFamily=Helvetica;labelBackgroundColor=#F8FAFC;exitX=1;exitY=0.5;entryX=0;entryY=0.05;" edge="1" parent="1" source="caller_box" target="aws_svc_box">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="e_rt_vpce" value="tools/call &amp; API" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=1.8;fontSize=10;fontColor=#1D4ED8;fontFamily=Helvetica;labelBackgroundColor=#F0FDF4;exitX=0.5;exitY=1;entryX=0.25;entryY=0;" edge="1" parent="1" source="az1_box" target="vpce_box">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="e2" value="PrivateLink" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=2;fontSize=10;fontColor=#1D4ED8;fontFamily=Helvetica;labelBackgroundColor=#F8FAFC;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="vpce_box" target="aws_svc_box">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="678" y="619" />
+          <mxPoint x="678" y="431" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e3" value="Policy-checked tools/call" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontSize=10;fontColor=#065F46;fontFamily=Helvetica;labelBackgroundColor=#F8FAFC;exitX=0;exitY=0.55;entryX=1;entryY=0.25;" edge="1" parent="1" source="gw_card" target="az2_box">
+      <mxGeometry x="-0.15" relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="678" y="217" />
+          <mxPoint x="678" y="314" />
+        </Array>
+        <mxPoint as="offset" />
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e4" value="Optional&#xa;multi-region" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D97706;strokeWidth=1.8;dashed=1;fontSize=10;fontColor=#92400E;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.18;entryX=0;entryY=0.5;" edge="1" parent="1" source="aws_svc_box" target="tokyo_card">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="e4b" value="Payments&#xa;(optional)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D97706;strokeWidth=1.8;dashed=1;fontSize=10;fontColor=#92400E;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.41;entryX=0;entryY=0.5;" edge="1" parent="1" source="aws_svc_box" target="sg_card">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="e5" value="Default CRIS&#xa;(if unpinned)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.8;dashed=1;fontSize=10;fontColor=#991B1B;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.78;entryX=0;entryY=0.5;" edge="1" parent="1" source="aws_svc_box" target="cris_card">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

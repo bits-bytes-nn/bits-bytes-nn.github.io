@@ -65,8 +65,8 @@
       "updated": 1766000000000,
       "link": null,
       "locked": false,
-      "text": "Runs on Runtime V2 microVMs — configuration defines model, skills, truncation, tools, limits, and 4 lifecycle hook points",
-      "originalText": "Runs on Runtime V2 microVMs — configuration defines model, skills, truncation, tools, limits, and 4 lifecycle hook points",
+      "text": "Runs on Runtime V2 microVMs -- configuration defines model, skills, truncation, tools, limits, and 4 lifecycle hook points",
+      "originalText": "Runs on Runtime V2 microVMs -- configuration defines model, skills, truncation, tools, limits, and 4 lifecycle hook points",
       "fontSize": 14,
       "fontFamily": 5,
       "textAlign": "center",
@@ -81,7 +81,7 @@
       "x": 20,
       "y": 96,
       "width": 210,
-      "height": 140,
+      "height": 148,
       "angle": 0,
       "strokeColor": "#343a40",
       "backgroundColor": "#f1f3f5",
@@ -182,7 +182,7 @@
       "x": 262,
       "y": 96,
       "width": 215,
-      "height": 140,
+      "height": 148,
       "angle": 0,
       "strokeColor": "#c92a2a",
       "backgroundColor": "#fff5f5",
@@ -247,7 +247,7 @@
       "x": 276,
       "y": 150.38,
       "width": 187,
-      "height": 71.0,
+      "height": 90,
       "angle": 0,
       "strokeColor": "#212529",
       "backgroundColor": "transparent",
@@ -267,8 +267,8 @@
       "updated": 1766000000000,
       "link": null,
       "locked": false,
-      "text": "Lambda (sync) / SNS, EB (async)\nsync Lambda deny -> immediate\nstop (stopReason:\nhook_stopped)",
-      "originalText": "Lambda (sync) / SNS, EB (async)\nsync Lambda deny -> immediate\nstop (stopReason:\nhook_stopped)",
+      "text": "Lambda (sync) /\nSNS, EB (async)\nsync Lambda deny ->\nimmediate stop\n(hook_stopped)",
+      "originalText": "Lambda (sync) /\nSNS, EB (async)\nsync Lambda deny ->\nimmediate stop\n(hook_stopped)",
       "fontSize": 12.4,
       "fontFamily": 5,
       "textAlign": "left",
@@ -283,7 +283,7 @@
       "x": 510,
       "y": 96,
       "width": 255,
-      "height": 140,
+      "height": 148,
       "angle": 0,
       "strokeColor": "#6741d9",
       "backgroundColor": "#f3f0ff",
@@ -384,7 +384,7 @@
       "x": 798,
       "y": 96,
       "width": 265,
-      "height": 140,
+      "height": 148,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "#e7f5ff",
@@ -485,7 +485,7 @@
       "x": 1096,
       "y": 96,
       "width": 284,
-      "height": 140,
+      "height": 148,
       "angle": 0,
       "strokeColor": "#2f9e44",
       "backgroundColor": "#ebfbee",
@@ -534,8 +534,8 @@
       "updated": 1766000000000,
       "link": null,
       "locked": false,
-      "text": "4. Exit / Hook 4:\nafter_invocation",
-      "originalText": "4. Exit / Hook 4:\nafter_invocation",
+      "text": "5. Exit / Hook 4:\nafter_invocation",
+      "originalText": "5. Exit / Hook 4:\nafter_invocation",
       "fontSize": 14.5,
       "fontFamily": 5,
       "textAlign": "left",
@@ -764,9 +764,9 @@
       "id": "a22",
       "type": "arrow",
       "x": 930,
-      "y": 236,
+      "y": 244,
       "width": 0,
-      "height": 30,
+      "height": 24,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -795,7 +795,7 @@
         ],
         [
           0,
-          30
+          24
         ]
       ],
       "lastCommittedPoint": null,
@@ -860,8 +860,8 @@
       "updated": 1766000000000,
       "link": null,
       "locked": false,
-      "text": "Model requests tool_use?",
-      "originalText": "Model requests tool_use?",
+      "text": "4. Model requests tool_use?",
+      "originalText": "4. Model requests tool_use?",
       "fontSize": 15,
       "fontFamily": 5,
       "textAlign": "center",
@@ -1243,8 +1243,8 @@
       "type": "arrow",
       "x": 798,
       "y": 290,
-      "width": 657,
-      "height": 52,
+      "width": 78,
+      "height": 54,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1255,9 +1255,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 1542238620,
       "version": 1,
       "versionNonce": 1340659536,
@@ -1272,8 +1270,12 @@
           0
         ],
         [
-          -657,
-          52
+          -78,
+          0
+        ],
+        [
+          -78,
+          54
         ]
       ],
       "lastCommittedPoint": null,
@@ -1376,10 +1378,10 @@
     {
       "id": "a39",
       "type": "arrow",
-      "x": 685,
+      "x": 620,
       "y": 344,
-      "width": 150,
-      "height": 106,
+      "width": 220,
+      "height": 100,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1390,9 +1392,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 1928063754,
       "version": 1,
       "versionNonce": 1132789510,
@@ -1407,8 +1407,16 @@
           0
         ],
         [
-          150,
-          -106
+          0,
+          -84
+        ],
+        [
+          220,
+          -84
+        ],
+        [
+          220,
+          -100
         ]
       ],
       "lastCommittedPoint": null,
@@ -1473,8 +1481,8 @@
       "updated": 1766000000000,
       "link": null,
       "locked": false,
-      "text": "Path B: inline_function (e.g., @approve_refund Human Approval)",
-      "originalText": "Path B: inline_function (e.g., @approve_refund Human Approval)",
+      "text": "Path B: inline_function (e.g., @approve_refund_ui Human Approval)",
+      "originalText": "Path B: inline_function (e.g., @approve_refund_ui Human Approval)",
       "fontSize": 15,
       "fontFamily": 5,
       "textAlign": "left",
@@ -1774,6 +1782,93 @@
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "elbowed": false
+    },
+    {
+      "id": "a50_pathb_ret",
+      "type": "arrow",
+      "x": 1229,
+      "y": 344,
+      "width": 204,
+      "height": 100,
+      "angle": 0,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 99123,
+      "version": 1,
+      "versionNonce": 1132789510,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1766000000000,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -84
+        ],
+        [
+          -204,
+          -84
+        ],
+        [
+          -204,
+          -100
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false
+    },
+    {
+      "id": "t51_loop_lbl",
+      "type": "text",
+      "x": 1082,
+      "y": 266,
+      "width": 140,
+      "height": 18,
+      "angle": 0,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 99124,
+      "version": 1,
+      "versionNonce": 516044850,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1766000000000,
+      "link": null,
+      "locked": false,
+      "text": "toolResult -> Loop",
+      "originalText": "toolResult -> Loop",
+      "fontSize": 12,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "autoResize": false,
+      "lineHeight": 1.32
     }
   ],
   "appState": {

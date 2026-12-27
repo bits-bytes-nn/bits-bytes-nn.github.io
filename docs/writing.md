@@ -324,6 +324,15 @@ paper summary's TL;DR is a short paragraph, for example.
 - End with the writer's judgement: what works in practice, what the numbers
   do not show (variants, baselines, judges), and when to use it. Do not
   restate the source's conclusion or future work.
+- **Avoid over-compression ("과압축 금지 — 표는 설명의 대체재가 아니다").**
+  Concise writing cuts filler, repetition and translationese — never the
+  mechanism, intuition or worked examples. Summary tables organize comparisons
+  already explained in prose; never drop unfamiliar architectural families,
+  logical profiles or protocol terms into 8-word table cells without unpacking
+  why each exists, how it works and how the running example behaves under each.
+  When editing an existing technical guide or paper survey, do not silently gut
+  per-paper walkthroughs, formulas or experimental context just to shrink word
+  count.
 - Fit length to difficulty. Shorten what a competent reader already knows and
   spend words on the hard steps. There is no word target, and padding is a
   defect.

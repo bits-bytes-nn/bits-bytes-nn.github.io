@@ -6,7 +6,7 @@ description: >-
   How catalogs, semantic layers, ontologies (OWL/SHACL) and knowledge graphs (LPG, RDF, Cypher, SPARQL, Gremlin, OBDA)
   form AI-Ready Data in one insurer example.
 date: 2026-07-27 11:59:59
-modified: 2026-12-27
+modified: 2026-12-28
 categories: ["Insights", "Data-Architecture"]
 tags: ["AI-Ready-Data", "Data-Catalog", "Semantic-Layer", "Ontology", "Knowledge-Graph", "SHACL", "Text-to-SQL"]
 cover: /assets/images/insights.jpg
@@ -133,7 +133,7 @@ Second, **not all knowledge graphs share the same trustworthiness.** A **mapped 
 Whenever you evaluate a vendor tool or internal design, two questions expose its strengths and failure modes quickly:
 
 1. **Is it verified?** Has a human or executable check confirmed the metric, mapping, rule, or edge—or are you serving raw LLM output?
-2. **Where does the LLM stop touching the answer?** Does the model's **stochastic boundary** end after writing raw SQL, or before SQL compilation by picking a few names from an approved catalog?
+2. **Where does the LLM stop touching the answer?** The **stochastic boundary** appears at two distinct stages: **build-time** (drafting schemas, mappings, or extracting graph triples) and **query-time** (answering a user's request). Whether query-time LLM output stops after writing raw SQL or before compilation by picking a few names from an approved catalog determines reproducibility and safety.
 
 Let's examine the four pillars in dependency order: Catalog → Semantic Layer → Knowledge Graph Basics → Ontology & SHACL → Connecting Tables and Documents.
 
@@ -162,7 +162,7 @@ Before looking at a SKOS snippet, here are the core **RDF Turtle** tokens we wil
 
 - **Triples ending with `.`:** Every statement is `subject predicate object .`.
 - **`@prefix` namespaces:** Shortens global unique identifiers (IRIs like `<https://example.com/insurance#>`) into `ins:`. They look like URLs to avoid ID collisions across systems, not to serve HTTP pages.
-- **`a`, `;`, `,`, `[ ... ]`:** `a` is shorthand for `rdf:type`; `;` continues the same subject; `,` lists multiple values for the same subject and predicate; `[ ... ]` creates an anonymous inline block.
+- **`a`, `;`, `,`, `[ ... ]`:** `a` is shorthand for `rdf:type`; `;` continues the same subject; `,` lists multiple values for the same subject and predicate; `[ ... ]` creates an anonymous inline block (a blank node, much like an inline JSON object without a variable name).
 - **Typed literals (`^^`), language tags (`@en`/`@ko`), and `prov:wasDerivedFrom`:** `"2026-01-11"^^xsd:date` attaches a datatype, `@en` marks language, and `prov:wasDerivedFrom` is the W3C provenance predicate ([PROV-O](https://www.w3.org/TR/prov-o/)) linking a fact to its source document.
 
 ```turtle
@@ -175,6 +175,8 @@ ins:PaidClaimAmount a skos:Concept ;
     skos:definition "Actual payout issued to the customer after claim approval (payment.paid_amount, payment.paid_date)."@en ;
     skos:broader   ins:ClaimMetric .
 ```
+
+Notice how `skos:broader` differs from OWL's `rdfs:subClassOf` (Section 6). `skos:broader` is a loose thesaurus link ("Paid Claim Amount falls under the broader topic Claim Metric") that never triggers logical contradictions. By contrast, `rdfs:subClassOf` asserts a strict mathematical subset ("every `AutoPolicy` is a `Policy`") that interacts with `owl:disjointWith` to flag inconsistencies.
 
 You do not need SKOS on day one. Inside a single organization, a clean Postgres or YAML glossary is plenty. SKOS pays off when harmonizing vocabularies across subsidiaries or external regulatory standards without ID collisions.
 
@@ -213,6 +215,12 @@ At query time, the compiler assembles grain-safe `WITH` CTEs automatically. As o
 | **Metric-centric:** [dbt MetricFlow](https://docs.getdbt.com/docs/build/join-logic) | Semantic models (compiler discovers join paths per request) | Metric, dimension, and filter names | Max 2-hop joins (3 tables) |
 | **Model-centric:** [LookML](https://cloud.google.com/looker/docs/what-is-lookml), [Cube](https://cube.dev/docs/product/data-modeling/overview) | Pre-declared `explore` / cube files | Fields inside an `explore` or view | No ad-hoc joins outside declared views |
 | **Warehouse-native:** [Snowflake Semantic Views](https://docs.snowflake.com/en/user-guide/views-semantic/overview) | First-class schema objects inside the warehouse | Metrics and dimensions in `SELECT` | Tied to that warehouse |
+
+These three families split along two architectural axes: **when join paths are decided** and **where the semantic engine runs**.
+
+- **Metric-centric (e.g., dbt MetricFlow)** declares primary/foreign entities and metrics independently on each table. At query time, the compiler traverses the entity graph dynamically to build the join SQL—no need to pre-author a separate view for every table combination. To keep automatic graph traversal from exploding, MetricFlow caps joins at 2 hops (3 tables, such as `payment -> claim -> policy`), so a 4-table path reaching `agent` requires rolling two tables into an upstream model first.
+- **Model-centric (e.g., LookML, Cube)** has analysts explicitly pre-wire the allowed join graph inside an `explore` (LookML) or cube/view file (Cube)—for instance, a `claims_explore` joining `payment`, `claim`, `policy`, and `agent`. The LLM or BI tool only selects fields exposed inside that pre-built boundary. Deep 3+ hop joins stay fully predictable and governed, but any table combination outside a declared `explore` is unreachable until an analyst edits and deploys the model.
+- **Warehouse-native (e.g., Snowflake Semantic Views)** changes where the layer lives. Metric-centric and model-centric tools run as an external semantic layer outside the warehouse, making it easier to span or migrate across Snowflake, Redshift, and BigQuery. A warehouse-native view registers entities, dimensions, and metrics directly as first-class DDL objects inside the database itself: the SQL engine resolves them at compile time with zero extra network hop, zero metadata sync lag, and native database RBAC and row-level security—at the cost of tying your semantic definitions to that single warehouse vendor.
 
 Agents interact with this layer through APIs or MCP servers—for instance, the [dbt MCP server](https://docs.getdbt.com/docs/dbt-ai/mcp-available-tools) exposes `list_metrics`, `get_dimensions`, `query_metrics`, and `get_metrics_compiled_sql` for auditing.
 
@@ -281,6 +289,8 @@ LEFT JOIN claim c ON p.claim_id = c.claim_id
 WHERE p.paid_date >= DATE '2026-07-01' AND p.paid_date < DATE '2026-10-01'
 GROUP BY 1, 2;
 ```
+
+Why doesn't `payment LEFT JOIN claim` inflate `SUM(paid_amount)` here? Because of join direction: `payment` is the N-side (`foreign`) and `claim` is the 1-side (`primary`), so each payout row attaches at most one `loss_region` without multiplying rows. Fan traps erupt in the opposite direction—joining a 1-side parent (`policy`) directly to an N-side child (`payment`).
 
 Grouping by `customer.region` would require `payment → claim → policy → customer` (3 hops), hitting MetricFlow's 2-hop limit; you either denormalize customer region onto `claim` during modeling or let the engine reject unmodeled requests instead of guessing.
 
@@ -370,9 +380,9 @@ Before diving into OWL ontologies and SHACL validation, it pays to learn how **k
 
 Relational databases excel at fixed-schema transactions and multi-million-row aggregations (`SUM`, `GROUP BY`). Where SQL starts to hurt—even with `WITH RECURSIVE`—is variable-depth, potentially cyclic multi-hop traversal ("shop → claims → adjusters → other claims → other shops").
 
-With branching factor $$d$$, traversal depth $$k$$, and total table size $$N$$, repeated B-tree self-joins in an RDB cost roughly $$O(d^k \log N)$$ per query. Native graph databases use **index-free adjacency**, storing direct pointers from each node to its incident edges. Once the starting node is located, traversal cost scales with the local neighborhood visited $$O(d^k)$$ rather than global table size $$N$$, and edges are first-class objects with their own IDs and attributes—no DDL migrations needed to add a new edge type.
+With branching factor $$d$$, traversal depth $$k$$, and total table size $$N$$, repeated B-tree self-joins in an RDB cost roughly $$O(d^k \log N)$$ per query. On a 10-million-row `claim` table, a 3-hop query performs thousands of random-I/O B-tree lookups against the global index and materializes large intermediate join tables at every hop. Native graph databases use **index-free adjacency**, storing direct physical pointers from each node to its incident edges. Once the starting node `CL00044` is found via one index seek, traversal simply chases memory/disk pointers at cost $$O(d^k)$$—completely independent of global table size $$N$$—and edges are first-class objects with their own IDs and attributes, needing no DDL migrations to add a new relationship type.
 
-Graphs have their own pitfall: **supernodes**. If a single node like `"Seoul"` or `"Auto Insurance"` connects to hundreds of thousands of claims (high **degree**), traversing through it explodes intermediate paths. Keep high-fanout categories as node properties or cap traversal degree and direction.
+Graphs have their own pitfall: **supernodes**. If a single node like `"Seoul"` connects to 400,000 claims (extreme **degree**), walking `CL00044 → Seoul → other claims` explodes 400,000 intermediate edges mid-query and tanks latency. Keep high-fanout categories (`"Seoul"`, `"Auto Insurance"`) as node properties or cap traversal degree and direction.
 
 | Dimension | Relational DB / Warehouse | Graph DB (LPG / RDF) |
 |---|---|---|
@@ -401,9 +411,21 @@ LPG is standardized by **GQL** ([ISO/IEC 39075:2024](https://www.iso.org/standar
 
 **2) RDF triple graphs, named graphs, and RDF 1.2**
 
-RDF stores every fact as an `(IRI subject, predicate, object)` triple and groups triples into **named graphs**—much like SQL schemas or S3 prefixes—making it effortless to isolate verified table mappings (`graph/mapped`) from LLM extractions (`graph/extracted`).
+RDF stores every fact as an `(IRI subject, predicate, object)` triple. Adding a fourth slot `G` for a graph identifier turns each triple into a **Quad `(S, P, O, G)`**—a **named graph** that works like a SQL schema or S3 prefix, keeping verified table mappings (`graph/mapped`) physically isolated from LLM extractions (`graph/extracted`).
 
-Historically, attaching metadata like a date or source document to an edge in RDF 1.1 required an awkward four-triple helper node (reification). **RDF 1.2 Turtle** (W3C Working Draft, Nov 2026, [W3C RDF 1.2 Turtle](https://www.w3.org/TR/rdf12-turtle/)) fixes this with inline `{| ... |}` annotations:
+Historically, attaching metadata like a date or source document to an edge in RDF 1.1 was awkward: the predicate IRI `ins:repairedAt` is shared by every claim in the store, so hanging `lossDate` directly on `ins:repairedAt` would apply that date to every repair in the database. RDF 1.1 forced you to promote each edge into an anonymous helper node (reification) using four boilerplate triples before attaching properties:
+
+```turtle
+# Legacy RDF 1.1 reification: 6 triples just to attach date & provenance to one edge
+_:stmt1 a rdf:Statement ;
+    rdf:subject   claim:CL00044 ;
+    rdf:predicate ins:repairedAt ;
+    rdf:object    shop:S07 ;
+    ins:lossDate  "2026-01-11"^^xsd:date ;
+    prov:wasDerivedFrom memo:M00044 .
+```
+
+**RDF 1.2 Turtle** (W3C Working Draft, Nov 2026, [W3C RDF 1.2 Turtle](https://www.w3.org/TR/rdf12-turtle/)) solves this with inline `{| ... |}` annotations:
 
 ```turtle
 # RDF 1.2 Turtle fragment: assert an edge and attach edge metadata (loss date & sample note provenance)
@@ -443,7 +465,7 @@ RETURN other.claim_id, other.report_date
 
 #### 2) SPARQL 1.1 (RDF declarative — fill in `?variable` blanks)
 
-`PREFIX` mirrors Turtle's `@prefix` without a trailing period ([W3C SPARQL 1.1](https://www.w3.org/TR/sparql11-query/)). `GRAPH <.../graph/mapped>` scopes the lookup to verified mapped triples, `?var` binds matching nodes/values, and `FILTER` acts like SQL `WHERE`:
+`PREFIX` mirrors Turtle's `@prefix` without a trailing period ([W3C SPARQL 1.1](https://www.w3.org/TR/sparql11-query/)). `GRAPH <.../graph/mapped>` scopes the lookup to verified mapped triples, `?var` binds matching nodes/values, and `FILTER` acts like SQL `WHERE`. Reusing the same variable names (`?shop`, `?adj`) across triple patterns acts as an **implicit `INNER JOIN`**: `?other` matches only if it links to the exact same `?shop` and `?adj` bound by `CL00044`, and drops out if either edge is missing.
 
 ```sparql
 PREFIX ins:   <https://example.com/insurance#>
@@ -466,11 +488,11 @@ SELECT ?other ?d WHERE {
 
 #### 3) Apache TinkerPop Gremlin (LPG imperative — walk step by step)
 
-Gremlin chains explicit traversal steps:
+Unlike declarative pattern matching, Gremlin moves a **traverser** that carries its own path history as it walks the graph step by step. `.as('label')` bookmarks the current vertex inside that path history:
 
-- Start at `CL00044` and label it `.as('c0')`.
-- Walk `.out('REPAIRED_AT')` to the shop, `.in('REPAIRED_AT')` to sibling claims excluding `c0` (`.as('other')`), then verify the same `HANDLED_BY` link loops back to `c0`.
-- Jump back to `.select('other').dedup()` and apply an inclusive date range with `P.gte(...).and(P.lte(...))` (for ISO-8601 string dates; typed date properties use engine date helpers).
+- Start at `CL00044` and bookmark it with `.as('c0')`.
+- Walk `.out('REPAIRED_AT')` to the shop, `.in('REPAIRED_AT')` to sibling claims excluding `c0`, and bookmark each candidate with `.as('other')`. Then walk `.out('HANDLED_BY').in('HANDLED_BY')` and verify with `.where(eq('c0'))` that the adjuster loops back to the exact vertex bookmarked as `c0`.
+- Jump back to the bookmarked `.select('other')` vertex, remove duplicate paths with `.dedup()`, and apply an inclusive date range with `P.gte(...).and(P.lte(...))` (for ISO-8601 string dates; typed date properties use engine date helpers).
 
 ```groovy
 g.V().has('Claim', 'claim_id', 'CL00044').as('c0')
@@ -543,7 +565,11 @@ In Description Logic notation—where $$\circ$$ composes two relations and $$\sq
 
 $$\mathsf{claimOf} \circ \mathsf{heldBy} \sqsubseteq \mathsf{claimant}$$
 
-From that single axiom, a reasoner automatically derives (**entails**) `CL00044 claimant C0034` even though that triple was never stored.
+Three OWL constructs in the snippet above explain the rest of the section:
+
+- **`owl:ObjectProperty` vs. `owl:DatatypeProperty`, and `domain`/`range`:** Entity-to-entity edges like `claimOf` or `heldBy` are `ObjectProperty`, whereas entity-to-literal attributes like `lossDate` or `startDate` are `DatatypeProperty`. `rdfs:domain` declares the subject class and `rdfs:range` declares the object class.
+- **Set-theoretic meaning of `rdfs:subClassOf [ a owl:Restriction ... ]`:** The blank block `[ a owl:Restriction ... ]` defines an anonymous set—"the set of all things with exactly one `claimOf` edge to a `Policy`"—and `ins:Claim rdfs:subClassOf [ ... ]` states that every `Claim` must belong to that set.
+- **2-hop property-chain trace:** The A-Box stores only `claim:CL00044 --claimOf--> policy:P00757` and `policy:P00757 --heldBy--> cust:C0034`. Applying the R-Box chain axiom automatically derives (**entails**) `CL00044 --claimant--> C0034` even though that triple was never written.
 
 ### Why OWL lets missing and duplicate links pass (open-world assumption)
 
@@ -561,15 +587,21 @@ Watch how the same three broken claims behave under OWL vs. a closed-world valid
   <img src="/assets/images/insurance-tbox-abox.png" alt="Three-tier diagram of T-Box, R-Box, and A-Box showing Claim, Policy, Customer, and entailed red dashed edges CL00044 claimant C0034 and P00757 owl:sameAs P00557." />
 </a>
 
-Because an inconsistent ontology invalidates every inference, consistency checking is always the first release gate.
+Because formal logic obeys the **principle of explosion**—from a single contradiction, any arbitrary statement becomes derivable—an inconsistent ontology invalidates every inference across the graph, making consistency checking the first release gate. Likewise, trying to simulate a unique-name assumption by asserting `owl:differentFrom` across every pair of policies ($$O(N^2)$$ declarations for a million policies) never scales; missing and duplicate checks belong in SHACL.
 
 Full OWL 2 DL reasoning scales exponentially in the worst case, so W3C standardizes three tractable **OWL 2 Profiles** that deliberately trade away specific features ([W3C OWL 2 Profiles](https://www.w3.org/TR/owl2-profiles/)):
 
 | Profile | Design goal | Deliberately omitted | Typical engines / use cases |
 |---|---|---|---|
-| **OWL 2 EL** | Classify huge hierarchies (100k+ classes) fast | Universal restrictions ("all related targets must be X"), inverse properties | Clinical terminologies (SNOMED CT) |
+| **OWL 2 EL** | Classify huge hierarchies (100k+ classes) fast | Universal restrictions, inverse properties | Clinical terminologies (SNOMED CT) |
 | **OWL 2 RL** | Materialize inferences via `if-then` rules | Existential generation of anonymous new entities | Triple stores ([GraphDB](https://graphdb.ontotext.com/documentation/11.2/reasoning.html), [RDFox](https://docs.oxfordsemantic.tech/reasoning.html)) |
 | **OWL 2 QL** | Rewrite SPARQL to non-recursive SQL over live RDBs | Property chains, transitive properties, `owl:sameAs`, exact cardinality | Virtual KGs ([Ontop](https://ontop-vkg.org/guide/)) |
+
+Here is what each profile deliberately trades away—and why—on our insurance domain:
+
+- **OWL 2 EL (massive taxonomy classification):** Built to classify 350,000+ concepts (like SNOMED CT) in polynomial time. It omits universal restrictions (`owl:allValuesFrom`, e.g., *"every shop linked to an elite policy must be Tier-1 certified"*) and inverse properties (`owl:inverseOf`) because combining them forces exponential case-splitting during classification.
+- **OWL 2 RL (forward-chaining rule materialization):** Built for triple stores (GraphDB, RDFox) that run `if-then` rules at write time and pre-store (**materialize**) inferred triples for fast reads. It forbids existential conclusions (`owl:someValuesFrom`, e.g., *"every claim must have some policy"*) because forward-chaining engines would keep inventing endless anonymous blank nodes (`_:b1`, `_:b2`, ...) in an infinite rule loop.
+- **OWL 2 QL (virtual KGs / live SQL rewriting):** Built for engines like Ontop that leave data in relational tables and compile SPARQL into **recursion-free standard SQL (`SELECT`/`JOIN`/`UNION`)** on the fly. Because flat non-recursive SQL cannot evaluate unbounded recursion or equivalence collapse in one pass, OWL 2 QL drops transitive properties ("parent agency of parent agency..."), property chains (`claimOf ∘ heldBy`), `owl:sameAs` entity merging, and exact cardinality—in exchange for zero-copy querying over massive live RDBs.
 
 ### The classic production bug: treating `rdfs:domain` like an input check
 
@@ -584,7 +616,7 @@ ins:hasNote rdfs:domain ins:Policy , ins:Claim .
 
 To developers used to union types (`Policy | Claim`), that looks like "either one." In OWL, however, `rdfs:domain` is an **inference rule**: "anything using this property *must* belong to this class." Listing two classes means **their intersection (`Policy AND Claim`)**.
 
-The moment you attach a memo to claim `CL00044`, the reasoner does not raise an error—it quietly concludes that **`CL00044` is both a `Claim` and a `Policy`**. If `Policy` and `Claim` are disjoint, the entire ontology turns inconsistent; if not, claims silently leak into policy counts. For "either/or" inference, declare `owl:unionOf`; for input validation, move the rule out of OWL into SHACL `sh:or`.
+The moment you attach a memo to claim `CL00044`, the reasoner does not raise an error—it quietly concludes that **`CL00044` is both a `Claim` and a `Policy`**. If `Policy` and `Claim` are disjoint, the entire ontology turns inconsistent; if not, claims silently leak into policy counts. For "either/or" inference, declare `owl:unionOf`; for input validation, move the rule out of OWL into SHACL `sh:or`. The exact same intersection rule applies to `rdfs:range`: listing two range classes forces the object into both classes simultaneously.
 
 ### Closed-world auditor SHACL and Policy Article 4 (Q3)
 
@@ -613,7 +645,7 @@ Applying this split to **Q3 ("Is this loss covered under Article 4?")** divides 
 | **Unlicensed driving** | License finding (notes; `CL09004` carries provenance and passes) | SHACL check requiring `prov:wasDerivedFrom` provenance (blocks unsourced facts) |
 | **Racing / intentional act** | Purpose and intent (notes) | LLM surfaces policy clause + note evidence; human adjuster decides |
 
-Using the SPARQL syntax from Section 5, SHACL-SPARQL checks date bounds (`$this` is the claim under test; `?value` reports the offending loss date), while `sh:targetObjectsOf` audits every extracted license finding for source provenance:
+Using the SPARQL syntax from Section 5, SHACL-SPARQL checks date bounds. Note a key convention: `sh:select` returns **violation rows**—zero rows returned means validation passed, while any returned row flags `$this` (the claim under test) and `?value` (the offending loss date). In the second shape, `sh:targetObjectsOf` audits every extracted `licenseFinding` node for source provenance. In the table above, `CL09004` "passing" does not mean approving an unlicensed driver's payout—it confirms that the extracted finding carries mandatory `prov:wasDerivedFrom memo:M09004` provenance so it can safely enter Q3's exclusion review (an unsourced extraction would be blocked right here):
 
 ```turtle
 @prefix ins:  <https://example.com/insurance#> .
@@ -722,7 +754,7 @@ Compare what happens when two rows pass through `#ClaimMap`—`CL00044` (populat
 | `CL00044` (`shop_id='S07'`, `adjuster_id='AJ03'`, `report_date='2026-01-14'`) | `a ins:Claim`, `reportDate`, `repairedAt shop:S07`, `handledBy adj:AJ03` (**4 triples**) | Anchor node populated |
 | `CL00023` (`shop_id=NULL`, `adjuster_id='AJ03'`, `report_date='2026-03-02'`) | `a ins:Claim`, `reportDate`, `handledBy adj:AJ03` (**3 triples — no `repairedAt`**) | **`repairedAt` edge simply vanishes** |
 
-Because R2RML drops triples whenever a template variable is `NULL`, querying optional attributes requires SPARQL `OPTIONAL` (the equivalent of SQL `LEFT JOIN`). Running Section 5's Q2 SPARQL over `graph/mapped` deterministically returns **47 matches** (`CL00061`, `CL00086`, etc.), while **9 true matches** (`CL00023`, etc.) remain missing because their `shop_id` is `NULL`.
+In R2RML, `rr:column` attaches a literal value (`"2026-01-14"^^xsd:date`), whereas `rr:template` builds an entity IRI edge (`shop:S07`). Because R2RML drops triples whenever a template variable is `NULL`, Section 5's Q2 SPARQL—whose `?other ins:repairedAt ?shop` acts like an `INNER JOIN`—drops `CL00023` automatically; querying optional attributes requires SPARQL `OPTIONAL` (the equivalent of SQL `LEFT JOIN`). Running Section 5's Q2 SPARQL over `graph/mapped` deterministically returns **47 matches** (`CL00061`, `CL00086`, etc.), while **9 true matches** (`CL00023`, etc.) remain missing because their `shop_id` is `NULL`.
 
 ### Knowledge graphs without copying data: OBDA and SQL rewriting
 
@@ -735,19 +767,23 @@ The same R2RML mapping can run in two modes: **materialized** (ETL into a graph 
 | **Reasoning scope** | OWL 2 RL materialization, rich multi-hop + doc graph | OWL 2 QL (non-recursive SQL rewrite) |
 | **Representative engines** | Amazon Neptune, GraphDB, RDFox | Ontop (used inside AWS COA in Part 2) |
 
-OBDA rewrites an ontology query into SQL in four steps (**PerfectRef**, [Rodríguez-Muro et al., 2013](https://doi.org/10.1007/978-3-642-41335-3_35)). Trace the query "all policies (`Policy(x)`)" across four axioms (`I1`: AutoPolicy ⊆ Policy, `I2`: `claimOf` range is Policy, `I3`: `heldBy` domain is Policy, `I4`: every Policy has a holder):
+OBDA rewrites an ontology query into SQL in four steps (**PerfectRef**, [Rodríguez-Muro et al., 2013](https://doi.org/10.1007/978-3-642-41335-3_35)). Here `*` is an anonymous wildcard meaning "connected to any value" (`claimOf(*, x)` means any claim pointing to `x`; `heldBy(x, *)` means `x` linked to any customer). Trace the query "all policies (`Policy(x)`)" across four axioms (`I1`: AutoPolicy ⊆ Policy, `I2`: `claimOf` range is Policy, `I3`: `heldBy` domain is Policy, `I4`: every Policy has a holder):
 
 1. **Query arrives:** `Policy(x)`.
-2. **Backward axiom expansion:** Axioms `I1–I3` spawn `AutoPolicy(x)`, `claimOf(*, x)`, and `heldBy(x, *)`; `I4` rewrites `heldBy(x, *)` back to `Policy(x)`, detects the cycle, and stops.
+2. **Backward axiom expansion:** The engine asks "what implies `Policy(x)`?"
+   - `I1`: `AutoPolicy(x)` → `Policy(x)` adds branch `AutoPolicy(x)`.
+   - `I2`: `claimOf(*, x)` → `Policy(x)` adds branch `claimOf(*, x)`.
+   - `I3`: `heldBy(x, *)` → `Policy(x)` adds branch `heldBy(x, *)`.
+   - `I4`: Expanding `heldBy(x, *)` loops back to `Policy(x)`; the engine detects the cycle and halts.
 3. **R2RML SQL unfolding:** Each branch translates into a `UNION` query.
-4. **Minimization:** Redundant branches subsumed by `SELECT policy_id FROM policy` are pruned.
+4. **Minimization:** Branches 2 (`WHERE product = 'AUTO'`) and 4 (`WHERE customer_id IS NOT NULL`) are strict subsets of `SELECT policy_id FROM policy` and are pruned.
 
 ```sql
 -- Step 3: four PerfectRef branches unfolded via R2RML
 SELECT policy_id FROM policy                                       -- Policy(x)
-UNION SELECT policy_id FROM policy WHERE product = 'AUTO'          -- AutoPolicy(x) -> pruned
+UNION SELECT policy_id FROM policy WHERE product = 'AUTO'          -- AutoPolicy(x) -> subset of branch 1, pruned
 UNION SELECT policy_id FROM claim WHERE policy_id IS NOT NULL      -- claimOf(*, x) -> survives!
-UNION SELECT policy_id FROM policy WHERE customer_id IS NOT NULL;  -- heldBy(x, *)  -> pruned
+UNION SELECT policy_id FROM policy WHERE customer_id IS NOT NULL;  -- heldBy(x, *)  -> subset of branch 1, pruned
 
 -- Step 4: minimized live SQL
 SELECT policy_id FROM policy
@@ -755,13 +791,18 @@ UNION
 SELECT policy_id FROM claim WHERE policy_id IS NOT NULL;
 ```
 
-Notice the twist: if your warehouse enforces foreign keys, `claim.policy_id` is pruned too. In a **legacy warehouse without enforced FKs**, that branch survives and recovers orphan policy IDs missing from the master `policy` table.
+Notice the twist: if your warehouse enforces a `FOREIGN KEY` from `claim.policy_id` to `policy.policy_id`, branch 3 is provably a subset of `policy` and gets pruned too. In a **legacy warehouse without enforced FKs**, branch 3 survives and recovers orphan policy IDs missing from the master `policy` table.
 
 <a href="/assets/images/perfectref-tree.png" class="glightbox" data-gallery="ai-ready-data" data-glightbox="title: PerfectRef rewriting tree for Policy(x). Axioms I1–I3 spawn branches, I4 stops on cycle detection, and minimization leaves two SQL queries">
   <img src="/assets/images/perfectref-tree.png" alt="PerfectRef rewriting tree expanding Policy(x) via axioms I1, I2, I3 and halting at I4, followed by SQL minimization leaving only policy and claim branches." />
 </a>
 
-OBDA's main hazard is **silent failure**: if an LLM writes SPARQL using an ontology class that lacks an R2RML mapping, the query returns zero rows without error. Guard both sides—restrict generation to mapped "active ontology" terms beforehand ([NaVQA, IJCAI 2026](https://www.ijcai.org/proceedings/2026/455)), and run deterministic schema/type checks afterward to repair or abstain ([OBQC, 2024](https://arxiv.org/abs/2405.11706)). Point OBDA at read replicas or lakes, and CI-check mapping drift whenever columns change.
+OBDA's main hazard is **silent failure**. Suppose `ins:TowTruck` exists in the ontology but has no R2RML mapping to any database table. If an LLM writes `SELECT ?t WHERE { ?t a ins:TowTruck }`, OBDA runs with zero syntax errors and returns **0 rows**—making the user think no tow-truck incidents exist rather than knowing the concept is unmapped. Guard both sides of generation:
+
+- **Before generation — active ontology ([NaVQA, IJCAI 2026](https://www.ijcai.org/proceedings/2026/455)):** Strip unmapped classes like `ins:TowTruck` into a mapped "active ontology" so the LLM cannot invoke them in the first place.
+- **After generation — type-checking repair ([OBQC, 2024](https://arxiv.org/abs/2405.11706)):** If an LLM skips `Policy` and writes `?claim ins:heldBy ?cust`, OBQC detects the `rdfs:domain` mismatch deterministically, repairs the path to `?claim ins:claimOf/ins:heldBy ?cust`, or abstains with "unknown" instead of returning a silent empty set.
+
+Point OBDA at read replicas or lakes, and CI-check mapping drift whenever columns change. Note also from the table below that even A-2 (OBDA + NaVQA/OBQC) does not prevent 1:N fan/chasm aggregation traps, so governed KPIs like Q1 still belong in A-3 (the semantic layer).
 
 Putting Path A's three structured stages (A-1 OBDA, A-2 OBDA + NaVQA/OBQC validation, A-3 Semantic layer) beside raw DDL Text-to-SQL clarifies when to use each:
 
@@ -781,11 +822,11 @@ Putting Path A's three structured stages (A-1 OBDA, A-2 OBDA + NaVQA/OBQC valida
 
 To recover the 9 `NULL`-shop claims from adjuster notes without corrupting your graph (Part 3 dives deep into LLM extraction failure modes and GraphRAG), follow three production guardrails:
 
-1. **Link to master IRIs (entity resolution):** Normalize text variations and link straight to existing `repair_shop` master IDs (`shop:S07`) instead of minting raw string nodes. Set conservative thresholds—falsely merging two different shops poisons every downstream multi-hop path.
-2. **Isolate in a named graph with provenance:** Write extractions into `graph/extracted` with `PROV-O` note links so they never mix silently with `graph/mapped`, and close superseded edges by validity period rather than overwriting history.
+1. **Link to master IRIs (entity resolution):** Letting an LLM mint raw string nodes splits one shop into `"Daesung Motors Branch 7"`, `"DaesungMotors7(Gangnam)"`, and `S07`, hiding all 9 claims. Normalize text variations and link directly to existing `repair_shop` master IDs (`shop:S07`). Keep merge thresholds conservative: falsely collapsing an unrelated shop (`S01`) into `S07` drags innocent claims into a multi-hop fraud investigation.
+2. **Isolate in a named graph with provenance:** Write extractions into `graph/extracted` with `PROV-O` note links so they never mix silently with `graph/mapped`, and close superseded edges (such as an adjuster reassignment) with RDF 1.2 validity timestamps (`{| ins:validFrom ... ; ins:validTo ... |}`) rather than overwriting history.
 3. **Human review on disagreements and write-back:** Route only low-confidence or conflicting matches to a review queue, and promote confirmed links back into `claim.shop_id` so the next cycle moves them into `graph/mapped`.
 
-Querying core claim fields from `graph/mapped` while letting `GRAPH ?g` span both named graphs for `ins:repairedAt` returns all **56 claims** (47 mapped + 9 extracted) tagged with their provenance graph `?g` (if a promoted claim temporarily appears in both graphs, deduplicate in the app preferring `graph/mapped`):
+Using a variable `GRAPH ?g` instead of a fixed IRI tells SPARQL to scan both `graph/mapped` and `graph/extracted` and return whichever graph supplied each `ins:repairedAt` edge in `?g`. Querying core claim fields from `graph/mapped` while letting `GRAPH ?g` span both graphs returns all **56 claims** (47 mapped + 9 extracted) tagged with their provenance graph `?g` (if a promoted claim temporarily appears in both graphs, deduplicate in the app preferring `graph/mapped`):
 
 ```sparql
 PREFIX ins:   <https://example.com/insurance#>
@@ -835,7 +876,11 @@ At runtime, every incoming question starts in catalog schema linking and routes 
 | **Q3 Rule check** (Article 4 exclusions) | Table SHACL + provenance-checked note facts + policy clauses (human decides) | OWL alone passes missing/duplicate links; raw LLM hallucinates policy rules |
 | **Q4 Corpus summary** (116 fraud claims) | SQL pre-filter (1,200 → 116) → note classification + code audit → SQL counts | Top-k vector RAG or GraphRAG reads a subset and silently undercounts 116 |
 
-When a single question blends tables and prose, combine three hybrid patterns: **routing** (send each intent to its best engine), **row-level text predicates inside SQL** ([SUQL, 2023](https://arxiv.org/abs/2311.09818)), and **extract-then-SQL-count** ([SRAG, 2025](https://arxiv.org/abs/2503.01346)).
+When a single question blends tables and prose, combine three hybrid patterns:
+
+- **Routing:** Classify intent first and send each question to its best-fit engine (Q1–Q3).
+- **Row-level text predicates inside SQL ([SUQL, 2023](https://arxiv.org/abs/2311.09818)):** Narrow candidates with SQL first, then evaluate a short LLM predicate per row—for example, `SELECT claim_id FROM claim WHERE loss_region = 'Seoul' AND ANSWER(memo_text, 'padded rental period?') = 'yes'` filters 1,200 claims to 150 Seoul notes before calling the LLM.
+- **Extract-then-SQL-count ([SRAG, 2025](https://arxiv.org/abs/2503.01346)):** Exactly like our Q4 7-step pipeline below, extract structured labels into storage first and compute all counts with `GROUP BY` SQL. Plain top-k vector RAG reads only 10–20 chunks per query and structurally undercounts a 116-claim population.
 
 > **When to consider GraphRAG:** Only when **thousands of unstructured documents remain even after SQL pre-filtering** and you need cross-document multi-hop links or corpus-wide synthesis. Always benchmark against reranked vector RAG at the same token budget first (covered in Part 3).
 
@@ -872,7 +917,7 @@ When cross-team KPIs conflict and structured tables intertwine with free-text re
 2. **Catalog + semantic layer (Q1):** Document core marts and move finance-critical KPIs onto a semantic layer reconciled with the ledger.
 3. **CQ-scoped ontology + SHACL (Q2, Q3):** Formalize only the rules and mappings demanded by your competency questions.
 4. **SQL pre-filter + document graph (Q4):** Narrow populations with SQL before adding extraction or GraphRAG, benchmarked at matched token budgets.
-5. **Engine-level permissions and feedback loop:** Catalogs, semantic layers, and OWL/SHACL do not enforce row/column security on their own—connecting via a shared admin role invites privilege escalation. Propagate end-user identity to the data engine for row-level security (RLS) and column masking, isolate document ACLs in extracted graphs, and feed production SQL, refusal, and SHACL violation logs back into Step 1.
+5. **Engine-level permissions and feedback loop:** Catalogs, semantic layers, and OWL/SHACL do not enforce row/column security on their own—if an agent connects through a shared admin role, a Busan-branch adjuster asking Q1 can silently read Seoul and nationwide payouts. Propagate end-user identity to the data engine for row-level security (RLS) and column masking, isolate document ACLs in extracted graphs, and feed production SQL, refusal, and SHACL violation logs back into Step 1.
 
 Never try to model the entire world upfront. Start from the questions that matter, place each piece of business meaning in the right pillar, and verify it before handing it to an agent.
 
