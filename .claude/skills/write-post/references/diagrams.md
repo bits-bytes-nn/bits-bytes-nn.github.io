@@ -31,11 +31,12 @@ drawio -x -f png -s 2 -b 10 -o assets/images/<이름>.png assets/images/<이름>
 
 ## Excalidraw
 
-Excalifont, roughness 1, 영어 라벨로 그립니다.
+**영어 라벨 전용**, **Excalifont(`fontFamily: 5`)**, roughness 0~1로 그립니다. Excalidraw 안에 한글을 넣지 않습니다(한글 글리프가 없어 시스템 기본 글꼴로 폴백되며 손글씨 스타일이 깨집니다).
 
-- `script/render-diagrams.sh <이름>`(확장자 없이)으로 PNG를 만듭니다. 스크립트 머리 주석에 적힌 대로 Excalifont TTF가 시스템에 설치돼 있어야 합니다.
-- 만든 PNG를 열어 손글씨체로 나왔는지 봅니다. 일반 글꼴로 나오면 `excalidraw-to-png <이름>.excalidraw <cache>/<이름>.svg --svg`로 SVG를 뽑고 headless Chrome에서 `<svg>`를 2배율로 캡처합니다. Chrome은 SVG에 임베드된 woff2 글꼴을 읽습니다.
+- `script/render-diagrams.sh <이름>`(확장자 없이) 또는 `EXCALIDRAW_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" excalidraw-to-png assets/images/<이름>.excalidraw assets/images/<이름>.png`로 PNG를 만듭니다.
+- 만든 PNG는 **반드시 고해상도로 직접 열어 육안 검수**합니다. 손글씨체 적용 여부, 텍스트 잘림, 외곽선 침범, 화살표·라벨 겹침이 하나라도 있으면 좌표를 고쳐 다시 렌더링합니다.
+- 일반 글꼴로 나오면 `excalidraw-to-png <이름>.excalidraw <cache>/<이름>.svg --svg`로 SVG를 뽑고 headless Chrome에서 `<svg>`를 2배율로 캡처합니다. Chrome은 SVG에 임베드된 woff2 글꼴을 읽습니다.
 - 라벨은 ASCII로 씁니다. Excalifont에 없는 글자(`→`, `✓`)가 하나라도 있으면 라벨 전체가 다른 글꼴로 바뀝니다. `->`를 씁니다.
 - `.excalidraw` 소스를 PNG 옆에 커밋합니다.
 
-구조(무엇을 보여 주는가), 메시지(한눈에 읽히는가), 모양(겹침·정렬)을 확인하고, 본문을 읽지 않아도 그림이 무엇을 말하는지 알 수 있게 그립니다.
+구조(무엇을 보여 주는가), 메시지(한눈에 읽히는가), 모양(겹침·정렬)을 확인하고, 본문을 읽지 않아도 그림이 무엇을 말하는지 알 수 있게 그립니다. draw.io PNG도 내보낸 직후 똑같이 고해상도로 육안 검수합니다.

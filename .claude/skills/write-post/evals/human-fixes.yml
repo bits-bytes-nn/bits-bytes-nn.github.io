@@ -82,3 +82,46 @@ checks:
       Product features, limits and prices carry the date they were checked,
       and the post says which version or date they describe.
     source: dd90f03  # the AgentCore post needed a full refresh for June 2026; dated facts tell a reader how old each one is
+  - id: unexplained-symbol-or-syntax
+    category: pedagogy
+    check: >-
+      Every non-obvious standard/org, evaluation metric, math symbol/operator,
+      and unfamiliar query or policy syntax receives a crisp plain-language
+      explanation or reading legend at first use for a general backend engineer.
+    source: 4c17283  # AI-Ready Data series audit caught unexplained OWL/W3C/Cedar/TIP, DL/PPR symbols, and Turtle/SPARQL/Gremlin syntax
+  - id: unnatural-academic-calque
+    category: prose
+    check: >-
+      No literal academic translation whose everyday Korean meaning misleads
+      readers (e.g., 폐포 for closure, 재화 for reification, 절제 비교 for
+      ablation) appears without a plain Korean explanation.
+    source: 4c17283  # AI-Ready Data Parts 1 & 3 used 폐포(closure) and 재화(reification)
+  - id: excalidraw-font-and-visual-qa
+    category: visual
+    check: >-
+      Excalidraw diagrams use English-only labels with Excalifont (fontFamily 5)
+      and ASCII arrows, and every rendered PNG (Excalidraw and draw.io) passes
+      high-resolution visual inspection for clipping or overlaps.
+    source: 4c17283  # Enforced English-only Excalifont and high-res PNG QA across series diagrams
+  - id: series-cross-post-consistency
+    category: flow
+    check: >-
+      Multi-part series keep target title link anchors, chapter pointers, shared
+      synthetic IDs/counts, and 1:1 body-to-references external URL parity
+      synchronized across all parts (and English twins).
+    source: 4c17283  # AI-Ready Data 3-part series cross-audit caught ID/count drift and title anchor sync needs
+  - id: parenthetical-stuffing-and-patchwork
+    category: prose
+    check: >-
+      No compressed patchwork paragraphs cramming 3+ parenthetical glosses,
+      nested parentheses, or defensive micro-caveats into single sentences; keep
+      one idea per sentence, move 4+ numbers/limits to tables or callouts, and
+      illustrate abstract rules with concrete consequence walkthroughs.
+    source: 4c17283  # Repeated patching across AI-Ready Data 3-part series created 380-510 parens per post and unreadable dense paragraphs
+  - id: teach-before-use-ordering
+    category: pedagogy
+    check: >-
+      Syntax (Turtle, SPARQL, Cedar, R2RML, YAML), graph models, and benchmark
+      tables are introduced in dependency order — never pasted or forward-referenced
+      before the reader has been taught how to read them.
+    source: 4c17283  # Part 1 used R2RML/SPARQL before teaching RDF/SPARQL; Part 3 forward-referenced Ch 3.6 and Ch 6 before introducing them

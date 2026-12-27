@@ -40,7 +40,7 @@
 <mxCell id="s4" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
 <mxGeometry x="40" y="466" width="590" height="92" as="geometry" />
 </mxCell>
-<mxCell id="si4" value="&lt;b&gt;4. Text Graph (Q2 notes / Q4):&lt;/b&gt; Neptune + graphrag-toolkit&lt;br&gt;Single-region embeddings (Titan Text Embed V2) + SQL pre-filter" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.neptune;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxCell id="si4" value="&lt;b&gt;4. Text Graph (Q2 notes / Q4):&lt;/b&gt; Neptune + graphrag-toolkit&lt;br&gt;Single-region embeddings + SQL pre-filter" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.neptune;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
 <mxGeometry x="56" y="488" width="46" height="46" as="geometry" />
 </mxCell>
 <mxCell id="g_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#01A88D;fillColor=#F8F9FA;align=left;verticalAlign=middle;arcSize=4;spacing=10;strokeWidth=2;" vertex="1" parent="1">
@@ -61,7 +61,7 @@
 <mxCell id="g2" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#1864AB;fillColor=#E7F5FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
 <mxGeometry x="710" y="270" width="590" height="86" as="geometry" />
 </mxCell>
-<mxCell id="gi2" value="&lt;b&gt;2. Strict KPIs (Q1):&lt;/b&gt; dbt MetricFlow on Redshift&lt;br&gt;Pair with AWS Context Verified Queries + ExecuteSql check" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.redshift;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
+<mxCell id="gi2" value="&lt;b&gt;2. Strict KPIs (Q1):&lt;/b&gt; dbt MetricFlow on Redshift&lt;br&gt;Pair with AWS Context Verified Queries (ExecuteSql for Glue sources)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#8C4FFF;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.redshift;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
 <mxGeometry x="726" y="289" width="46" height="46" as="geometry" />
 </mxCell>
 <mxCell id="g3" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#D9480F;fillColor=#FFF4E6;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
@@ -76,8 +76,8 @@
 <mxCell id="gi4" value="&lt;b&gt;4. Documents (Q2 notes / Q4):&lt;/b&gt; Bedrock Managed KB&lt;br&gt;Connected to AWS Context (or graphrag-toolkit if custom ontology needed)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;dashed=0;html=1;fontSize=13.5;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;strokeColor=#ffffff;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=10;" vertex="1" parent="1">
 <mxGeometry x="726" y="488" width="46" height="46" as="geometry" />
 </mxCell>
-<mxCell id="foot" value="&lt;b&gt;Shared Design Invariant in Both Stacks:&lt;/b&gt; Keep finance KPIs compiled (dbt MetricFlow), enforce row/column access in the data engine (Lake Formation / Warehouse), and run SQL filters before any document GraphRAG." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14.5;strokeColor=#495057;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="20" y="596" width="1300" height="64" as="geometry" />
+<mxCell id="foot" value="&lt;b&gt;Shared Design Invariant in Both Stacks:&lt;/b&gt; Keep finance KPIs compiled (dbt MetricFlow), enforce least-privilege access at the strongest supported layer (Lake Formation / Warehouse with TIP; SQL Firewall + scoped Athena role for COA), and run SQL filters before any document GraphRAG." style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;strokeColor=#495057;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="20" y="596" width="1300" height="72" as="geometry" />
 </mxCell>
 </root>
 </mxGraphModel>

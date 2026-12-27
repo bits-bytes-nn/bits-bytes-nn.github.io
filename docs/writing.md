@@ -250,12 +250,16 @@ Write `$$…$$` for inline and display math alike, and set `use_math: true`.
   are excluded from the site); `script/render-diagrams.sh` renders
   them. A cloud architecture diagram is drawn in draw.io with the
   providers' official icons (`.drawio` beside the PNG).
-  Write ASCII arrows (`->`) in diagram text: Excalifont has no `→`, and one such
-  glyph sets the whole label in a fallback font. If labels still come out in a
-  plain font, the script's renderer has not found Excalifont (see its header):
+  Write Excalidraw labels strictly in English with Excalifont (`fontFamily: 5`,
+  no Hangul) and ASCII arrows (`->`): Excalifont has no `→` or Hangul glyphs,
+  and one missing glyph sets the whole label in a fallback font. On macOS, pass
+  `EXCALIDRAW_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`
+  to `excalidraw-to-png` if needed. If labels still come out in a plain font,
   export with `excalidraw-to-png <name>.excalidraw out.svg --svg`, which keeps
   the font embedded, and screenshot the SVG in Chrome at 2x. `docs/diagrams/`
-  are rendered that way; the script covers `assets/images/` only.
+  are rendered that way; the script covers `assets/images/` only. Visually
+  inspect every rendered PNG at high resolution to catch text clipping, border
+  overlap or arrow collisions before committing.
 
 ## Prose
 
@@ -287,11 +291,32 @@ paper summary's TL;DR is a short paragraph, for example.
   ("정책보다 먼저 무너지는 보상 모델"), not a sentence ending in 다. Open the
   section with a one-line point. Use plain topic headings only for the
   references and appendices.
-- Explain a mechanism in this order: the problem, the design choice against
-  its alternatives and why, then the formula or code, then a small worked
-  example with numbers. When one example runs through the whole post (one
-  app in a guide, one case in an essay), each part has something concrete
-  to point at.
+- Explain a mechanism in this order: the problem (and why familiar simpler
+  tools such as SQL views, metadata-filtered vector RAG or plain service roles
+  fall short), the design choice against its alternatives and why, then the
+  formula or code, then a small worked example with numbers. When one example
+  runs through the whole post (one app in a guide, one case in an essay), each
+  part has something concrete to point at.
+- Write for a working software/backend engineer, not a specialist in Semantic
+  Web, Description Logic, IR or a niche AWS product. Follow **teach-before-use
+  order**: never drop unfamiliar syntax (Turtle, SPARQL, Cedar, R2RML, YAML),
+  equations, or forward-referenced benchmark tables before teaching the reader
+  how to read them. At first use, explain every non-obvious standard/org,
+  evaluation metric, math symbol, and query/policy syntax in plain prose or a
+  short reading legend — and show a **concrete consequence walkthrough**
+  (input → execution → what breaks vs what works) instead of stating abstract
+  rules alone.
+- **Avoid parenthetical stuffing and patchwork ("괄호 폭탄·덧대기 금지").**
+  Keep one core idea per sentence (aim for at most one short parenthetical per
+  sentence, zero nested parentheses, and 2–4 sentences per paragraph). Move 4+
+  numbers, edge-case limits, billing dimensions, or multi-way tradeoffs out of
+  run-on prose into clean tables or short `> 참고:`/`> 주의:` callouts. When
+  repeated edits leave a section cramped or disjointed, re-outline and rewrite
+  it cleanly from scratch rather than bolting caveats onto existing sentences.
+- Keep body external URLs and `## 참고문헌` (`## References`) in exact 1:1
+  parity, and cite open-source software by release version (`v0.4.0`) rather
+  than raw commit hashes in prose. Across a multi-part series, synchronize
+  target `title:` link anchors, chapter pointers, and shared example IDs/counts.
 - Say a fact once, fully, and point back to it later by its content ("앞에서
   본 캐시 무효화"), not by its position ("앞 절", "3.2절").
 - Link another post where the text already makes the connection, with the
@@ -325,8 +350,12 @@ use, and use the official Korean translation when the vendor has one. Each
 pattern below is a translation or model habit, with a rewrite:
 
 - Wording Korean writers rarely use: an abstract noun cast as the actor of a
-  vivid verb, a coined metaphor, or a word picked to decorate. "논문이 그
-  대가를 재 놓았습니다" → "연구진이 성능이 얼마나 떨어지는지 쟀습니다";
+  vivid verb, a coined metaphor, a misleading textbook calque whose everyday
+  Korean meaning clashes (e.g., `폐포(closure)` → `간접 상하위 관계까지 펼친
+  계층 추론(closure)`, `재화(reification)` → `관계를 별도 노드로 격상해 속성을
+  붙이는 기법(reification)`, `절제 비교` → `통제 비교(ablation)`), or a word
+  picked to decorate. "논문이 그 대가를 재 놓았습니다" → "연구진이 성능이
+  얼마나 떨어지는지 쟀습니다";
   "해법이 가장 덜 굳은 문제입니다" → "아직 정답이 없는 문제입니다";
   "품질에는 측정된 함정이 있습니다" → "품질을 측정해 보면 여러 문제가
   드러납니다"; "함께 딛고 선" → "공유하는". The test: would a Korean

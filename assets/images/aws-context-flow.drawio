@@ -43,14 +43,14 @@
 <mxCell id="cs" value="&lt;b&gt;Change Sets&lt;/b&gt;&lt;br&gt;&lt;br&gt;Cedar Curation&lt;br&gt;Policy&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#495057&quot;&gt;Custom forbid&lt;br&gt;replaces default&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#343a40;fillColor=#FFFFFF;align=center;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
 <mxGeometry x="378" y="174" width="142" height="216" as="geometry" />
 </mxCell>
-<mxCell id="auto" value="&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;AUTO-PUBLISHED BY DEFAULT (No Human Review)&lt;/b&gt;&lt;/font&gt;&lt;br&gt;- Glue ingestion ([code]) &amp;amp; Direct API/MCP writes&lt;br&gt;- Document extraction ([LLM]), Imports &amp;amp; Entity Resolution" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#E03131;fillColor=#FFF5F5;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="558" y="134" width="412" height="118" as="geometry" />
+<mxCell id="auto" value="&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;AUTO-PUBLISHED BY DEFAULT (No Human Review)&lt;/b&gt;&lt;/font&gt;&lt;br&gt;- Glue ingestion ([code]) &amp;amp; Direct API/MCP writes&lt;br&gt;- Document extraction ([LLM]) &amp;amp; File Imports (block via Cedar)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#E03131;fillColor=#FFF5F5;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="558" y="134" width="412" height="102" as="geometry" />
 </mxCell>
-<mxCell id="rev" value="&lt;font color=&quot;#6741D9&quot;&gt;&lt;b&gt;HUMAN REVIEW QUEUE (Default Policy)&lt;/b&gt;&lt;/font&gt;&lt;br&gt;- &lt;b&gt;Ontology Grounding&lt;/b&gt; (table/col mapping; 14-day expiry)&lt;br&gt;- &lt;b&gt;Trace Analysis&lt;/b&gt; (preview; learned from agent sessions)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#6741D9;fillColor=#F3F0FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
-<mxGeometry x="558" y="266" width="412" height="96" as="geometry" />
+<mxCell id="rev" value="&lt;font color=&quot;#6741D9&quot;&gt;&lt;b&gt;HUMAN REVIEW QUEUE (Default Policy / Config)&lt;/b&gt;&lt;/font&gt;&lt;br&gt;- &lt;b&gt;Ontology Grounding&lt;/b&gt; (table/col mapping; 14-day expiry)&lt;br&gt;- &lt;b&gt;Trace Analysis&lt;/b&gt; (preview; learned from agent sessions)&lt;br&gt;- &lt;b&gt;Entity Resolution&lt;/b&gt; (via entityResolutionConfig; block in Cedar)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;strokeColor=#6741D9;fillColor=#F3F0FF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;" vertex="1" parent="1">
+<mxGeometry x="558" y="246" width="412" height="118" as="geometry" />
 </mxCell>
 <mxCell id="ind" value="&lt;b&gt;Document-Induced Ontology (Preview)&lt;/b&gt;&lt;br&gt;Account-level draft outside change sets; requires human publish." style="rounded=1;whiteSpace=wrap;html=1;fontSize=13.5;strokeColor=#6741D9;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=1.5;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
-<mxGeometry x="558" y="376" width="412" height="72" as="geometry" />
+<mxGeometry x="558" y="374" width="412" height="74" as="geometry" />
 </mxCell>
 <mxCell id="cg_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fontSize=15;strokeColor=#C925D1;fillColor=#FFFFFF;align=left;verticalAlign=middle;arcSize=6;spacing=10;strokeWidth=2;" vertex="1" parent="1">
 <mxGeometry x="1046" y="134" width="294" height="314" as="geometry" />
@@ -79,15 +79,15 @@
 <mxCell id="eb6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cs" target="rev">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="eb7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.22;entryDx=0;entryDy=0;" edge="1" parent="1" source="auto" target="cg_bg">
+<mxCell id="eb7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.17;entryDx=0;entryDy=0;" edge="1" parent="1" source="auto" target="cg_bg">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="eb8" value="approve" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.57;entryDx=0;entryDy=0;" edge="1" parent="1" source="rev" target="cg_bg">
+<mxCell id="eb8" value="approve" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.55;entryDx=0;entryDy=0;" edge="1" parent="1" source="rev" target="cg_bg">
 <mxGeometry relative="1" as="geometry">
 <mxPoint x="0" y="-14" as="offset" />
 </mxGeometry>
 </mxCell>
-<mxCell id="eb9" value="publish" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="ind" target="cg_bg">
+<mxCell id="eb9" value="publish" style="edgeStyle=orthogonalEdgeStyle;rounded=1;jumpStyle=arc;jumpSize=10;html=1;endArrow=block;endFill=1;strokeColor=#495057;strokeWidth=1.8;fontSize=13.5;fontColor=#495057;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.88;entryDx=0;entryDy=0;" edge="1" parent="1" source="ind" target="cg_bg">
 <mxGeometry relative="1" as="geometry">
 <mxPoint x="0" y="-14" as="offset" />
 </mxGeometry>
@@ -145,8 +145,8 @@
 <mxPoint x="1360" y="794" as="targetPoint" />
 </mxGeometry>
 </mxCell>
-<mxCell id="qt" value="&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;Two Boundaries:&lt;/b&gt;&lt;/font&gt; &lt;b&gt;Build:&lt;/b&gt; extraction &amp;amp; imports auto-publish unless blocked by Cedar; grounding waits for review. &lt;b&gt;Query:&lt;/b&gt; ends after final answer (verified-query reuse instructed, yet agent-mediated with no SQL compiler)." style="text;html=1;whiteSpace=wrap;fontSize=14.5;align=left;verticalAlign=top;fontColor=#343a40;" vertex="1" parent="1">
-<mxGeometry x="20" y="806" width="1340" height="42" as="geometry" />
+<mxCell id="qt" value="&lt;font color=&quot;#E03131&quot;&gt;&lt;b&gt;Two Boundaries:&lt;/b&gt;&lt;/font&gt; &lt;b&gt;Build:&lt;/b&gt; extraction &amp;amp; imports auto-publish unless blocked by Cedar; grounding, trace analysis &amp;amp; configured entity resolution wait for review. &lt;b&gt;Query:&lt;/b&gt; ends after final answer (verified-query reuse instructed, yet agent-mediated with no SQL compiler)." style="text;html=1;whiteSpace=wrap;fontSize=14;align=left;verticalAlign=top;fontColor=#343a40;" vertex="1" parent="1">
+<mxGeometry x="20" y="806" width="1340" height="44" as="geometry" />
 </mxCell>
 </root>
 </mxGraphModel>
