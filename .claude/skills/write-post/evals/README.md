@@ -1,27 +1,79 @@
 # Evaluating changes to this skill
 
-A change to the skill (a rule, a check, the workflow) is judged by the posts it
-produces, the way scholar-lens judges a change to its generator
-(`eval/JUDGE.md` in a scholar-lens checkout, section 0; the checkout is
-optional, at `$SCHOLAR_LENS` or `../scholar-lens` beside this repository).
+Changes to `write-post` (workflow, prose/diagram rules, `rubric.md`, `precheck.rb`,
+`validate_judge.rb`, or `human-fixes.yml`) are verified across three tiers from
+zero-cost deterministic checks up to controlled live A/B runs.
 
-1. **Items.** Pick two or three topics the blog would publish, with their
-   sources fixed in advance, and keep them in `items.yml` (topic, post type,
-   source URLs). Use the same items for every comparison.
-2. **Generation.** Write each item twice with the old skill (`git archive <ref>
-   .claude/skills/write-post | tar -x -C <scratch>`; before this skill was
-   tracked, the baseline is the copy that was in use) and twice with the new one, in fresh
-   sessions, from the same saved sources. Two runs per version show how much
-   a post varies from run to run, so a difference can be told from noise.
-3. **Blinding.** Copy each pair to `X.md` and `Y.md` in a random order and
-   record the order in `blind-mapping.json`, which the judges do not see.
-4. **Judging.** Three independent judge sessions per pair, on a model other
-   than the writer. Each scores both posts with `references/evaluation.md`
-   step 4, runs step 1 (`scripts/precheck.rb`) on both, and states a preference.
-5. **Decision.** The new version wins an item when at least two of the three
-   judges prefer it. It is adopted when it wins more items than it loses and no
-   item gets worse on criterion F (no hallucination) or on `human-fixes.yml`.
+## Tier 0 — Deterministic CI & Fixture Suite (Free, < 2s)
 
-Generation and judging cost model calls; ask the owner before a run. Record
-each run's items, the skill commits compared, the judge model, the cost and
-the result in `results.md`.
+Runs automatically in CI via `bundle exec ruby test/run_all.rb` (and locally via
+the individual test files):
+
+- `scripts/test_precheck.rb`: parser edge cases, lexicon regex validation,
+  antithesis chains, Korean sentence/metric accuracy, hard structural gates
+  (emoji, H1, URL parity, `<ol>` continuity, Excalidraw JSON, KO↔EN twin parity),
+  and CLI execution.
+- `scripts/test_eval_assets.rb`: validates `evals/human-fixes.yml` schema and
+  commit provenance (shallow-clone safe in CI), `scripts/prose-patterns.yml`
+  regex compilation, `references/rubric.md` criterion alignment, `scripts/validate_judge.rb`
+  pass/fail overrides, and seeded golden/defect fixtures in `evals/fixtures/`.
+
+Any change to `precheck.rb`, `prose-patterns.yml`, `validate_judge.rb`, or
+`human-fixes.yml` must also be replayed against the real `_posts/*.md` corpus to
+confirm zero unexpected false-positive hard failures before merging.
+
+## Tier 1 — Rubric & Judge Calibration (Low cost, on rubric/prompt edits)
+
+Run whenever `references/rubric.md`, `references/evaluation.md`, or
+`evals/human-fixes.yml` changes meaningfully:
+
+1. Run Step 1 (`precheck.rb --json`) and a fresh Step 4 judge session on a clean
+   short fixture and a defect-injected fixture (e.g., seeded with
+   `table-as-explanation-overcompression`, `dated-product-facts`, and
+   `parenthetical-stuffing-and-patchwork`) inside a scratch directory
+   (`mktemp -d "$HOME/.cache/write-post-eval.XXXX"`).
+2. Pass the judge JSON through `scripts/validate_judge.rb`.
+3. Confirm the defect fixture fails deterministically (`computed_pass: false`,
+   catching seeded `human-fixes` IDs) and the clean fixture passes (`computed_pass: true`).
+4. Trash the scratch directory when finished.
+
+## Tier 2 — Controlled Live E2E Skill A/B Benchmark (On demand, owner approval required)
+
+Run before adopting major workflow or prompting rewrites. Generation and judging
+cost model calls, so ask the owner before starting. Create `items.yml` and
+`results.md` inside `evals/` on the first Tier 2 run.
+
+1. **Fixed items (`evals/items.yml`):** Pick 2–3 representative topics (e.g., 1
+   Insights, 1 Tech Guide) with frozen source snapshots or pinned primary URLs:
+   ```yaml
+   items:
+     - id: example-insight
+       post_type: Insights
+       topic: "..."
+       sources:
+         - https://...
+   ```
+2. **Generation:** In a scratch directory under `$HOME/.cache/`, extract the
+   baseline skill (`git archive <base-ref> .claude/skills/write-post | tar -x -C <scratch>`)
+   and generate 1 draft per version per item from identical saved sources for
+   screening (generate a 2nd matched replicate `old-2 vs new-2` on any item with
+   a split vote or for high-stakes default changes). Run Tier 0 `lint-posts.rb`
+   and `precheck.rb --json` on every draft first.
+3. **Blinding:** Copy each matched pair (`old-k`, `new-k`) to `X.md` and `Y.md`
+   in random order and record the mapping in `blind-mapping.json` (hidden from
+   judges).
+4. **Judging:** Run 3 independent judge sessions per pair on a model different
+   from the writer (when supported). Each judge scores both drafts using
+   `references/rubric.md` + `references/evaluation.md` Step 4, validates both
+   with `validate_judge.rb`, and records a preference (`X` or `Y`).
+5. **Decision & Veto Aggregation:**
+   - **Item win:** `>= 2/3` judges prefer the new version.
+   - **Criterion `F` veto:** `>= 2/3` judges score the new version lower on `F`,
+     or the new version leaves unresolved Step 2 `WRONG`/`NOT_FOUND`/`SCOPE` errors.
+   - **`human-fixes.yml` veto:** the new version has strictly more
+     majority-agreed (`>= 2/3` judges) `checklist.repeated` IDs than the baseline.
+   - Adopt only when the new version wins more items than it loses and triggers
+     no veto.
+6. **Record (`evals/results.md`):** Append the date, skill commits compared,
+   items, writer/judge models, Tier 0 gate diffs, unblinded votes, cost, and
+   adopt/reject decision.

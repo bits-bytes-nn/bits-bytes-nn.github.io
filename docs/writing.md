@@ -238,28 +238,33 @@ Write `$$…$$` for inline and display math alike, and set `use_math: true`.
   becomes the lightbox caption.
 - A figure from someone else needs a visible credit line under it, with the
   license and a link when the license asks for one (CC BY does), as an italic
-  line right under the image:
-  `*Figure: Yao et al., [Tree of Thoughts](https://arxiv.org/abs/2305.10601) (2023), Figure 1. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*`
-  For your own drawing after someone else's, say so (`*Redrawn after Yao et al., 2022.*`).
-- A paper's figure from arXiv is stored, not hotlinked: save it as
+  line right under the image — `*그림: ...*` in Korean posts and `*Figure: ...*`
+  in English twins:
+  - Korean: `*그림: Yao et al., [Tree of Thoughts](https://arxiv.org/abs/2305.10601) (2023), Figure 1. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*`
+  - English: `*Figure: Yao et al., [Tree of Thoughts](https://arxiv.org/abs/2305.10601) (2023), Figure 1. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*`
+  For your own drawing after someone else's, say so (`*Yao et al.(2022)을 바탕으로 재작도.*` / `*Redrawn after Yao et al., 2022.*`).
+- A paper's figure from arXiv (or a figure cropped from a CC BY / openly
+  licensed paper PDF) is stored locally rather than hotlinked: save it as
   `/assets/images/<slug>-<n>.<ext>`, the name scholar-lens gives it (the lint
   rejects an arXiv image URL). An arXiv link rots when a revision renumbers the
   figures, and a remote image gets no width/height, so the page jumps as it
-  loads. Any other site's image is its owner's and stays a link to it.
+  loads. Any other site's proprietary image stays a link to its owner's URL.
 - Diagrams are drawn in Excalidraw (`.excalidraw` beside the PNG; the sources
   are excluded from the site); `script/render-diagrams.sh` renders
   them. A cloud architecture diagram is drawn in draw.io with the
-  providers' official icons (`.drawio` beside the PNG).
+  providers' official icons and English labels (`.drawio` beside the PNG).
   Write Excalidraw labels strictly in English with Excalifont (`fontFamily: 5`,
   no Hangul) and ASCII arrows (`->`): Excalifont has no `→` or Hangul glyphs,
-  and one missing glyph sets the whole label in a fallback font. On macOS, pass
-  `EXCALIDRAW_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`
-  to `excalidraw-to-png` if needed. If labels still come out in a plain font,
-  export with `excalidraw-to-png <name>.excalidraw out.svg --svg`, which keeps
-  the font embedded, and screenshot the SVG in Chrome at 2x. `docs/diagrams/`
-  are rendered that way; the script covers `assets/images/` only. Visually
-  inspect every rendered PNG at high resolution to catch text clipping, border
-  overlap or arrow collisions before committing.
+  and one missing glyph sets the whole label in a fallback font. Always render
+  Excalidraw PNGs with `script/render-diagrams.sh <name>` (which rewrites the
+  SVG font reference to system-installed `Excalifont.ttf`); direct
+  `excalidraw-to-png` PNG output drops woff2 fonts in Resvg. Only when
+  `Excalifont.ttf` is unavailable, export with
+  `excalidraw-to-png <name>.excalidraw out.svg --svg` (embedding woff2) and
+  screenshot the SVG in Chrome at 2x. `docs/diagrams/` are rendered that way;
+  the script covers `assets/images/` only. Visually inspect every rendered PNG
+  at high resolution to catch text clipping, border overlap or arrow collisions
+  before committing.
 
 ## Prose
 
@@ -291,21 +296,19 @@ paper summary's TL;DR is a short paragraph, for example.
   ("정책보다 먼저 무너지는 보상 모델"), not a sentence ending in 다. Open the
   section with a one-line point. Use plain topic headings only for the
   references and appendices.
-- Explain a mechanism in this order: the problem (and why familiar simpler
-  tools such as SQL views, metadata-filtered vector RAG or plain service roles
-  fall short), the design choice against its alternatives and why, then the
-  formula or code, then a small worked example with numbers. When one example
-  runs through the whole post (one app in a guide, one case in an essay), each
-  part has something concrete to point at.
-- Write for a working software/backend engineer, not a specialist in Semantic
-  Web, Description Logic, IR or a niche AWS product. Follow **teach-before-use
-  order**: never drop unfamiliar syntax (Turtle, SPARQL, Cedar, R2RML, YAML),
-  equations, or forward-referenced benchmark tables before teaching the reader
-  how to read them. At first use, explain every non-obvious standard/org,
-  evaluation metric, math symbol, and query/policy syntax in plain prose or a
-  short reading legend — and show a **concrete consequence walkthrough**
-  (input → execution → what breaks vs what works) instead of stating abstract
-  rules alone.
+- Explain a mechanism in this order: the problem (and why simpler familiar
+  baselines fall short), the design choice against its alternatives and why,
+  then the formula or code, then a small worked example with numbers. When one
+  example runs through the whole post (one app in a guide, one case in an
+  essay), each part has something concrete to point at.
+- Write for a working software/backend engineer, not a niche domain specialist.
+  Follow **teach-before-use order**: never drop unfamiliar query, policy, or
+  config syntax, equations, or forward-referenced benchmark tables before
+  teaching the reader how to read them. At first use, explain every non-obvious
+  standard/org, evaluation metric, math symbol, and unfamiliar syntax in plain
+  prose or a short reading legend — and show a **concrete consequence
+  walkthrough** (input → execution → what breaks vs what works) instead of
+  stating abstract rules alone.
 - **Avoid parenthetical stuffing and patchwork ("괄호 폭탄·덧대기 금지").**
   Keep one core idea per sentence (aim for at most one short parenthetical per
   sentence, zero nested parentheses, and 2–4 sentences per paragraph). Move 4+
@@ -314,9 +317,10 @@ paper summary's TL;DR is a short paragraph, for example.
   repeated edits leave a section cramped or disjointed, re-outline and rewrite
   it cleanly from scratch rather than bolting caveats onto existing sentences.
 - Keep body external URLs and `## 참고문헌` (`## References`) in exact 1:1
-  parity, and cite open-source software by release version (`v0.4.0`) rather
-  than raw commit hashes in prose. Across a multi-part series, synchronize
-  target `title:` link anchors, chapter pointers, and shared example IDs/counts.
+  parity (excluding code blocks, image asset URLs, and license links), and cite
+  open-source software by release version (`v0.4.0`) rather than raw commit
+  hashes in prose. Across a multi-part series, synchronize target `title:` link
+  anchors, chapter pointers, and shared example IDs/counts.
 - Say a fact once, fully, and point back to it later by its content ("앞에서
   본 캐시 무효화"), not by its position ("앞 절", "3.2절").
 - Link another post where the text already makes the connection, with the

@@ -1,138 +1,199 @@
 # Defects found in published posts (mostly hand-written ones) that the gates
-# did not catch, each turned into a general check every new draft must pass. The judge marks each check
-# repeated, avoided or n/a with evidence (references/evaluation.md, step 4).
-# `source` is a commit in this repo; read it for the full before/after.
+# did not catch, each turned into a general, domain-agnostic rule every new
+# draft must pass.
+#
+# Fields:
+# - id: unique kebab-case identifier
+# - category: fact | pedagogy | flow | prose | translation | visual
+# - scope: all | korean | series | translation | diagrams | references
+# - enforcement:
+#     * judge: checked by the Step 4 LLM judge (verified by validate_judge.rb)
+#     * deterministic: enforced automatically by scripts/precheck.rb
+#     * visual: JSON checked by precheck.rb + PNG visually inspected in Steps 5/8
+# - source: a verified commit SHA in this repo where the defect was fixed
 #
 # Add an entry when a published post needs a fix the gates did not catch:
 # write the check as a rule that would have caught it in any post, not as a
-# rule about that one sentence.
-version: 1
+# rule about that one sentence or domain.
+version: 2
 
 checks:
   - id: claim-contradicts-its-source
     category: fact
+    scope: all
+    enforcement: judge
     check: >-
       No sentence states what its cited page does not say, or the opposite of
       it. Each cited claim is checked against the page's text, not a summary.
-    source: 8f24528  # Verified Permissions "logs every decision"; the cited AWS page says data events are not logged by default
+    source: 8f24528  # Verified Permissions "logs every decision"; cited page says data events are not logged by default
+
   - id: spec-guarantee-overstated
     category: fact
+    scope: all
+    enforcement: judge
     check: >-
       A claim about what a spec or API guarantees keeps the spec's own scope:
-      a requirement on the token is not a guarantee about whose identity it carries.
+      a requirement on one layer (e.g. token format) is not stated as a
+      guarantee about another layer (e.g. caller identity).
     source: 65ce3c6  # MCP authorization spec
+
   - id: promised-feature-as-shipped
     category: fact
+    scope: all
+    enforcement: judge
     check: >-
-      A feature announced but not released is not described as available; the
-      post says what exists in the code or docs as of the check date.
+      A feature announced or in preview is not described as generally available;
+      the post states what exists in the code or docs as of the check date.
     source: 8400d17  # LazyGraphRAG had no public implementation
+
   - id: mechanism-effect-absolute
     category: fact
+    scope: all
+    enforcement: judge
     check: >-
-      An effect stated as "none" or "always" is the source's; where the code
-      shows a one-time or conditional effect, the post says so.
-    source: f125899  # Context Collapse cache impact: not none but a one-time reset
+      An effect stated as "none" or "always" matches the source; where code or
+      benchmarks show a one-time or conditional effect, the post says so.
+    source: f125899  # Context Collapse cache impact: one-time reset, not none
+
   - id: citation-points-elsewhere
     category: fact
+    scope: all
+    enforcement: judge
     check: >-
-      Each link supports the sentence it is attached to; a figure is linked to
-      the page that has it, and a cited study is the one that made the claim.
+      Each link supports the sentence it is attached to; a figure links to the
+      page that hosts it, and a cited study is the one that made the claim.
     source: 795eb40  # also 33f73a7 (wrong and dead citation links)
+
   - id: observation-as-measurement
     category: fact
+    scope: all
+    enforcement: judge
     check: >-
       A field observation or the writer's experience is labelled as such and
-      not presented as a measured result.
+      not presented as a measured benchmark result.
     source: 8400d17
-  - id: term-used-before-defined
-    category: pedagogy
-    check: >-
-      A term a table, figure or argument depends on is defined before it is
-      first used, not paragraphs later.
-    source: 149be83  # entity hops used as a table column before being explained
-  - id: cut-left-dangling-reference
-    category: flow
-    check: >-
-      Every "그", "이", "the authors" and similar reference has its antecedent
-      nearby and unambiguous; no sentence depends on a phrase that was cut.
-    source: bc4f2ac
-  - id: translated-korean
-    category: prose
-    check: >-
-      No sentence reads as translated or model-written Korean in the ways
-      docs/writing.md "Natural Korean" lists (noun frames, particle calques,
-      abstract subjects with catch-all verbs, coined metaphors, dash splices).
-    source: 27f79a5  # also 887c4a1, 4ddf7cf
-  - id: repeated-sentence-mould
-    category: prose
-    check: >-
-      No sentence mould repeats across the post (the same lead-in for each
-      figure, the same "X가 아니라 Y" turn paragraph after paragraph).
-    source: 4ddf7cf
-  - id: twin-structure-drift
-    category: translation
-    check: >-
-      An English twin has the Korean post's sections, numbers and links; a
-      change to one post is made to both.
-    source: f4057e6  # the English post kept two sections the Korean one had merged
+
   - id: dated-product-facts
     category: fact
+    scope: all
+    enforcement: judge
     check: >-
-      Product features, limits and prices carry the date they were checked,
-      and the post says which version or date they describe.
-    source: dd90f03  # the AgentCore post needed a full refresh for June 2026; dated facts tell a reader how old each one is
+      Volatile product features, limits, and prices carry the date they were
+      checked, and open-source behaviour cites a release version rather than
+      an unanchored commit hash.
+    source: dd90f03  # AgentCore post needed a full refresh; check dates tell readers how current each fact is
+
+  - id: teach-before-use-ordering
+    category: pedagogy
+    scope: all
+    enforcement: judge
+    check: >-
+      Terms, data models, query/policy languages, and comparison tables appear
+      in dependency order: never use a domain term, paste unfamiliar syntax, or
+      forward-reference a later concept before teaching the reader how to read it.
+    source: c8a0d52  # also 149be83 (merged term-used-before-defined + dependency-order fixes)
+
   - id: unexplained-symbol-or-syntax
     category: pedagogy
+    scope: all
+    enforcement: judge
     check: >-
       Every non-obvious standard/org, evaluation metric, math symbol/operator,
       and unfamiliar query or policy syntax receives a crisp plain-language
       explanation or reading legend at first use for a general backend engineer.
-    source: 4c17283  # AI-Ready Data series audit caught unexplained OWL/W3C/Cedar/TIP, DL/PPR symbols, and Turtle/SPARQL/Gremlin syntax
-  - id: unnatural-academic-calque
-    category: prose
-    check: >-
-      No literal academic translation whose everyday Korean meaning misleads
-      readers (e.g., 폐포 for closure, 재화 for reification, 절제 비교 for
-      ablation) appears without a plain Korean explanation.
-    source: 4c17283  # AI-Ready Data Parts 1 & 3 used 폐포(closure) and 재화(reification)
-  - id: excalidraw-font-and-visual-qa
-    category: visual
-    check: >-
-      Excalidraw diagrams use English-only labels with Excalifont (fontFamily 5)
-      and ASCII arrows, and every rendered PNG (Excalidraw and draw.io) passes
-      high-resolution visual inspection for clipping or overlaps.
-    source: 4c17283  # Enforced English-only Excalifont and high-res PNG QA across series diagrams
-  - id: series-cross-post-consistency
-    category: flow
-    check: >-
-      Multi-part series keep target title link anchors, chapter pointers, shared
-      synthetic IDs/counts, and 1:1 body-to-references external URL parity
-      synchronized across all parts (and English twins).
-    source: 4c17283  # AI-Ready Data 3-part series cross-audit caught ID/count drift and title anchor sync needs
-  - id: parenthetical-stuffing-and-patchwork
-    category: prose
-    check: >-
-      No compressed patchwork paragraphs cramming 3+ parenthetical glosses,
-      nested parentheses, or defensive micro-caveats into single sentences; keep
-      one idea per sentence, move 4+ numbers/limits to tables or callouts, and
-      illustrate abstract rules with concrete consequence walkthroughs.
-    source: 4c17283  # Repeated patching across AI-Ready Data 3-part series created 380-510 parens per post and unreadable dense paragraphs
-  - id: teach-before-use-ordering
-    category: pedagogy
-    check: >-
-      Syntax (Turtle, SPARQL, Cedar, R2RML, YAML), graph models, and benchmark
-      tables are introduced in dependency order — never pasted or forward-referenced
-      before the reader has been taught how to read them.
-    source: 4c17283  # Part 1 used R2RML/SPARQL before teaching RDF/SPARQL; Part 3 forward-referenced Ch 3.6 and Ch 6 before introducing them
+    source: c8a0d52  # also 4c17283 (added plain-language legends for symbols, metrics, and query/policy syntax)
+
   - id: table-as-explanation-overcompression
     category: pedagogy
+    scope: all
+    enforcement: judge
     check: >-
-      Summary tables organize comparisons already explained in prose — they never
-      replace explanation. Any unfamiliar architectural family, logical profile,
-      or protocol term inside a table cell (e.g., Metric-first vs Model-first vs
-      Warehouse-native; OWL 2 EL/RL/QL universal/existential restrictions and
-      materialization) is unpacked in prose with why it exists, how it works,
-      and a concrete running-example walkthrough; editing must never gut technical
-      depth or paper walkthroughs just to reduce word count.
-    source: pending  # Caught on AI-Ready Data Part 1 (Semantic Layer 3 families & OWL 2 EL/RL/QL tables) and Security survey rewrite
+      Summary tables organize comparisons already explained in prose and never
+      replace explanation. Unfamiliar architectural families, logical profiles,
+      or protocol options inside table cells are unpacked in prose (why each
+      exists, how it works, concrete running-example consequence); editing
+      never guts technical depth or paper walkthroughs just to shrink word count.
+    source: 2758177  # Unpacked compressed comparison tables and restored survey depth
+
+  - id: cut-left-dangling-reference
+    category: flow
+    scope: all
+    enforcement: judge
+    check: >-
+      Every "그", "이", "the authors", and similar back-reference has its
+      antecedent nearby and unambiguous; no sentence depends on a cut phrase.
+    source: bc4f2ac
+
+  - id: series-cross-post-consistency
+    category: flow
+    scope: series
+    enforcement: judge
+    check: >-
+      Multi-part series keep cross-post link anchors (matching target `title:`),
+      section pointers, terminology, and shared running-example IDs/counts
+      synchronized across all parts.
+    source: c8a0d52  # also 4c17283 (multi-part series cross-audit)
+
+  - id: translated-korean
+    category: prose
+    scope: korean
+    enforcement: judge
+    check: >-
+      No sentence reads as translated or model-written Korean in the ways
+      docs/writing.md "Natural Korean" lists (noun frames, particle calques,
+      abstract subjects with catch-all verbs, coined metaphors, dash splices,
+      or misleading literal academic calques whose everyday Korean meaning
+      clashes with the technical term, such as 폐포/재화/절제 비교).
+    source: 27f79a5  # also 887c4a1, 4ddf7cf, c8a0d52 (folded unnatural-academic-calque)
+
+  - id: repeated-sentence-mould
+    category: prose
+    scope: korean
+    enforcement: judge
+    check: >-
+      No sentence mould repeats across the post (the same lead-in for each
+      figure, or consecutive "X가 아니라 Y" turns paragraph after paragraph).
+    source: 4ddf7cf
+
+  - id: parenthetical-stuffing-and-patchwork
+    category: prose
+    scope: korean
+    enforcement: judge
+    check: >-
+      No compressed patchwork paragraphs cramming 3+ parenthetical glosses,
+      nested parentheses, or defensive micro-caveats into single sentences;
+      keep one core idea per sentence, move 4+ numbers/limits to tables or
+      callouts, and illustrate abstract rules with concrete walkthroughs.
+    source: 3730827  # also e77b301, c8a0d52 (removed parenthetical stuffing and patchwork density)
+
+  - id: body-references-url-parity
+    category: flow
+    scope: references
+    enforcement: deterministic
+    check: >-
+      When a post includes an H2 References section (`## 참고문헌` or
+      `## References`), body external URLs and References URLs match 1:1
+      (excluding code blocks, image asset URLs, and license URLs). Enforced
+      deterministically by scripts/precheck.rb.
+    source: c8a0d52
+
+  - id: excalidraw-font-and-visual-qa
+    category: visual
+    scope: diagrams
+    enforcement: visual
+    check: >-
+      Excalidraw diagrams use English-only labels with Excalifont (fontFamily 5)
+      and ASCII arrows (JSON enforced by scripts/precheck.rb), and every
+      rendered PNG (Excalidraw and draw.io) passes high-resolution visual
+      inspection for clipping, overlaps, or font fallback.
+    source: 3730827  # also 01aba25, 4c17283 (enforced Excalifont fontFamily 5 and visual PNG QA)
+
+  - id: twin-structure-drift
+    category: translation
+    scope: translation
+    enforcement: deterministic
+    check: >-
+      An English twin matches its Korean original in H2 section count, image
+      paths, and external URLs; a structural change to one is applied to both.
+      Enforced deterministically by scripts/precheck.rb.
+    source: f4057e6  # English post kept two sections the Korean post had merged
