@@ -43,8 +43,8 @@ This post argues one thing: **engineering rigor did not disappear; it moved.** A
 
 Each of these moves started with the failure of the previous era. Let's look at where each era got stuck, one at a time.
 
-<a href="/assets/images/three-era-timeline.svg" class="glightbox" data-gallery="post-images" data-glightbox="title: Evolution timeline of AI agentic patterns">
-  <img src="/assets/images/three-era-timeline.svg" alt="Evolution timeline of AI agentic patterns — Prompt → Context → Harness Engineering" />
+<a href="/assets/images/three-era-timeline.png" class="glightbox" data-gallery="post-images" data-glightbox="title: Evolution timeline of AI agentic patterns">
+  <img src="/assets/images/three-era-timeline.png" alt="Evolution timeline of AI agentic patterns — Prompt → Context → Harness Engineering" />
 </a>
 
 ---
@@ -169,11 +169,11 @@ The biggest difference is context scope.
 | **Agent Mode** | None (added 2025) | Agent Mode (terminal, filesystem access) |
 | **Model Selection** | GPT family | GPT-4o, Claude 3.5 Sonnet, Gemini, etc. |
 
-Cursor's approach to indexing a codebase is practical. It recursively scans every file in the project and parses the AST (Abstract Syntax Tree, a data structure that represents code as a tree) to extract key symbols: functions, classes, variables. It converts these symbols into vector embeddings to enable semantic search (meaning-based search), and it obfuscates file names and encrypts code chunks for security.
+Cursor's [approach to indexing a codebase](https://blog.sshh.io/p/how-cursor-ai-ide-works) is practical. It recursively scans every file in the project and parses the AST (Abstract Syntax Tree, a data structure that represents code as a tree) to extract key symbols: functions, classes, variables. It converts these symbols into vector embeddings to enable semantic search (meaning-based search), and it obfuscates file names and encrypts code chunks for security.
 
 Early Cursor centered on chat-based code editing, but when **Composer mode** arrived in late 2024, the unit of work changed substantially. In the three-panel layout (progress/files/chat) opened with `CMD+SHIFT+I`, you type "add a user auth system" in natural language, and it creates and modifies multiple files at once. Changes could now go beyond a single file to the whole project. Cursor 2.0, released in 2025, added **mixture-of-experts** models (several specialized subnetworks inside one model, with only the ones an input needs activated) and reinforcement learning, and could run up to 8 agents at once in Git worktree isolation. Most tasks complete within 30 seconds at about 250 tokens per second.
 
-Growth broke previous SaaS records. By 2025, it had reached \$1.2B ARR and a \$29.3B valuation, and major tech companies such as Shopify, Vercel, and Linear had adopted it.
+Growth broke previous SaaS records. By 2025, it had reached [\$1.2B ARR](https://fortune.com/2026/03/21/cursor-ceo-michael-truell-ai-coding-claude-anthropic-venture-capital/) and a [\$29.3B valuation](https://cursor.com/blog/series-d), and major tech companies such as Shopify, Vercel, and Linear had adopted it.
 
 ### 3.2 The Cambrian Explosion of AI Coding Tools
 
@@ -289,8 +289,8 @@ The metric they called "the single most important metric" for production agents 
 
 When you send a prompt to an LLM API, the model computes attention Keys and Values for each token. This computation is expensive, but if the prompt prefix of the current request matches the previous request, that portion can reuse cached results instead of being recomputed. On Claude Sonnet, a cache hit reduces cost by 10x. Over a 30-turn agent run, the cost difference between recomputing the system prompt every turn and using the cache is very large.
 
-<a href="/assets/images/kv-cache-mechanism.svg" class="glightbox" data-gallery="post-images" data-glightbox="title: How KV-cache works — the stable prefix determines cost">
-  <img src="/assets/images/kv-cache-mechanism.svg" alt="How KV-cache works — the stable prefix determines cost" />
+<a href="/assets/images/kv-cache-mechanism.png" class="glightbox" data-gallery="post-images" data-glightbox="title: How KV-cache works — the stable prefix determines cost">
+  <img src="/assets/images/kv-cache-mechanism.png" alt="How KV-cache works — the stable prefix determines cost" />
 </a>
 
 The catch is that if even one token in the context prefix changes, every cached entry after it is invalidated. That's also why Google ADK recommends pinning the "stable prefix" at the front. In production, keeping the prefix stable matters more than continually polishing the prompt's wording. After two years of polishing prompts, teams found that in production it paid off, in both cost and latency, to leave the prompt alone.
@@ -550,3 +550,10 @@ The important question isn't whether rigor moves; that much is already confirmed
 36. Google, "[Announcing the Agent2Agent Protocol (A2A)](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/)", 2025.04
 37. OpenAI, "[Swarm: Multi-Agent Orchestration Framework](https://github.com/openai/swarm)", 2024.10
 38. Geoffrey Huntley, "[Ralph: Autonomous AI Agent Loop](https://github.com/snarktank/ralph)", 2026
+39. Mitchell Hashimoto, "[Prompt Engineering vs. Blind Prompting](https://mitchellh.com/writing/prompt-engineering-vs-blind-prompting)", 2025
+40. Andrej Karpathy, "[Vibe Coding](https://x.com/karpathy/status/1886192184808149383)" (X post), 2025.02.02
+41. Simon Willison, "[Not all AI-assisted programming is vibe coding](https://simonwillison.net/2025/May/1/not-vibe-coding/)", 2025.05.01
+42. Andrej Karpathy, "[LLM OS](https://x.com/karpathy/status/1707437820045062561)" (X post), 2023.09.28
+43. Liu et al., "[Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172)", 2023
+44. Heroku, "[The Twelve-Factor App](https://12factor.net/)", 2011
+45. Anthropic, "[Donating the Model Context Protocol and establishing the Agentic AI Foundation](https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation)", 2025.12

@@ -170,11 +170,11 @@ Copilot이 현재 파일만 보는 자동완성이었다면 2023년 3월에 등�
 | **에이전트 모드** | 없음 (2025년 추가)    | Agent Mode (터미널, 파일 시스템 접근)           |
 | **모델 선택**     | GPT 계열              | GPT-4o, Claude 3.5 Sonnet, Gemini 등 선택 가능  |
 
-Cursor가 코드베이스를 색인하는 구조는 실용적입니다. 프로젝트의 모든 파일을 재귀적으로 스캔하고 **AST**(Abstract Syntax Tree, 코드의 구조를 트리 형태로 표현한 자료구조)를 파싱해 함수, 클래스, 변수 등 주요 심볼을 추출합니다. 이 심볼들을 벡터 임베딩으로 변환해 시맨틱 검색(의미 기반 검색)이 가능하게 만들며, 파일 이름은 난독화하고 코드 청크는 암호화해 보안을 유지합니다.
+Cursor가 코드베이스를 색인하는 [구조](https://blog.sshh.io/p/how-cursor-ai-ide-works)는 실용적입니다. 프로젝트의 모든 파일을 재귀적으로 스캔하고 **AST**(Abstract Syntax Tree, 코드의 구조를 트리 형태로 표현한 자료구조)를 파싱해 함수, 클래스, 변수 등 주요 심볼을 추출합니다. 이 심볼들을 벡터 임베딩으로 변환해 시맨틱 검색(의미 기반 검색)이 가능하게 만들며, 파일 이름은 난독화하고 코드 청크는 암호화해 보안을 유지합니다.
 
 초기 Cursor는 채팅 기반 코드 편집이 중심이었지만 2024년 하반기에 **Composer 모드**가 추가되면서 작업 단위가 크게 달라졌습니다. `CMD+SHIFT+I`로 열리는 세 패널(진행 상황/파일/채팅)에서 자연어로 "사용자 인증 시스템을 추가해줘"라고 지시하면 여러 파일을 동시에 생성하고 수정합니다. 단일 파일 편집을 넘어 프로젝트 단위의 변경이 가능해졌습니다. 2025년에 출시된 Cursor 2.0에서는 여기에 **혼합 전문가 모델**(mixture-of-experts, 모델 안에 전문화된 하위 네트워크를 여러 개 두고 입력에 따라 필요한 일부만 활성화하는 구조)과 강화학습이 더해졌고 최대 8개의 에이전트를 Git worktree 격리 환경에서 동시에 실행할 수 있게 됐습니다. 대부분의 작업은 초당 약 250토큰 속도로 30초 안에 완료됩니다.
 
-성장 속도도 기존 SaaS 기업 기록을 갈아치웠습니다. 2025년 기준 12억 달러 ARR과 293억 달러 기업가치를 기록했고 Shopify, Vercel, Linear 같은 주요 기술 기업이 도입했습니다.
+성장 속도도 기존 SaaS 기업 기록을 갈아치웠습니다. 2025년 기준 [12억 달러 ARR](https://fortune.com/2026/03/21/cursor-ceo-michael-truell-ai-coding-claude-anthropic-venture-capital/)과 [293억 달러 기업가치](https://cursor.com/blog/series-d)를 기록했고 Shopify, Vercel, Linear 같은 주요 기술 기업이 도입했습니다.
 
 ### 3.2 AI 코딩 도구의 캄브리아 대폭발
 
@@ -551,3 +551,10 @@ Chad Fowler의 통찰이 이 글의 결론을 잘 요약합니다. 엄밀함은 
 36. Google, "[Announcing the Agent2Agent Protocol (A2A)](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/)", 2025.04
 37. OpenAI, "[Swarm: Multi-Agent Orchestration Framework](https://github.com/openai/swarm)", 2024.10
 38. Geoffrey Huntley, "[Ralph: Autonomous AI Agent Loop](https://github.com/snarktank/ralph)", 2026
+39. Mitchell Hashimoto, "[Prompt Engineering vs. Blind Prompting](https://mitchellh.com/writing/prompt-engineering-vs-blind-prompting)", 2025
+40. Andrej Karpathy, "[Vibe Coding](https://x.com/karpathy/status/1886192184808149383)" (X 포스트), 2025.02.02
+41. Simon Willison, "[Not all AI-assisted programming is vibe coding](https://simonwillison.net/2025/May/1/not-vibe-coding/)", 2025.05.01
+42. Andrej Karpathy, "[LLM OS](https://x.com/karpathy/status/1707437820045062561)" (X 포스트), 2023.09.28
+43. Liu et al., "[Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172)", 2023
+44. Heroku, "[The Twelve-Factor App](https://12factor.net/)", 2011
+45. Anthropic, "[Donating the Model Context Protocol and establishing the Agentic AI Foundation](https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation)", 2025.12
